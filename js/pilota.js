@@ -1,5 +1,6 @@
 // PILOTA: giocatore automatico. Lo usano i collaudi, la schermata del titolo e il tasto Misura.
 import { VELOCITA_COLPO, ASSALTO, URTO, haDanno } from './regole.js';
+import { cavoA } from './palloni.js';
 
 // Davanti al castello: di fronte alla prossima torre, scansando i colpi in arrivo.
 function assalto(m, pacifista) {
@@ -43,6 +44,11 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
       if (!(qui(p) || p.sale) || lontano < -2 || lontano > 15) continue;
       const xArrivo = p.x + p.vx * Math.max(0, lontano / Math.max(1, -p.vf)), scarto = u.x - xArrivo, largo = (p.largo || 0) + (p.tipo === 'caccia' ? URTO.lato + 3.1 : 3.8);  // dagli aerei sta più largo che dai proiettili: le ali contano
       if (Math.abs(scarto) < largo) dx += (scarto >= 0 ? 1 : -1) * (16 - lontano) * 0.8 * (Math.abs(u.x) > 25 ? -1 : 1);
+    }
+    // I cavi dei palloni: fermi e sottili, ci si sposta per tempo.
+    for (const p of m.palloni) {
+      const lontano = p.f - u.f, scarto = u.x - cavoA(p, u.y);
+      if (!p.stato && lontano > -2 && lontano < 16 && Math.abs(scarto) < 5) dx = (scarto >= 0 ? 1 : -1) * (Math.abs(u.x) > 24 && scarto * u.x > 0 ? -12 : 12);
     }
     const taglia = (v) => Math.max(-1, Math.min(1, v));
     // Scende quando ha bombe e un sito vicino, risale quando non ha più niente da fare là sotto.

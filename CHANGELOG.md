@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.17.0 (1 gennaio 2027): palloni di sbarramento
+- Dopo l'antenna, dieci palloni frenati da cavi d'acciaio, in file sfalsate. Il cavo si schiva, in alto e in basso: le boe rosse segnano dove passa la navicella. Toccato, fa un danno («CAVO!») e si spezza.
+- Il pallone si incendia con due colpi, dall'alto: 150 punti, e la strada è libera. È un atto ostile.
+- Il livello dura 5 secondi in più.
+
 ## 0.16.3 (1 gennaio 2027): si sentono anche le cose piccole
 - Battito d'ali e tamponamenti più forti e più lunghi: prima le esplosioni li coprivano.
 - Nelle esplosioni degli aerei la nota grave, quella che pareva un tamburo, è meno della metà. Il suono vero delle esplosioni si rifà nella sessione dei suoni.

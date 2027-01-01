@@ -56,6 +56,13 @@ export const SCORTA = { hp: 2, parte: [0.5, 0.2, 0.9] };                 // seco
 export const ASSO = { lontano: 47, resta: 10, segue: 10, schiva: 24, pausaSchivata: 1.7 };  // ti sta davanti, scarta i colpi, spara a coppie
 export const CACCIATORE = { lontano: 42, resta: 8, segue: 5, pausa: 2.6 };  // si ferma a mezz'aria e spara tre colpi; ferito, scappa
 
+// ---- Palloni di sbarramento: alto = altezza del pallone; scarto = quanto più avanti lo si vede (la telecamera sta 76 sopra la navicella) ----
+export const PALLONE = {
+  alto: 43, scarto: 76 / (76 - 9), hp: 2, punti: 150, vento: 1.3, finito: 5,
+  largo: 2.9, lungo: 4.4,           // dove i colpi lo prendono
+  cavo: { lato: 2.1, lungo: 1.4 },  // navicella contro cavo: conta la parte interna delle ali, non la punta
+};
+
 // ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----
 export const GENERAZIONI = [
   { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },

@@ -216,6 +216,13 @@ with sync_playwright() as p:
         controlla(caldo[0] > 300 and caldo[1] == 0 and caldo[2] == 0, f'l\'aria calda trema solo dietro i motori {caldo}')
         # Il pannello dice da che parte si va piano, e si accende mentre ci si va
         controlla(pagina.evaluate("() => { __danni(['scudo', 'stabilizzatori', 'motore']); __gioco.avanza(30, false, { dx: 1, df: 0, fuoco: false, quota: false, bomba: false }); const d = document.querySelector('#d-stabilizzatori'); return d.innerText.includes('PIANO A DESTRA') && d.classList.contains('frena') && document.querySelector('#d-motore').innerText.includes('IN AVANTI'); }"), 'il pannello dice da che parte si va piano'); foto('28-frenata'); danni()
+        # Palloni: cavi da schivare in tutte e due le quote, involucro che brucia
+        pagina.evaluate("__gioco.inizia(11); { const m = __gioco.mondo; m.immortale = true; m.castello.fatto = true; m.base = 1e9; m.livello.scaletta.forEach((o, i) => m.fatte.add(i)); m.t = 245; m.scorrimento = 245 * 5.5; } __gioco.avanza(30, false)"); foto('31-palloni')
+        controlla(0 < stato('g.vista.info().triangoli') < 90000, f"peso dei palloni nei limiti ({stato('g.vista.info().triangoli')})")
+        pagina.evaluate("{ const m = __gioco.mondo, p = m.palloni.find((q) => q.f > 35 && q.f < 60); m.colpi.push({ x: p.x + p.vento, f: p.f * 1.134, y: 34, vx: 0, vf: 0, danno: 2 }); } __gioco.avanza(35, false)"); foto('32-pallone-brucia')
+        controlla(stato("m.palloni.some((p) => p.stato === 'brucia')"), 'il pallone colpito brucia')
+        pagina.evaluate("{ const m = __gioco.mondo; m.immortale = false; Object.assign(m.ufo, { quota: 'bassa', y: 8, invulnerabile: 0 }); const p = m.palloni.find((q) => !q.stato); m.ufo.x = p.x; m.ufo.f = p.f; } __gioco.avanza(3, false)"); foto('33-cavo')
+        controlla('CAVO!' in pagina.locator('#messaggi').inner_text(), 'il cavo si riconosce da uno scontro')
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Z' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')

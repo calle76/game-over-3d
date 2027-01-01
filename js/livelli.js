@@ -29,12 +29,14 @@ export const STORMI = [
 ];
 
 export const FERRARA = {
-  nome: 'FERRARA', durata: 258, richiesti: 3, castello: CASTELLO,
+  nome: 'FERRARA', durata: 263, richiesti: 3, castello: CASTELLO,
   siti: [
     { tipo: 'radar', s: 290, cannoni: [[-12, 12], [-2.5, -13], [7, 13]] },
     { tipo: 'deposito', s: 480 + 165, cannoni: [] },
     { tipo: 'antenna', s: 960 + 290, dx: 2, cannoni: [[-12, 13], [-2.5, -13], [7, 12]] },
   ],
+  // Palloni di sbarramento, l'ultima difesa: file sfalsate [x, s], fra un cavo e l'altro si passa sempre.
+  palloni: [[-13, 1382], [9, 1384], [-25, 1398], [-2, 1400], [20, 1399], [-14, 1416], [8, 1414], [25, 1417], [-4, 1431], [16, 1432]],
   scaletta: [
     // impara a sparare e schivare
     { t: 0.5, quota: 'alta', cosa: 'cuneo', x: 0 }, { t: 4.5, quota: 'alta', cosa: 'coppia', x: -6 }, { t: 8.5, quota: 'alta', cosa: 'fila', x: 6 },

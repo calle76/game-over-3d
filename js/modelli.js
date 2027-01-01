@@ -53,7 +53,7 @@ function maglia(righe, colonne, punto, gira = false) {
 }
 
 // Corpo affusolato: anelli [z, larghezza, altezza, y, x] dal muso (z negativo) alla coda. tondo 2 = ellisse, di più = squadrato
-function fusoliera(anelli, lati = 18, tondo = 2.3) {
+export function fusoliera(anelli, lati = 18, tondo = 2.3) {
   return maglia(anelli.length, lati, (i, j) => {
     const [z, l, h, y = 0, x = 0] = anelli[i], a = (j / lati) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     return [x + Math.sign(c) * Math.pow(Math.abs(c), 2 / tondo) * l, y + Math.sign(s) * Math.pow(Math.abs(s), 2 / tondo) * h, z];
@@ -62,7 +62,7 @@ function fusoliera(anelli, lati = 18, tondo = 2.3) {
 
 // Ala con profilo vero: sezioni [x, z davanti, z dietro, spessore, y] dalla radice alla punta. lato 1 destra, -1 sinistra
 const FILO = [[0, 0], [0.04, 0.55], [0.18, 1], [0.5, 0.85], [0.8, 0.4], [1, 0.04], [0.8, -0.25], [0.5, -0.5], [0.18, -0.6], [0.04, -0.4]];
-function ala(sezioni, lato) {
+export function ala(sezioni, lato) {
   const s = sezioni.concat([[...sezioni.at(-1)]]);
   s[s.length - 1][3] = 0.001;  // chiude la punta
   return maglia(s.length, FILO.length, (i, j) => {

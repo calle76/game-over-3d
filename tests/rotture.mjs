@@ -1,5 +1,5 @@
 // Rompe il gioco apposta, una cosa alla volta, in una copia: i collaudi devono accorgersene tutti.
-// Uso: node tests/rotture.mjs [parola: solo le rotture che la contengono nella descrizione]
+// Uso: node tests/rotture.mjs [parola: solo le rotture che la contengono nella descrizione o nel nome del file]
 //      node tests/rotture.mjs 2/3  (solo il secondo di tre gruppi: su GitHub girano insieme)
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -128,6 +128,14 @@ const ROTTURE = [
   ['vita.js', 'if (q.t === null && f < u.f + (u.bassa ? q.fuga : 12))', 'if (false)', 'i piccioni non si alzano'],
   ['vita.js', '(f < -14 || f > 260)) { mezzi.splice(i, 1); continue; }', 'false) ;', 'i mezzi passati restano in memoria'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
+  ['palloni.js', "else colpisci('cavo');", 'else ;', 'il cavo non taglia'],
+  ['palloni.js', "p.stato = 'via';", '', 'il cavo taglia di continuo'],
+  ['palloni.js', 'if (p.stato) { p.da += dt; continue; }', 'if (p.stato) p.da += dt;', 'il pallone bruciato taglia ancora'],
+  ['palloni.js', 'Math.abs(k.y - QUOTA_ALTA) < 2', 'true', 'i palloni si colpiscono dal basso'],
+  ['palloni.js', 'c.usato = true; m.attiOstili++;', 'c.usato = true;', 'incendiare un pallone non è un atto ostile'],
+  ['palloni.js', 'm.avvisoPalloni = true; evento', 'evento', 'l\'avviso dei palloni si ripete'],
+  ['regole.js', 'cavo: { lato: 2.1', 'cavo: { lato: 4.5', 'il cavo taglia a distanza'],
+  ['livelli.js', '[-14, 1416], [8, 1414]', '[-14, 1416], [-21, 1416], [-4, 1416], [17, 1416], [8, 1414]', 'fra i cavi non si passa'],
 ];
 
 // Copia il gioco, lo rompe (se richiesto) e lancia i collaudi. Restituisce true se sono verdi.
@@ -152,7 +160,7 @@ if ((await collauda()) !== 'verde') { console.log('I collaudi sono rossi già a 
 
 let sfuggite = 0;
 const scelta = process.argv[2] || '', gruppo = scelta.match(/^([1-9])\/([1-9])$/);
-const coda = ROTTURE.filter((r, i) => (gruppo ? i % gruppo[2] === gruppo[1] - 1 : r[3].includes(scelta))), provate = coda.length;
+const coda = ROTTURE.filter((r, i) => (gruppo ? i % gruppo[2] === gruppo[1] - 1 : (r[3] + ' ' + r[0]).includes(scelta))), provate = coda.length;
 async function operaio() {
   for (let r; (r = coda.shift());) {
     const esito = await collauda(...r);

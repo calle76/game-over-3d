@@ -1,4 +1,4 @@
-# A ogni push: regole, partite, rotture e prova nel browser. I lavori girano insieme; le rotture sono divise in tre gruppi.
+# A ogni push: regole, partite, rotture e prova nel browser. I lavori girano insieme; rotture e prova nel browser sono divise in tre.
 name: Controlli
 on:
   push:
@@ -27,11 +27,14 @@ jobs:
       - run: node tests/rotture.mjs ${{ matrix.gruppo }}
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { parte: [comandi, foto, livelli] }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: pip install playwright==1.60.0
-      - run: python3 tests/browser.py
+      - run: python3 tests/browser.py ${{ matrix.parte }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: foto, path: tests/uscite, retention-days: 14 }
+        with: { name: 'foto-${{ matrix.parte }}', path: tests/uscite, retention-days: 14 }

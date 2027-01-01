@@ -8,10 +8,11 @@ import { CITTA, STORMI } from './livelli.js';
 import { creaVita } from './vita.js';
 import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
+import { creaPalloniDisegno } from './palloni-disegno.js';
 import { creaEffetti, suolo } from './effetti.js';
 import { creaCalore } from './calore.js';
 import { cieloRiflesso, traccia, globo, invecchia } from './pitture.js';
-import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, VELOCITA_UFO, VOLI, ASSALTO } from './regole.js';
+import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, VELOCITA_UFO, VOLI, ASSALTO, PALLONE } from './regole.js';
 
 const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
 const DIETRO = { fov: 62, alto: 5.5, indietro: 15, passaggio: 2 };  // visuale da dietro la navicella, per il castello
@@ -54,6 +55,7 @@ export function creaVista(tela, qualita = 'media') {
   const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena);
   const comparse = creaComparse(scena), nuovaVita = () => creaVita({ strada, quotaStrada, viale, citta: CITTA, tratto: TRATTO, stormi: STORMI });
   let vita = nuovaVita();
+  const palloni = creaPalloniDisegno(scena);
   const castello = creaCastello();
   castello.gruppo.visible = false;
   scena.add(castello.gruppo);
@@ -187,6 +189,9 @@ export function creaVista(tela, qualita = 'media') {
           effetti.scintille(u.x, u.y + 0.5, -u.f - 1, 0xffffff);
           effetti.frammenti(u.x, u.y + 0.4, -u.f - 0.5, 8, [0xe6e1d2, 0xb3161a, 0x2b2f35], { spinta: 10, su: 8, grandi: 0.5, vz: 6, fuma: 2 });
         }
+      } else if (e.tipo === 'pallone') {
+        if (e.come === 'brucia') { effetti.esplosione(e.x, PALLONE.alto, -e.f, 1.5); effetti.suoni.push('schianto'); tremito = Math.max(tremito, 0.35); }
+        else { effetti.scarica(e.x, u.y, -e.f, 0xffe0a0, 9); effetti.suoni.push('botta'); }  // il cavo si spezza
       } else if (e.tipo === 'parato') lampoScudo = 1;
       else if (e.tipo === 'rinasce') rientro = 1;
       else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
@@ -313,6 +318,7 @@ export function creaVista(tela, qualita = 'media') {
       mirino.scale.setScalar((q ? Math.max(1.7, (-meta.z - u.f) / 32) : 1) * (1 + salto * 0.8));
       mirino.material.color.setHex(q ? 0xff3b1f : 0x7fe0ff);
     }
+    palloni.aggiorna(m, dt, tempo, effetti, quanto > 0 || u.y > 24);
     nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA) * (1 - quanto), quanto > 0);
     disegnaUfo(m, dt);
 

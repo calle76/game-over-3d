@@ -2,6 +2,7 @@
 // La grafica e i suoni leggono lo stato e la lista "eventi", che si svuota a ogni passo.
 import * as R from './regole.js';
 import { FERRARA, POSTI } from './livelli.js';
+import { creaPalloni, muoviPalloni } from './palloni.js';
 
 // seguito: ciò che ci si porta dal giro prima { giro, generazione, punti, vite, arma, bombe, castello: parti già crollate }
 export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {}, volo = 0 } = {}) {
@@ -18,6 +19,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       f: 999, dentro: false, fatto: false, annunciato: false, aspetta: null, atteso: false, durata: 0, ondate: 0, respiro: 0, stretta: 0, resta: livello.castello.secondi, chiude: null, mira: null,
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
     } : null,
+    palloni: creaPalloni(livello.palloni), avvisoPalloni: false,
     bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
     volo,  // modo di volare: posto in R.VOLI
     ufo: {
@@ -61,6 +63,7 @@ export function passo(m, comandi, dt) {
   bombarda(m, comandi, dt);
   muoviColpi(m, dt);
   muoviRaccolte(m, dt);
+  muoviPalloni(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), colpisci: (come) => colpisciUfo(m, come) });
   controllaUrti(m);
   if (!m.finita && m.t >= m.livello.durata) { m.finita = true; m.esito = 'compiuta'; evento(m, 'compiuta'); }
 }
@@ -601,7 +604,7 @@ function raccogli(m, r) {
   evento(m, 'raccolta', { cosa: nome ? 'riparazione' : 'medaglia', riparato: nome });
 }
 
-// scontro: un aereo addosso, non un proiettile. Stesso danno, ma si deve riconoscere
+// scontro: un aereo addosso, o 'cavo' di un pallone; non un proiettile. Stesso danno, ma si deve riconoscere
 export function colpisciUfo(m, scontro = false) {
   const u = m.ufo;
   if (m.immortale) { u.invulnerabile = R.INVULNERABILE; evento(m, 'parato'); return; }

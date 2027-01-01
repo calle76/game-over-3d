@@ -208,6 +208,11 @@ export function creaEffetti(scena) {
     // nemico ferito: si deve vedere da lontano. grave: gli resta un colpo solo
     ferito(x, y, z, grave) { fumo.nuova({ x: x + caso(0.3), y, z, vx: caso(0.8), vy: 2.2, vz: -3, vita: grave ? 1.3 : 1, da: 1.3, a: grave ? 5 : 3.6, colore: grave ? 0x12100e : 0x4b4642, fine: 0x5d5751, forza: grave ? 1 : 0.75 }); },
     // i guasti della navicella: fumo nero del motore, fiammate, scariche elettriche
+    // idrogeno che brucia: fiammate larghe che salgono in fretta
+    rogo(x, y, z, g = 1) {
+      for (let i = 0; i < 2; i++) fuoco.nuova({ porta: 1, x: x + caso(1.6 * g), y: y + caso(0.8), z: z + caso(2.4 * g), vy: 7 + Math.random() * 5, vx: caso(2), vita: 0.5 + Math.random() * 0.35, da: 3.4 * g, a: 1.2, colore: i ? 0xff8a24 : 0xffd070, fine: 0x8a1a03, forza: 1 });
+      if (Math.random() < 0.3) fumo.nuova({ porta: 1, x: x + caso(1.5), y: y + 2, z: z + caso(2), vy: 5, vx: caso(1.5), vita: 1.5, da: 2 * g, a: 6 * g, colore: 0x1d1917, fine: 0x6a645e, forza: 0.6 });
+    },
     fumoNero(x, y, z, g = 1) { fumo.nuova({ x: x + caso(0.1), y, z, vz: 11, vy: 0.8, vita: 0.9, da: 0.6 * g, a: 2.3 * g, colore: 0x161311, fine: 0x4a4541, forza: 0.7 }); },
     fiammata(x, y, z) { fuoco.nuova({ x: x + caso(0.12), y, z, vz: 9, vita: 0.22, da: 0.9, a: 0.25, colore: 0xffa040, fine: 0xa02404 }); },
     scarica(x, y, z, colore, quante = 4) {

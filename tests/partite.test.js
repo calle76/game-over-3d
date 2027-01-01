@@ -5,7 +5,7 @@ import { creaMondo, passo, seguitoDi } from '../js/mondo.js';
 import { CAMPO } from '../js/regole.js';
 import { creaPilota } from '../js/pilota.js';
 
-const SEMI = Number(process.env.SEMI || 20), SECONDI = 330;  // il livello ne dura 258, piu' l'assalto al castello e l'attesa di chi resta in alto
+const SEMI = Number(process.env.SEMI || 20), SECONDI = 330;  // il livello ne dura 263, piu' l'assalto al castello e l'attesa di chi resta in alto
 
 function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
   const m = creaMondo({ seme, ...mondoOpzioni }), pilota = creaPilota(opzioni);

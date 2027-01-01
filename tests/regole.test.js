@@ -12,7 +12,7 @@ import { creaVita } from '../js/vita.js';
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
 const Q = { ...FERMO, quota: true };
 const corri = (m, secondi, c = FERMO) => { const ev = []; for (let i = 0; i < secondi * 60; i++) { passo(m, c, 1 / 60); ev.push(...m.eventi); } return ev; };
-const VUOTO = { ...FERRARA, scaletta: [], siti: [], durata: 1e9 };
+const VUOTO = { ...FERRARA, scaletta: [], siti: [], palloni: [], durata: 1e9 };
 const vuoto = (o) => { const m = creaMondo({ livello: VUOTO, ...o }); m.base = 1e9; return m; };
 
 test('danni: scudo, tre intermedi in ordine sparso, quota, nucleo', () => {
@@ -868,4 +868,37 @@ test('i piccioni stanno a terra, e si alzano quando la navicella bassa si avvici
   for (let i = 0; i < 240; i++) assert.deepEqual(v.aggiorna(44, { f: 22, bassa: true }, 1 / 60), [], 'il suono si fa una volta');
   assert.ok(q.uccelli.every((b) => b.y > 3 && Math.hypot(b.x, b.s - 105) < 16));
   const totale = Math.max(...STORMI.map((a) => STORMI.filter((b) => b.s >= a.s && b.s - a.s < 300).reduce((n, b) => n + b.quanti, 0))); assert.ok(totale <= 90, `${totale} insieme: se ne disegnano 90`);
+});
+
+// ---- Palloni di sbarramento (0.17.0) ----
+const conPalloni = (posti, scorri = 0) => { const m = vuoto({ livello: { ...VUOTO, palloni: posti } }); m.scorrimento = scorri; m.ufo.invulnerabile = 0; passo(m, FERMO, 1 / 60); return m; };
+test('palloni: il cavo toccato fa un danno solo, si riconosce e si spezza; a lato si passa', () => {
+  for (const quota of ['alta', 'bassa']) for (const [lato, danni] of [[0, 1], [1, 1], [-1, 1], [4, 0], [-4, 0]]) {
+    const m = conPalloni([[lato, 30]]); Object.assign(m.ufo, { quota, y: quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA });
+    const ev = corri(m, 5); assert.equal(m.ufo.danni.applicati.length, danni, `${quota}, di lato ${lato}`);
+    if (danni) { assert.equal(ev.filter((e) => e.tipo === 'colpito' && e.scontro === 'cavo').length, 1); assert.ok(!m.palloni.some((p) => !p.stato)); }
+    assert.equal(m.attiOstili, 0, 'un cavo toccato non è un atto ostile');
+  }
+  const m = conPalloni([[0, 30]]); m.ufo.invulnerabile = 9; assert.ok(corri(m, 3).some((e) => e.tipo === 'parato')); assert.equal(m.ufo.danni.applicati.length, 0);
+});
+
+test('palloni: il secondo colpo incendia, 150 punti, e il cavo non taglia più; da quota bassa non si colpiscono', () => {
+  const colpo = (m, y = R.QUOTA_ALTA) => { const p = m.palloni[0]; m.colpi.push({ x: p.x + p.vento, f: p.f * R.PALLONE.scarto, y, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); return m.eventi.map((e) => e.tipo); };
+  const m = conPalloni([[0, 45]]);
+  assert.ok(colpo(m).includes('ammaccato')); assert.equal(m.palloni[0].stato, null);
+  assert.ok(colpo(m).includes('pallone')); assert.deepEqual([m.palloni[0].stato, m.punti, m.attiOstili, m.abbattuti], ['brucia', 150, 2, 0]);
+  corri(m, 6); assert.deepEqual([m.ufo.danni.applicati.length, m.palloni.length], [0, 0]);
+  const b = conPalloni([[0, 45]]); b.ufo.y = R.QUOTA_BASSA; colpo(b, R.QUOTA_BASSA); assert.equal(b.palloni[0].hp, R.PALLONE.hp);
+  const lontano = conPalloni([[0, 75]]); colpo(lontano); assert.equal(lontano.palloni[0].hp, R.PALLONE.hp, 'fuori dallo schermo non si colpisce');
+});
+
+test('palloni: avviso una volta, prima del primo cavo; fra un cavo e l\'altro si passa; arrivano dopo l\'antenna e prima della fine', () => {
+  const P = FERRARA.palloni, m = conPalloni(P, P[0][1] - 90); m.immortale = true;
+  const ev = corri(m, 20); assert.equal(ev.filter((e) => e.tipo === 'comunicato' && e.testo.includes('CAVI')).length, 1);
+  for (const [, s] of P) {  // in ogni fila, almeno un varco largo il doppio della navicella
+    const xs = [-R.CAMPO.xMax - 2, ...P.filter((q) => Math.abs(q[1] - s) < 4).map((q) => q[0]).sort((a, b) => a - b), R.CAMPO.xMax + 2];
+    assert.ok(Math.max(...xs.slice(1).map((x, i) => x - xs[i])) > 14, `fila ${s}`);
+  }
+  const antenna = Math.max(...FERRARA.siti.map((q) => q.s)); assert.ok(Math.min(...P.map((q) => q[1])) > antenna + 100);
+  assert.ok(Math.max(...P.map((q) => q[1])) - R.CAMPO.fMin < FERRARA.durata * R.VELOCITA_TERRENO, 'passano tutti prima della fine');
 });
