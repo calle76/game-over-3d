@@ -16,3 +16,4 @@ Una riga a ogni errore che costa tempo, con il cambio applicato subito.
 | 1 gen 2027 | Fumo ed esplosioni quasi invisibili sulla scheda di Ale da sempre: i `THREE.Points` leggono male `gl_PointCoord` | Niente `THREE.Points`: quadratini. Ogni effetto nuovo si fotografa sulla scheda vera accanto a SwiftShader |
 | 1 gen 2027 | Le partite automatiche usavano quasi tutte il volo semplice, mentre Ale gioca in SIMULAZIONE | 20 partite in SIMULAZIONE a ogni `npm test` |
 | 1 gen 2027 | Il revisore ha trovato difetti nei passaggi: fine livello, secondo giro, castello appena caduto | Ogni cosa nuova si prova anche nel momento in cui finisce e nel giro dopo |
+| 1 gen 2027 | Il giro lungo non si lanciava da molte versioni, e un limite tarato su 3 partite falliva su 200 | Giro lungo a ogni versione che tocca le regole; i limiti di difficoltà si mettono sulla media |
