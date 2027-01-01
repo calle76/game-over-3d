@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.16.2 (1 gennaio 2027): il motore sta al suo posto
+- Motore della navicella molto più basso (da 13 a 15 decibel): prima copriva spari, piccioni, tamponamenti e avvisi. Quando succede qualcosa si abbassa ancora e poi torna piano.
+
 ## 0.16.1 (1 gennaio 2027): traffico più credibile, motore più basso
 - I mezzi non sbandano più. Quando arriva la navicella bassa c'è chi scappa, chi accosta e resta parcheggiato storto, e chi inchioda e viene tamponato da quello dietro. Le biciclette vanno dritte.
 - Motore della navicella più basso, battito d'ali dei piccioni più forte, rumore di lamiera per i tamponamenti.

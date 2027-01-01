@@ -21,6 +21,22 @@ PARTE = sys.argv[1] if len(sys.argv) > 1 else 'tutto'
 errori, prove = [], 0
 
 
+# Quanto è forte ogni suono all'orecchio, in decibel, calcolato senza altoparlanti
+VOLUMI = '''async()=>{
+ const Vero=window.OfflineAudioContext,Prima=window.AudioContext;
+ const {creaSuoni}=await import(new URL('js/suoni.js', location.href).href);
+ const rendi=async(nome,e,gas,acceso)=>{let c;window.AudioContext=function(){c=new Vero(1,44100*3,44100);Object.defineProperty(c,'state',{value:'running'});return c;};
+  const s=creaSuoni();s.avvia();s.motore({ufo:{vx:gas*28,vf:0,gas,ala:0}},acceso);if(nome)s.suona(nome,e);
+  const b=await c.startRendering();
+  // orecchio: pesatura K (toglie i bassi profondi, alza gli acuti)
+  const d=new Vero(1,b.length,44100),q=d.createBufferSource(),h=d.createBiquadFilter(),k=d.createBiquadFilter();q.buffer=b;h.type='highpass';h.frequency.value=60;k.type='highshelf';k.frequency.value=1500;k.gain.value=4;q.connect(h).connect(k).connect(d.destination);q.start();
+  const x=(await d.startRendering()).getChannelData(0),n=4410;let max=0,coda=0;
+  for(let i=0;i+n<=x.length;i+=n){let t=0;for(let j=0;j<n;j++)t+=x[i+j]**2;t=Math.sqrt(t/n);max=Math.max(max,t);if(i>=44100*1.5)coda=Math.max(coda,t);}
+  const db=v=>+(20*Math.log10(v+1e-9)).toFixed(1);return [db(max),db(coda)];};
+ const r={fermo:(await rendi(null,{},0,true))[1],spinta:(await rendi(null,{},1,true))[1]};
+ for(const [n,e] of [['sparo',{livello:1}],['ali'],['botta'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto']])r[n]=(await rendi(n,e||{},0,false))[0];
+ window.AudioContext=Prima;return r;}'''
+
 def controlla(vero, cosa):
     global prove
     prove += 1
@@ -97,6 +113,8 @@ with sync_playwright() as p:
         pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
         controlla(stato('m.t') > t1, 'P riprende')
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
+        forti = pagina.evaluate(VOLUMI); spinta = forti.pop('spinta'); forti.pop('fermo')
+        controlla(all(x > spinta for x in forti.values()), f'il motore sta sotto agli altri suoni ({spinta} dB; {forti})')
 
         # Bombe: X in basso sgancia, e le fasce laterali lo mostrano
         pagina.evaluate("__gioco.inizia(3); Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8, bombe: 5 })"); pagina.wait_for_timeout(300)

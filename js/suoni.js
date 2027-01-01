@@ -58,8 +58,8 @@ export function creaSuoni() {
   // Motori della navicella: una turbina. Getto di rumore liscio, fischio acuto che sale con la velocità, un fondo grave.
   // Niente onde a dente di sega basse: a 60 colpi al secondo l'orecchio sente un'elica.
   function accendiMotore() {
-    const g = ctx.createGain(), soffiante = ctx.createBufferSource();
-    g.gain.value = 0; g.connect(uscita);
+    const g = ctx.createGain(), cede = ctx.createGain(), soffiante = ctx.createBufferSource();
+    g.gain.value = 0; g.connect(cede).connect(uscita);
     soffiante.buffer = rumore; soffiante.loop = true;
     const filtri = [['lowpass', 260, 0.5, 1.5], ['bandpass', 950, 0.5, 0.75], ['highpass', 4200, 0.4, 0.05]].map(([tipo, hz, q, forza]) => {
       const f = ctx.createBiquadFilter(), v = ctx.createGain();
@@ -74,7 +74,14 @@ export function creaSuoni() {
       o.connect(v).connect(g); o.start();
       return { o, hz };
     });
-    motore = { g, note, filtri };
+    motore = { g, cede, note, filtri };
+  }
+
+  // Il motore è il fondo: quando succede qualcosa si abbassa e poi torna piano. Non per gli spari, che sono continui: andrebbe su e giù.
+  function cedi() {
+    const t = ctx.currentTime, p = motore.cede.gain;
+    p.cancelScheduledValues(t);
+    p.setTargetAtTime(0.4, t, 0.03); p.setTargetAtTime(1, t + 0.7, 0.4);
   }
 
   const S = {
@@ -152,13 +159,13 @@ export function creaSuoni() {
     get attivo() { return !!ctx && ctx.state === 'running'; },
     sospendi(si) { if (ctx) si ? ctx.suspend() : ctx.resume(); },
     // Ad audio spento non si prepara nulla, altrimenti partirebbe tutto insieme alla riaccensione.
-    suona(tipo, e = {}) { if (this.attivo && S[tipo]) S[tipo](e); },
+    suona(tipo, e = {}) { if (!this.attivo || !S[tipo]) return; S[tipo](e); if (!tipo.startsWith('sparo')) cedi(); },
     // La turbina sale con la velocità; zero quando non si gioca.
     motore(m, acceso) {
       if (!motore || ctx.state !== 'running') return;
       const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 28);
       const spinta = v * 0.4 + Math.max(0, m.ufo.gas) * 0.3 + Math.abs(m.ufo.ala) * 0.15 + (m.ufo.passaggio ? 0.45 : 0);
-      motore.g.gain.setTargetAtTime(acceso ? 0.085 + spinta * 0.06 : 0, t, 0.1);
+      motore.g.gain.setTargetAtTime(acceso ? 0.019 + spinta * 0.008 : 0, t, 0.1);
       for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + spinta * 0.3), t, 0.35);
       motore.filtri[1].f.frequency.setTargetAtTime(motore.filtri[1].hz * (1 + spinta * 1.2), t, 0.3);
     },

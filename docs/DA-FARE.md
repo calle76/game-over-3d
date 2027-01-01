@@ -4,6 +4,7 @@
 - **Seconda sessione:** revisore e correzioni fatti (0.15.1). Ora boss di Ferrara e migliorie.
 - La via pacifista in SIMULAZIONE: 25 su 40 col pilota automatico. Capire se è troppo difficile o se è il pilota.
 - **Terza sessione:** suoni veri e musica.
+  - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.
 
 ## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.
 
