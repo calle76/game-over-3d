@@ -20,6 +20,14 @@ export const GRATTACIELI = 718, ARCO = 1158, MURA = 1182;
 // La città prende il posto della campagna in questo tratto (multipli di 40, i riquadri del terreno).
 export const CITTA = { da: 680, a: 1200 };
 
+// Piccioni: posati in s, x; si alzano quando la navicella bassa arriva a distanza 'fuga' e girano in tondo (raggio 'gira', altezza 'alto'), attorno a 'verso' se c'è.
+export const STORMI = [
+  { s: 105, x: -2, quanti: 22, largo: 5, fuga: 40, gira: 9, alto: 9 }, { s: 430, x: 6, quanti: 18, largo: 6, fuga: 34, gira: 8, alto: 6 }, { s: 585, x: -2, quanti: 22, largo: 5, fuga: 40, gira: 9, alto: 9 },
+  // in mezzo al viale, poi lo slargo davanti al castello: salgono fra le torri
+  { s: 890, x: 0, quanti: 30, largo: 4.5, fuga: 62, gira: 9, alto: 11 }, { s: 1022, x: 6, quanti: 48, largo: 8, fuga: 92, gira: 19, alto: 19, verso: { x: 0, s: 1054 } },
+  { s: 1330, x: 4, quanti: 18, largo: 6, fuga: 34, gira: 8, alto: 6 },
+];
+
 export const FERRARA = {
   nome: 'FERRARA', durata: 258, richiesti: 3, castello: CASTELLO,
   siti: [

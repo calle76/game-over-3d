@@ -223,7 +223,7 @@ with sync_playwright() as p:
         pagina.evaluate('__gioco.mondo.ufo.x = 0; __gioco.avanza(200)'); foto('19-castello')
         castello = stato('g.vista.info()')
         print('castello:', castello['triangoli'], 'triangoli,', castello['chiamate'], 'chiamate')
-        controlla(castello['triangoli'] < 95000 and castello['chiamate'] < 90, 'peso del castello nei limiti')
+        controlla(castello['triangoli'] < 95000 and castello['chiamate'] < 100, 'peso del castello nei limiti')
         # le prove di prima hanno consumato parte del tempo dell'assalto: lo si ridà intero
         pagina.evaluate('__gioco.mondo.castello.resta = 26; for (let i = 0; i < 200 && __gioco.mondo.castello.chiude === null; i++) __gioco.avanza(12)'); pagina.evaluate('__gioco.avanza(60)'); foto('20-castello-crollo')
         controlla(stato('m.castello.parti.every((p) => p.giu)') and pagina.locator('#o-castello').get_attribute('class') == 'fatto', 'il castello crolla e l\'obiettivo si accende')
@@ -232,6 +232,10 @@ with sync_playwright() as p:
         # I caratteri, e una casa di città centrata da un elicottero
         pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.mondo.t = 30.4; __gioco.avanza(5, false); for (let i = 0; i < 20 && !__gioco.mondo.nemici.some((n) => n.aspetta !== undefined); i++) __gioco.avanza(15, false); __gioco.avanza(10, false)"); foto('22-pazzo')
         controlla(stato("m.nemici.some((n) => n.aspetto === 'pazzo')"), 'arriva il pazzo')
+        # una bomba sulla strada fa saltare un mezzo, e lo sanno anche quelli dopo: la partita nuova riparte intera
+        pagina.evaluate("__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.mondo.base = 1e9; __gioco.avanza(5, false); { const v = __gioco.vista.vita, m = v.mezzi.find((q) => q.via === 'campagna' && q.s > 30 && q.s < 110) || v.mezzi.find((q) => q.via === 'campagna'); __gioco.vista.effetti.abbatte(m.x, 0, __gioco.mondo.scorrimento - m.s, 2, 1); } __gioco.avanza(20, false)"); foto('30-mezzo-colpito')
+        controlla(stato('g.vista.vita.mezzi.some((q) => q.rotto > 0)'), 'una bomba in strada fa saltare un mezzo')
+        pagina.evaluate('__gioco.inizia(11); __gioco.avanza(5, false)'); controlla(stato('g.vista.vita.mezzi.length > 20 && !g.vista.vita.mezzi.some((q) => q.rotto)'), 'partita nuova, strade intere')
         # travolti: si legge, e si distingue da un aereo abbattuto
         pagina.evaluate("__gioco.inizia(11); { const m = __gioco.mondo; m.base = 1e9; m.ufo.invulnerabile = 0; m.nemici = [{ id: 9, tipo: 'caccia', x: m.ufo.x, x0: m.ufo.x, f: m.ufo.f + 2, y: m.ufo.y, vx: 0, vf: -20, velocita: 20, pausa: 9, punti: 1, aspetto: 'pazzo', hp: 3, rotta: 'dritta', lato: 1, t: 0, spara: 99, morto: false }]; } __gioco.avanza(5, false)"); foto('29-scontro')
         controlla('SCONTRO! SCUDO PERSO' in pagina.locator('#messaggi').inner_text(), 'lo scontro si legge')

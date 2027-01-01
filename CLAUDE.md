@@ -17,6 +17,7 @@ Ale decide gusto e priorità e non è un programmatore: italiano semplice, rappo
 | `js/vista.js` | disegno, telecamera, luci; legge lo stato, non decide nulla |
 | `js/modelli.js`, `terreno.js`, `effetti.js` | forme, campagna e nuvole, esplosioni |
 | `js/citta.js`, `castello.js` | centro di Ferrara e Castello Estense; `pianta.js` è generato da `strumenti/pianta.py` (OpenStreetMap, ODbL: l'attribuzione nel titolo non si toglie) |
+| `js/vita.js`, `comparse.js` | mezzi sulle strade e piccioni: come si muovono (senza grafica, gira in Node) e come si disegnano. Solo spettacolo, la partita non ne sa nulla |
 | `js/calore.js` | aria calda dietro i motori: ricopia un pezzo dell'immagine già disegnata e lo sposta |
 | `js/rovine.js` | case e alberi che crollano se colpiti, e tornano interi fuori dallo schermo |
 | `js/pitture.js` | tutte le immagini (livree, campi, tetti, nuvole), calcolate all'avvio. I fogli vanno aperti con `willReadFrequently`, altrimenti la scheda di Ale rallenta di 2,5 ms ovunque |

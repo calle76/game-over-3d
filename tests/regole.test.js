@@ -5,8 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
 import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, allarmeDi } from '../js/mondo.js';
-import { ARCO, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE } from '../js/livelli.js';
+import { ARCO, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
 import { creaTempo } from '../js/tempo.js';
+import { creaVita } from '../js/vita.js';
 
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
 const Q = { ...FERMO, quota: true };
@@ -814,4 +815,38 @@ test('zona d\'urto: con le ali ben sovrapposte il danno c\'è, se si sfiorano ap
     const m = vuoto(); m.ufo.invulnerabile = 0; davanti(m, { x: m.ufo.x + lato, x0: m.ufo.x + lato, rotta: 'ferma', f: m.ufo.f + 3 });
     corri(m, 0.6); assert.equal(m.ufo.danni.applicati.length, danni, `di lato ${lato}`);
   }
+});
+
+// ---- Mezzi e piccioni (0.16.0) ----
+const strade = (stormi = []) => creaVita({ strada: (s) => 23 + Math.sin(s / 76), quotaStrada: () => 0, viale: () => 0, citta: CITTA, tratto: { da: 752, a: 1143 }, stormi });
+test('mezzi: pochi, fuori dalla città quelli di campagna, mai uno dentro l\'altro', () => {
+  const v = strade(); let visti = 0;
+  for (let i = 0; i < 258 * 60; i++) {
+    const scorri = i / 60 * 5.5; v.aggiorna(scorri, { f: 22, bassa: i % 3000 > 1500 }, 1 / 60);
+    if (i % 20) continue;
+    const campagna = v.mezzi.filter((m) => m.via === 'campagna'); visti = Math.max(visti, campagna.length);
+    assert.ok(campagna.length <= 9 && v.mezzi.length < 60);
+    for (const m of v.mezzi) assert.ok(Number.isFinite(m.x + m.s + m.y + m.gira));
+    for (const m of campagna) assert.ok(m.s < CITTA.da - 4 || m.s > CITTA.a + 4, `campagna a ${m.s}`);
+    for (const a of v.mezzi) for (const b of v.mezzi) if (a !== b && a.via === b.via && a.verso === b.verso && !a.fermo && !b.fermo) assert.ok(Math.abs(a.s - b.s) > 2.5, `${a.tipo} e ${b.tipo} a ${Math.abs(a.s - b.s)}`);
+  }
+  assert.ok(visti >= 7, 'la strada non è deserta');
+  const fine = 257 * 5.5; assert.ok(v.mezzi.filter((m) => m.via === 'campagna' && m.s > fine && m.s < fine + 260).length >= 5, 'c\'è traffico anche alla fine');
+});
+
+test('la navicella bassa fa scappare i mezzi; chi è colpito salta una volta sola e resta lì', () => {
+  const corsa = (bassa) => { const v = strade(); v.aggiorna(0, { f: 22, bassa: false }, 1 / 60); const m = v.mezzi.find((q) => q.via === 'campagna' && q.s > 24 && q.s < 64), da = m.s; for (let i = 0; i < 30; i++) v.aggiorna(0, { f: 22, bassa }, 1 / 60); return Math.abs(m.s - da); };
+  assert.ok(corsa(true) > corsa(false) * 1.2, `${corsa(true)} contro ${corsa(false)}`);
+  const v = strade(); v.aggiorna(0, { f: 22, bassa: false }, 1 / 60);
+  const m = v.mezzi[0]; assert.equal(v.colpisci(m.x, m.s, 1), m); assert.notEqual(v.colpisci(m.x, m.s, 1), m);
+  const s = m.s; v.aggiorna(s - 50, { f: 22, bassa: true }, 1 / 60); assert.ok(m.rotto > 0 && m.s === s);
+});
+
+test('i piccioni stanno a terra, e si alzano quando la navicella bassa si avvicina', () => {
+  const v = strade([{ s: 105, x: 0, quanti: 20, largo: 5, fuga: 40, gira: 9, alto: 9 }]), q = v.stormi[0];
+  v.aggiorna(20, { f: 22, bassa: true }, 1 / 60); assert.ok(q.uccelli.every((b) => b.y < 0.3));
+  assert.deepEqual(v.aggiorna(44, { f: 22, bassa: true }, 1 / 60), ['ali']);
+  for (let i = 0; i < 240; i++) assert.deepEqual(v.aggiorna(44, { f: 22, bassa: true }, 1 / 60), [], 'il suono si fa una volta');
+  assert.ok(q.uccelli.every((b) => b.y > 3 && Math.hypot(b.x, b.s - 105) < 16));
+  const totale = Math.max(...STORMI.map((a) => STORMI.filter((b) => b.s >= a.s && b.s - a.s < 300).reduce((n, b) => n + b.quanti, 0))); assert.ok(totale <= 90, `${totale} insieme: se ne disegnano 90`);
 });

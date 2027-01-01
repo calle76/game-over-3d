@@ -98,6 +98,8 @@ export function creaSuoni() {
     picchiata: () => { if (pronto('picchiata', 0.3)) { nota({ tipo: 'sawtooth', da: 330, a: 980, durata: 1.1, forza: 0.09, attacco: 0.12 }); nota({ tipo: 'sawtooth', da: 337, a: 995, durata: 1.1, forza: 0.06, attacco: 0.12 }); nota({ da: 980, a: 300, durata: 0.5, forza: 0.05, ritardo: 1.1 }); } },
     macerie: () => { if (pronto('macerie', 0.12)) { soffio({ da: 1300, a: 90, durata: 0.9, forza: 0.35 }); for (let i = 0; i < 4; i++) soffio({ filtro: 'bandpass', da: 500 + Math.random() * 700, a: 200, durata: 0.12, forza: 0.22, ritardo: 0.1 + i * 0.13, q: 3 }); } },
     schianto: () => { if (pronto('schianto', 0.08)) { soffio({ da: 700, a: 60, durata: 0.9, forza: 0.38 }); nota({ da: 80, a: 26, durata: 0.7, forza: 0.42 }); } },
+    // uno stormo che si alza: tanti battiti d'ala fitti che si allontanano
+    ali: () => { if (pronto('ali', 1)) for (let i = 0; i < 14; i++) soffio({ filtro: 'bandpass', da: 1500 + Math.random() * 900, a: 700, durata: 0.07, forza: 0.16 * (1 - i / 16), ritardo: i * 0.075 + Math.random() * 0.03, q: 1.2 }); },
     // la protezione para un urto: un rintocco sordo, niente di rotto
     parato: () => { if (pronto('parato', 0.3)) nota({ tipo: 'triangle', da: 620, a: 410, durata: 0.3, forza: 0.14 }); },
     colpito: (e) => {

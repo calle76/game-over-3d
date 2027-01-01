@@ -117,6 +117,12 @@ const ROTTURE = [
   ['mondo.js', 'if (n.resta > 0 && n.f > A.lontano + 8)', 'if (n.f > A.lontano + 8)', 'l\'asso non risale'],
   ['regole.js', 'URTO = { lato: 1.6', 'URTO = { lato: 0.7', 'le ali si sovrappongono senza danno'],
   ['regole.js', 'URTO = { lato: 1.6', 'URTO = { lato: 3.5', 'ci si scontra senza toccarsi davvero'],
+  ['vita.js', 'if (inCampagna(s)) nuovo(\'campagna\', s); }\n\n', 'nuovo(\'campagna\', s); }\n\n', 'i mezzi di campagna nascono dentro la città'],
+  ['vita.js', 'if (d > 0) libero = Math.min(libero, d - FILA);', '', 'i mezzi si attraversano'],
+  ['vita.js', 'm.paura > 0 ? 2.3 : 1', '1', 'i mezzi non scappano'],
+  ['vita.js', '.filter((q) => !q.rotto)', '', 'una carcassa esplode di nuovo'],
+  ['vita.js', 'if (q.t === null && f < u.f + (u.bassa ? q.fuga : 12))', 'if (false)', 'i piccioni non si alzano'],
+  ['vita.js', '(f < -14 || f > 260)) { mezzi.splice(i, 1); continue; }', 'false) ;', 'i mezzi passati restano in memoria'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 

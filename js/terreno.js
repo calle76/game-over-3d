@@ -17,6 +17,8 @@ const canale = (s) => -27 + 4 * Math.sin((s / GIRO) * Math.PI * 4 + 1);
 const FIUME = 228;
 const fiume = (x) => FIUME + 11 * Math.sin(x / 38) + 4 * Math.sin(x / 15 + 2);
 const largoFiume = (x) => 12 + 2.2 * Math.sin(x / 21 + 1);
+// Altezza della strada: sul ponte del Po si sale.
+export const quotaStrada = (s) => { const d = Math.abs(giro(s) - fiume(strada(FIUME))); return 1.5 * Math.max(0, Math.min(1, (20.5 - d) / 2.5)); };
 const PAESI = [{ x: -2, s: 105, r: 21, chiesa: true }, { x: 42, s: 335, r: 19, chiesa: true }, { x: -46, s: 410, r: 16, chiesa: false }];
 
 // ---- Forme dei rilievi ----
@@ -79,6 +81,32 @@ export function chioma(seme, grandezza) {
   if (grandezza) for (let k = 0; k < 3; k++) {
     const a = (k / 3) * 6.283, b = ((k + 1) / 3) * 6.283, p = (q, y, l) => new V3(Math.cos(q) * l, y, Math.sin(q) * l), n = [p(a, 0, 1), p(b, 0, 1)], legno = [0.62, 0.43, 0.42], scuro = [0.3, 0.22, 0.22];
     triangolo([p(b, -1, 0.13), p(a, -1, 0.13), new V3(0, 0.2, 0)], [n[1], n[0], n[0]], [legno, legno, scuro]);
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [nome, dati, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(nome, new THREE.Float32BufferAttribute(dati, n));
+  return g;
+}
+
+// Un albero da guardare da vicino (viale Cavour): ventagli di foglie traforate attorno alla chioma, e il tronco. Stesse misure di chioma().
+// La stoffa è fronde(): a sinistra le foglie, l'ultima striscia a destra è corteccia.
+export function frondoso(seme) {
+  const r = creaCaso(seme * 97 + 5), pos = [], nor = [], col = [], uv = [], V3 = THREE.Vector3, N = 15, su = new V3(0, 1, 0);
+  const punto = (p, n, k, u, v) => { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); col.push(k, k, k); uv.push(u, v); };
+  for (let i = 0; i < N; i++) {
+    const y = -0.5 + 1.45 * (i + 0.5) / N, a = i * 2.4 + r(), o = Math.sqrt(Math.max(0, 1 - y * y)), fuori = new V3(Math.cos(a) * o, y, Math.sin(a) * o).normalize();
+    const c = fuori.clone().multiplyScalar(0.36 + r() * 0.16).add(new V3(0, 0.12, 0)), g = 0.5 + r() * 0.14;
+    const faccia = fuori.clone().add(new V3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9)).normalize();
+    const lato = new V3().crossVectors(Math.abs(faccia.y) > 0.9 ? new V3(1, 0, 0) : su, faccia).normalize(), alto = new V3().crossVectors(faccia, lato), b = r() * 6.3;
+    const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([m, n]) => {
+      const p = c.clone().addScaledVector(lato, (m * Math.cos(b) - n * Math.sin(b)) * g).addScaledVector(alto, (m * Math.sin(b) + n * Math.cos(b)) * g);
+      const fuoriP = p.clone().sub(new V3(0, -0.15, 0)).normalize();  // luce da palla, non da foglio piatto
+      return [p, fuoriP, 0.66 + 0.5 * Math.max(0, Math.min(1, (p.y + 0.6) / 1.5)), (m + 1) / 2 * 0.88, (n + 1) / 2];
+    });
+    for (const k of [0, 1, 2, 0, 2, 3]) punto(...q[k]);
+  }
+  for (let k = 0; k < 4; k++) {
+    const p = (j, y, l) => new V3(Math.cos(j * 1.571) * l, y, Math.sin(j * 1.571) * l);
+    for (const [j, y, l] of [[k + 1, -1, 0.1], [k, -1, 0.1], [k, 0.1, 0.05]]) punto(p(j, y, l), p(j, 0, 1), 0.75, 0.96, 0.5);
   }
   const g = new THREE.BufferGeometry();
   for (const [nome, dati, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(nome, new THREE.Float32BufferAttribute(dati, n));

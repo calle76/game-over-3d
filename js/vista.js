@@ -2,7 +2,11 @@
 // Nel disegno: x a destra, y in alto, z = -f (avanti è verso il fondo).
 import * as THREE from 'three';
 import { creaUfo, creaCaccia, creaPezzi, creaRaccolta, creaTerra, creaBomba, ASPETTI, TERRA } from './modelli.js';
-import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
+import { creaTerreno, creaNuvole, inAcqua, strada, quotaStrada } from './terreno.js';
+import { viale, TRATTO } from './citta.js';
+import { CITTA, STORMI } from './livelli.js';
+import { creaVita } from './vita.js';
+import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
 import { creaEffetti, suolo } from './effetti.js';
 import { creaCalore } from './calore.js';
@@ -48,6 +52,8 @@ export function creaVista(tela, qualita = 'media') {
   }
 
   const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena);
+  const comparse = creaComparse(scena), nuovaVita = () => creaVita({ strada, quotaStrada, viale, citta: CITTA, tratto: TRATTO, stormi: STORMI });
+  let vita = nuovaVita();
   const castello = creaCastello();
   castello.gruppo.visible = false;
   scena.add(castello.gruppo);
@@ -118,7 +124,15 @@ export function creaVista(tela, qualita = 'media') {
   let scorso = 0, ultimo = null;
   const dopo = [];  // esplosioni a catena: [secondi, cosa fare]
   effetti.acqua = (x, z) => inAcqua(x, scorso - z);
-  effetti.urta = (x, z, y, raggio, massimo) => terreno.rovine.colpisci(x, z, y, raggio, massimo);
+  effetti.urta = (x, z, y, raggio, massimo) => {
+    const m = y < 2.5 && vita.colpisci(x, scorso - z, raggio);
+    if (m) {  // un mezzo in strada: salta in aria e resta a bruciare
+      const zm = scorso - m.s, grosso = m.tipo === 'camion';
+      if (m.tipo !== 'bici') { effetti.esplosione(m.x, m.y + 0.8, zm, grosso ? 1.3 : 0.9, VELOCITA_TERRENO); effetti.incendio(m.x, zm, 9, grosso ? 1 : 0.6); effetti.suoni.push('schianto'); }
+      effetti.frammenti(m.x, m.y + 0.6, zm, grosso ? 9 : 5, [m.colore, 0x2a2825, 0x6a6862], { spinta: 9, su: 11, grandi: 0.4, vz: suolo.v, fuma: 2 });
+    }
+    return terreno.rovine.colpisci(x, z, y, raggio, massimo);
+  };
   for (const [chiave, o] of daScaldare) {
     o.chiave = chiave;
     (riserva[chiave] ||= []).push(o);
@@ -271,7 +285,7 @@ export function creaVista(tela, qualita = 'media') {
     tempo += dt;
     const u = m.ufo;
     const nuovo = m !== ultimo;
-    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); dopo.length = 0; dietro = 0; segue = u.x; }
+    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (m.castello?.dentro ? dt : -dt) / DIETRO.passaggio));
@@ -279,6 +293,8 @@ export function creaVista(tela, qualita = 'media') {
     for (let i = dopo.length - 1; i >= 0; i--) if ((dopo[i][0] -= dt) <= 0) dopo.splice(i, 1)[0][1]();
     leggiEventi(m);
     terreno.aggiorna(m.scorrimento, tempo, quanto > 0 ? 300 : 122);
+    effetti.suoni.push(...vita.aggiorna(m.scorrimento, { f: u.f, bassa: u.quota === 'bassa' && !u.passaggio }, dt));
+    comparse.aggiorna(vita, m.scorrimento, quanto > 0 ? 300 : 125);
     if (m.castello) {
       const f = m.castello.f;
       castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
@@ -390,6 +406,7 @@ export function creaVista(tela, qualita = 'media') {
 
   return {
     aggiorna, effetti, ufo, calore,
+    get vita() { return vita; },
     get mirino() { return mirino.position; },
     // dove cade un punto sullo schermo: da -1 a 1 (per i collaudi)
     sulloSchermo(x, y, f) { camera.updateMatrixWorld(); punto.set(x, y, -f).project(camera); return [punto.x, punto.y]; },

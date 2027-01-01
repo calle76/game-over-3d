@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.16.0 (1 gennaio 2027): qualcosa si muove
+- Camion, automobili e biciclette sulla strada di campagna e su viale Cavour. Quando la navicella arriva bassa scappano sbandando; una bomba o un aereo che cade li fa saltare, e resta la carcassa che brucia.
+- Piccioni: posati nelle piazze, in mezzo al viale e davanti al castello. Si alzano tutti insieme e girano fra le torri.
+- Alberi del viale e dei giardini rifatti, a ventagli di foglie: visti da vicino non sembrano più di carta.
+
 ## 0.15.2 (1 gennaio 2027): le ali contano
 - Zona d'urto fra aerei più larga, scelta da Ale: se le ali si sovrappongono parecchio il danno c'è, se si sfiorano appena no.
 

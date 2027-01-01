@@ -118,6 +118,18 @@ export function dettaglio() {
 }
 
 // ---- Quattro riquadri in un'immagine sola: 0 foglie, 1 tegole, 2 muro con finestre, 3 intonaco liscio ----
+// Un ventaglio di foglie su fondo trasparente, per gli alberi che si vedono da vicino. L'ultima striscia a destra è corteccia.
+export function fronde() {
+  const c = foglio(582, 512), x = c.getContext('2d', { willReadFrequently: true }), q = creaCaso(61), rami = Array.from({ length: 11 }, (_, i) => ({ a: i * 0.571 + q() * 0.4, l: 150 + q() * 75 }));
+  for (let i = 0; i < 1500; i++) {
+    const t = i / 1500, k = rami[i % rami.length], d = Math.sqrt(q()) * k.l, a = k.a + (q() - 0.5) * (0.35 + 40 / (d + 30)), u = 256 + Math.cos(a) * d, w = 256 + Math.sin(a) * d, v = (96 + 130 * t) * (0.8 + q() * 0.35);
+    x.fillStyle = `rgb(${v * 0.98 | 0},${v | 0},${v * 0.8 | 0})`; x.beginPath(); x.ellipse(u, w, 11 + q() * 8, 5 + q() * 4, a + (q() - 0.5) * 2, 0, 6.3); x.fill();
+  }
+  x.clearRect(513, 0, 69, 512); x.fillStyle = '#8a7a68'; x.fillRect(530, 0, 52, 512);
+  for (let i = 0; i < 90; i++) { x.fillStyle = q() < 0.5 ? 'rgba(40,32,26,0.5)' : 'rgba(190,176,150,0.35)'; x.fillRect(530 + q() * 50, q() * 500, 3, 20 + q() * 60); }
+  return immagine(c);
+}
+
 export function rivestimenti() {
   const c = foglio(1024), x = c.getContext('2d', { willReadFrequently: true }), n = 512;
   const a = rumore(n, 24, 4, 41), b = rumore(n, 90, 2, 42), d = rumore(n, 5, 5, 43);

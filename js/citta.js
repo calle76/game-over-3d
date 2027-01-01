@@ -5,8 +5,8 @@ import { Unione } from './modelli.js';
 import { CASE, VIE, VERDE, FOSSATO } from './pianta.js';
 import { CITTA, CASTELLO, SPIANATE, GRATTACIELI, ARCO, MURA } from './livelli.js';
 import { creaCaso } from './regole.js';
-import { foglio, immagine, rumore, punti } from './pitture.js';
-import { cubo, falda, chioma, strada } from './terreno.js';
+import { foglio, immagine, rumore, punti, fronde } from './pitture.js';
+import { cubo, falda, chioma, frondoso, strada } from './terreno.js';
 
 const CENTRO = CASTELLO.s - (CITTA.da + CITTA.a) / 2, LARGO = 152, LUNGO = CITTA.a - CITTA.da;
 const BORDO = 32, META = LUNGO / 2;  // BORDO: la periferia che sfuma nei campi, oltre il tratto CITTA
@@ -30,6 +30,15 @@ function raccordi() {
     const fuori = [26, 20, 14, 8, 3].map((d) => [strada((CITTA.da + CITTA.a) / 2 + v * (META + d)), v * (META + d)]);
     return [3, ...fuori, [x, y - v * 4], [meglio.a, meglio.b]];
   });
+}
+// La linea di viale Cavour e della Giovecca, per i mezzi: x a ogni s della rotta, dentro TRATTO.
+export const TRATTO = { da: 752, a: 1143 };
+const linea = VIE.filter(([l]) => l > 6).flatMap(([, p]) => coppie(p)).map(([x, y]) => [x, y + (CITTA.da + CITTA.a) / 2]).filter(([x, s]) => s < 1144.5 && (s > 751 || Math.abs(x) < 1)).sort((a, b) => a[1] - b[1]);
+export function viale(s) {
+  let i = 1;
+  while (i < linea.length - 1 && linea[i][1] < s) i++;
+  const [x0, s0] = linea[i - 1], [x1, s1] = linea[i];
+  return s1 - s0 < 0.01 ? x1 : x0 + (x1 - x0) * Math.max(0, Math.min(1, (s - s0) / (s1 - s0)));
 }
 // Sfuma un foglio verso i due bordi: pieno fino a 'pieno', sparito a 'fine', con il margine frastagliato.
 function sfuma(c, k, pieno, fine, r) {
@@ -167,7 +176,14 @@ function costruisci() {
       casa(k, h * (0.85 + r() * 0.3), scegli(MURI), scegli(COPPI), 0);
     }
   }
-  // alberi nei giardini
+  // alberi del viale e dei giardini: si vedono da vicino, stanno in forme a parte con la loro stoffa traforata
+  const TRATTI = 3, belli = Array.from({ length: TRATTI }, () => ({ u: new Unione(), voci: [] })), frondosi = [1, 2, 3, 4].map(frondoso);
+  function alberoBello(x, y, h, k) {
+    const q = belli[Math.max(0, Math.min(TRATTI - 1, Math.floor((y + LUNGO / 2) / (LUNGO / TRATTI))))], da = q.u.pos.length / 3;
+    q.u.aggiungi(scegli(frondosi), scegli([0x858b68, 0x788060, 0x8f916e, 0x96906c, 0x6e775a]), { x, y: h * (0.9 + k * 0.28) - 0.05, z: -y, sx: h * (1.06 - k * 0.24), sy: h * (0.9 + k * 0.28), sz: h * (0.86 + ((k * 7) % 1) * 0.24), ry: k * 6 });
+    q.voci.push({ tipo: 'albero', x, z: -y, r: h * 0.8, h: h * 1.5, da, a: q.u.pos.length / 3 });
+  }
+  // alberi di periferia
   const chiome = [1, 2, 3, 8, 9].map((n) => chioma(n, 1)), foglie = cella(0);
   function albero(x, y, h, k) {
     const n = fetta(y), u = fette[n], da = u.pos.length / 3;
@@ -179,7 +195,7 @@ function costruisci() {
     const p = coppie(g), q = rettangolo(p);
     for (let n = Math.min(14, q.area / 14); n > 0; n--) {
       const x = q.x + (r() - 0.5) * q.lu * 0.7, y = q.y + (r() - 0.5) * q.lv * 0.7, h = 1.6 + r() * 1.4, k = r();
-      albero(x, y, h, k);
+      alberoBello(x, y, h, k);
     }
   }
   // viale Cavour e la Giovecca sono alberati: una fila per lato, lungo la strada vera
@@ -190,7 +206,7 @@ function costruisci() {
       for (let k = 3; k < d; k += 8.5) for (const v of [-1, 1]) {
         const x = ax + (bx - ax) * k / d + nx * v * 6.3, y = ay + (by - ay) * k / d + ny * v * 6.3, s = y + (CITTA.da + CITTA.a) / 2;
         if (Math.abs(s - GRATTACIELI) < 14 || Math.abs(s - ARCO) < 6 || Math.abs(s - MURA) < 9 || Math.abs(y) > META - 4 || CASE.some(([, , g]) => contiene(coppie(g), x, y))) continue;
-        albero(x, y, 1.7 + r() * 0.6, r());
+        alberoBello(x, y, 1.9 + r() * 0.6, r());
       }
     }
   }
@@ -211,7 +227,7 @@ function costruisci() {
       casa([[-lx, -ly], [lx, -ly], [lx, ly], [-lx, ly]].map(([p, q]) => [x + p * c - q * e, y + p * e + q * c]), 1.7 + r() * 0.9, scegli(MURI), scegli(COPPI), 0);
     } else albero(x, y, 1.1 + r() * 1.3, k);
   }
-  return { fette, voci };
+  return { fette, voci, belli };
 }
 
 function fossato() {
@@ -280,7 +296,15 @@ export function creaCitta(scena, matRilievi, grana, rovine) {
   const torri = grattacieli(), cinta = mura(matRilievi);
   torri.userData = { s: GRATTACIELI - (CITTA.da + CITTA.a) / 2, meta: 14 }; cinta.userData = { s: ARCO - (CITTA.da + CITTA.a) / 2 + 12, meta: 24 };
   g.add(dipingiSuolo(grana), fossato(), torri, cinta);
-  const { fette, voci } = costruisci();
+  const { fette, voci, belli } = costruisci();
+  // solo le foglie rivolte verso chi guarda: quelle dietro la chioma non si vedono e costavano 1 ms. Senza invecchia(), già dipinte sporche
+  const matFronde = new THREE.MeshLambertMaterial({ vertexColors: true, map: fronde(), alphaTest: 0.42, shadowSide: THREE.DoubleSide });
+  matFronde.userData.vecchio = true;
+  belli.forEach((q, i) => {
+    const m = new THREE.Mesh(q.u.geometria(), matFronde), l = LUNGO / belli.length;
+    m.castShadow = m.receiveShadow = true; m.userData = { s: (i + 0.5) * l - LUNGO / 2, meta: l / 2 + 8 };
+    g.add(m); rovine.aggiungi(m, q.voci, g);
+  });
   fette.forEach((u, i, l) => {
     const m = new THREE.Mesh(u.geometria(), matRilievi);
     m.castShadow = m.receiveShadow = true;
