@@ -20,12 +20,18 @@
 | Obiettivo | Quanti | Nel 2D | Nel 3D (proposta) |
 |---|---|---|---|
 | Radar | 3 su 4 | cannone centrale più lento | uguale, e il boss smette di mirare |
-| Deposito | 3 su 4 | torrette più lente, ma a Ferrara il boss non ha torrette: **non serviva a niente** | il boss perde i cannoni secondari |
+| Deposito | 3 su 4 | torrette più lente. Il boss di Ferrara non le ha **apposta**: è il primo, facile e con poche armi | uguale: a Ferrara dà punti e bonus, sul boss conta dai livelli dopo. Il briefing lo dice chiaro |
 | Antenna | 3 su 4 | tutte le parti del boss con il 30% di resistenza in meno | uguale |
 | Totale a terra | 4, 7, 10 | riparazione, bombe, una vita in più | uguale |
 | Castello | 60 colpi d'arma aerea | punti | punti, e resta distrutto per tutta la partita |
 
 Lo schermo mostra gli obiettivi spuntati, e all'arrivo del boss si vede che cosa gli manca: nel 2D l'effetto c'era ma era invisibile.
+
+## Il dilemma al centro del gioco (Ale, 1 gennaio 2027)
+Distruggere aiuta adesso e costa dopo: il boss si indebolisce, ma la Terra impara e il livello seguente è più duro. Tre strade, tutte valide:
+- **Tutto:** punti, bonus e boss debole; la Terra si arma in fretta.
+- **Il necessario:** solo ciò che serve contro quel boss, per non far diventare troppo forte la Terra.
+- **Niente:** schivare tutto e aspettare che il boss si ritiri, in ogni livello, fino a «la Terra ti accoglie». Difficile apposta.
 
 ## La scaletta (circa 3 minuti)
 | Tempo | In alto | In basso | A cosa serve |

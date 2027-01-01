@@ -17,3 +17,5 @@
 | 1 gen 2027 | Gioco più lento e visuale più lontana, stessa larghezza di finestra; aerei abbattuti in fiamme, non neri | Ale |
 | 1 gen 2027 | I nemici non sono casuali: seguono una trama che costringe a cambiare quota. I bersagli a terra abbattuti indeboliscono il boss | Ale |
 | 1 gen 2027 | Piace l'idea di avvicinarsi al castello con la visuale da dietro | Ale |
+| 1 gen 2027 | Il boss di Ferrara resta semplice, con poche armi: che il deposito non lo tocchi non è un difetto | Ale |
+| 1 gen 2027 | Il cuore è bilanciare difficoltà e tattica: distruggere tutto, il necessario o niente. Missioni e schemi diversi; si costruisce una cosa per volta | Ale |
