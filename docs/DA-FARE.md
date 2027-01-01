@@ -1,7 +1,9 @@
 # Da fare, in ordine
 
 ## Prossime sessioni (piano di Ale)
-- **Seconda sessione:** revisore indipendente su tutto il codice dalla 0.2.0, correzioni, poi boss di Ferrara e migliorie.
+- **Seconda sessione:** revisore e correzioni fatti (0.15.1). Ora boss di Ferrara e migliorie.
+- Da decidere con Ale: allargare la zona d'urto fra aerei? Oggi le ali possono sovrapporsi senza danno (serve che i centri stiano a meno di 2,7; le ali arrivano a 5,5).
+- La via pacifista in SIMULAZIONE: 24 su 40 col pilota automatico. Capire se è troppo difficile o se è il pilota.
 - **Terza sessione:** suoni veri e musica.
 
 ## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.

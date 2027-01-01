@@ -124,6 +124,10 @@ with sync_playwright() as p:
         controlla(stato('g.fase') == 'pausa' and not stato('g.suoni.attivo'), 'a pagina nascosta: pausa e audio fermo')
         nascondi(False); pagina.wait_for_timeout(300)
         controlla(stato('g.suoni.attivo'), 'tornando alla pagina l\'audio riparte')
+        # Finestra visibile ma senza fuoco: i tasti non arrivano, quindi pausa
+        pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(200); prima = stato('g.fase')
+        pagina.evaluate("window.dispatchEvent(new Event('blur'))"); pagina.wait_for_timeout(200)
+        controlla(prima == 'partita' and stato('g.fase') == 'pausa', 'se la finestra perde il fuoco il gioco va in pausa')
         # Fine della misura: Invio sul bottone chiude e basta
         pagina.evaluate("__gioco.mostraEsito('prova')"); pagina.wait_for_timeout(200)
         pagina.keyboard.press('Enter'); pagina.wait_for_timeout(300)
@@ -165,7 +169,7 @@ with sync_playwright() as p:
         avanza(700); foto('10-quota-bassa-3')
         # I tre siti, con una bomba in volo e una andata a segno
         for nome, scorri, x in (('radar', 245, -7.5), ('deposito', 600, -7.5), ('antenna', 1205, -5.5)):
-            pagina.evaluate(f"__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, {{ quota: 'bassa', y: 8, bombe: 9, x: {x} }}); __gioco.mondo.scorrimento = {scorri}; __gioco.mondo.immortale = true")
+            pagina.evaluate(f"__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, {{ quota: 'bassa', y: 8, bombe: 9, x: {x} }}); __gioco.mondo.scorrimento = {scorri}; __gioco.mondo.immortale = true; __gioco.mondo.castello.fatto = {str(scorri > 960).lower()}")
             pagina.evaluate('__gioco.avanza(20, false)'); foto(f'12-{nome}')
             pagina.evaluate('__gioco.avanza(1, false, {dx:0,df:0,fuoco:false,quota:false,bomba:true})')
             pagina.evaluate('__gioco.avanza(75, false)'); foto(f'13-{nome}-colpito')
@@ -228,6 +232,12 @@ with sync_playwright() as p:
         # I caratteri, e una casa di città centrata da un elicottero
         pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.mondo.t = 30.4; __gioco.avanza(5, false); for (let i = 0; i < 20 && !__gioco.mondo.nemici.some((n) => n.aspetta !== undefined); i++) __gioco.avanza(15, false); __gioco.avanza(10, false)"); foto('22-pazzo')
         controlla(stato("m.nemici.some((n) => n.aspetto === 'pazzo')"), 'arriva il pazzo')
+        # travolti: si legge, e si distingue da un aereo abbattuto
+        pagina.evaluate("__gioco.inizia(11); { const m = __gioco.mondo; m.base = 1e9; m.ufo.invulnerabile = 0; m.nemici = [{ id: 9, tipo: 'caccia', x: m.ufo.x, x0: m.ufo.x, f: m.ufo.f + 2, y: m.ufo.y, vx: 0, vf: -20, velocita: 20, pausa: 9, punti: 1, aspetto: 'pazzo', hp: 3, rotta: 'dritta', lato: 1, t: 0, spara: 99, morto: false }]; } __gioco.avanza(5, false)"); foto('29-scontro')
+        controlla('SCONTRO! SCUDO PERSO' in pagina.locator('#messaggi').inner_text(), 'lo scontro si legge')
+        # chi arriva in fondo non vede sparire la navicella
+        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.ufo.invulnerabile = 0; __gioco.mondo.t = __gioco.mondo.livello.durata; __gioco.avanza(3, false)")
+        controlla(stato("m.esito === 'compiuta' && g.vista.ufo.gruppo.visible"), 'a livello compiuto la navicella resta in volo')
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.castello.fatto = true; __gioco.mondo.base = 1e9; __gioco.mondo.scorrimento = 860; __gioco.avanza(1, false); __gioco.vista.effetti.rotte = 0; const q = __gioco.vista.effetti.urta; __gioco.vista.effetti.urta = (...a) => { const r = q(...a); __gioco.vista.effetti.rotte += r.length; return r; }; for (const x of [-22, -17, -12, -7, 7, 12, 17, 22]) __gioco.vista.effetti.precipita({ x, y: 14, f: 45, vx: 0, vf: -9, aspetto: 'elicottero' }); __gioco.avanza(95, false)"); foto('23-casa-colpita')
         # la caduta ha del caso: una fila di aerei dove le case sono fitte, così qualcuna è colpita sempre
         controlla(stato('g.vista.effetti.rotte') > 0, 'un aereo caduto sulle case le fa crollare')

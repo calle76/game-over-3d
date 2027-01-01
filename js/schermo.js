@@ -47,7 +47,7 @@ export function creaSchermo(suona) {
     pulisci() { $('messaggi').replaceChildren(); },
     eventi(m) {
       for (const e of m.eventi) {
-        if (e.tipo === 'colpito') { for (const q of monitor) if (Math.random() < 0.6) guasto(q, 'disturbo', 520); messaggio(NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male'); }
+        if (e.tipo === 'colpito') { for (const q of monitor) if (Math.random() < 0.6) guasto(q, 'disturbo', 520); messaggio((e.scontro ? 'SCONTRO! ' : '') + NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male'); }
         else if (e.tipo === 'comunicato') messaggio(e.testo, e.tono);
         else if (e.tipo === 'obiettivo') messaggio(FATTO[e.cosa], 'bene');
         else if (e.tipo === 'assalto') messaggio('VIALE CAVOUR. COME UNA CLOCHE: GIÙ PER SALIRE, SU PER SCENDERE. CAMBIA ALTEZZA PER SCHIVARE', 'avviso');

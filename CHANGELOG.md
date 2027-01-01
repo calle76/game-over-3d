@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.15.1 (1 gennaio 2027): la revisione indipendente
+- Lo scontro con un aereo si riconosce: «SCONTRO!», botta di lamiera, scossa forte e pezzi che saltano. Se la navicella è protetta lampeggia lo scudo e si sente un rintocco: nessun danno.
+- Corretti 10 difetti trovati dal revisore, fra cui: la navicella spariva a livello finito; fumo e scoppi del castello restavano indietro se si stava avanzando; l'arma danneggiata a fine livello non si riparava più; dal secondo giro si poteva scendere in mezzo ai grattacieli; caduto il castello i difensori sparavano ancora.
+- Sul viale le bombe non si sprecano più: il gioco dice che il castello si abbatte sparando.
+- Sopra il castello Z non risponde finché non lo si è superato del tutto.
+- Se la finestra perde il fuoco il gioco va in pausa. L'avviso «RISALI CON Q» ora dice Z.
+
 ## 0.15.0 (1 gennaio 2027): il castello crolla sul serio
 - Le torri si sbriciolano in blocchi, la cima si piega e cade intera; il corpo centrale cede un'ala dopo l'altra. Restano mucchi di macerie e muri spezzati, in un nuvolone di polvere, con una colonna di fumo scuro.
 - Passati i grattacieli i comandi rispondono subito: la planata continua da sola solo se non si tocca su o giù.

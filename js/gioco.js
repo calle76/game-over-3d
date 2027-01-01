@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.15.0';
+export const VERSIONE = '0.15.1';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -171,6 +171,8 @@ export function avviaGioco() {
     if (document.hidden && fase === 'partita') vai('pausa');
     suoni.sospendi(document.hidden);  // a pagina nascosta i fotogrammi sono fermi: il ronzio va spento qui
   });
+  // finestra ancora visibile ma senza fuoco: i tasti non arrivano più, quindi ci si ferma
+  window.addEventListener('blur', () => { if (fase === 'partita') vai('pausa'); });
   $('copia').addEventListener('click', () => {
     $('esito-misura').select();
     navigator.clipboard?.writeText($('esito-misura').value).then(() => { $('copia').textContent = 'Copiato'; }, () => {});

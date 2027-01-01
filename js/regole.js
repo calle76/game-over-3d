@@ -32,7 +32,7 @@ export const LENTO_SE_ROTTO = 0.6;  // stabilizzatori o motore danneggiati: velo
 
 // ---- Bombe: le porta il Trasportatore in alto, si usano in basso ----
 export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
-export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza
+export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44, fino: 80 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza; fino: oltre, è fuori dallo schermo
 
 // ---- Viale Cavour e castello, visti da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----
 export const ASSALTO = {

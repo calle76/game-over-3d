@@ -111,7 +111,7 @@ function gestisciQuota(m, c, dt) {
   if (u.riposoQuota > 0) u.riposoQuota -= dt;
   if (m.castello?.dentro) return;
   if (c.quota && !u.passaggio) {
-    if (u.quota === 'alta' && m.castello && (m.castello.fatto || castelloGiu(m)) && m.castello.f > 20 && m.castello.f < 90) evento(m, 'comunicato', { testo: 'CASTELLO QUI SOTTO: SCENDI FRA POCO', tono: 'male' });
+    if (u.quota === 'alta' && m.castello && (m.castello.fatto || castelloGiu(m)) && m.castello.f > 5 && m.castello.f < 90) evento(m, 'comunicato', { testo: 'CASTELLO QUI SOTTO: SCENDI FRA POCO', tono: 'male' });
     else if (R.haDanno(u.danni, 'quota')) evento(m, 'quotaBloccata');
     else if (u.riposoQuota > 0) evento(m, 'quotaPresto');
     else if (u.quota === 'alta' && vialeSotto(m)) { entraNelCastello(m); return; }  // qui la discesa è la planata
@@ -234,12 +234,12 @@ function entraNelCastello(m) {
 // Si risale da soli, passando sopra il castello. Vale anche con la quota bloccata.
 function lasciaCastello(m) {
   const c = m.castello, u = m.ufo;
-  c.dentro = false; c.mira = null;
-  c.fatto = castelloGiu(m) || c.f <= R.ASSALTO.ultima + 15;  // chi se ne va a metà viale può ancora tornare giù
+  c.dentro = false; c.mira = null; c.chiude = null;
+  c.fatto = c.f <= R.ASSALTO.ultima + 15;  // chi se ne va a metà viale può ancora tornare giù, anche sulle rovine: di lì si scende solo planando
   m.colpiNemici = []; m.nemici = [];
   u.passaggio = { da: 'bassa', a: 'alta', t: 0, y0: u.y };
   evento(m, 'passaggio', { a: 'alta' });
-  evento(m, 'comunicato', castelloGiu(m) ? { testo: 'CASTELLO ESTENSE ELIMINATO', tono: 'bene' } : { testo: c.fatto ? 'IL CASTELLO RESISTE: SI RISALE' : 'SI RISALE: Z PER TORNARE SUL VIALE' });
+  evento(m, 'comunicato', c.fatto && castelloGiu(m) ? { testo: 'CASTELLO ESTENSE ELIMINATO', tono: 'bene' } : { testo: c.fatto ? 'IL CASTELLO RESISTE: SI RISALE' : 'SI RISALE: Z PER TORNARE SUL VIALE' });
 }
 
 // I colpi arrivati alle mura.
@@ -259,7 +259,10 @@ function colpisciCastello(m) {
     evento(m, 'crollo', { nome: p.nome, x: p.x, f: c.f + p.avanti });
     if (torri.length === 1) evento(m, 'comunicato', { testo: 'TORRI A TERRA: ORA IL CORPO CENTRALE', tono: 'avviso' });
     if (torri.length === 3 && m.ufo.danni.applicati.length) raccogli(m, { tipo: 'riparazione' });
-    if (castelloGiu(m)) { c.chiude = R.ASSALTO.dopo; m.colpiNemici = []; }
+    if (castelloGiu(m)) {  // vinto: il mirino si spegne, chi era in volo se ne va senza più sparare
+      c.chiude = R.ASSALTO.dopo; c.mira = null; m.colpiNemici = [];
+      for (const n of m.nemici) { n.rotta = 'via'; n.lato = n.x < m.ufo.x ? -1 : 1; n.spara = 1e9; }
+    }
   }
 }
 
@@ -364,7 +367,7 @@ function cercaAggancio(m) {
   const u = m.ufo;
   if (u.quota !== 'bassa' || u.passaggio) return null;
   const presi = new Set(m.bombe.map((b) => b.su)), { lato, da, a } = R.MIRA_BOMBA;
-  const scelti = m.terra.filter((b) => !b.distrutto && !presi.has(b) && Math.abs(b.x - u.x) < lato && b.f - u.f > da && b.f - u.f < a);
+  const scelti = m.terra.filter((b) => !b.distrutto && !presi.has(b) && Math.abs(b.x - u.x) < lato && b.f - u.f > da && b.f - u.f < a && b.f < R.MIRA_BOMBA.fino);
   return scelti.sort((p, q) => p.f - q.f)[0] || null;
 }
 
@@ -373,7 +376,8 @@ function bombarda(m, c, dt) {
   m.aggancio = cercaAggancio(m);
   u.pausaBomba -= dt;
   if (c.bomba && u.pausaBomba <= 0 && !u.passaggio) {
-    if (u.quota === 'alta') evento(m, 'comunicato', { testo: 'LE BOMBE SI SGANCIANO IN QUOTA BASSA', tono: 'male' });
+    if (m.castello?.dentro) evento(m, 'comunicato', { testo: 'BOMBE INUTILI QUI: IL CASTELLO SI ABBATTE SPARANDO', tono: 'male' });
+    else if (u.quota === 'alta') evento(m, 'comunicato', { testo: 'LE BOMBE SI SGANCIANO IN QUOTA BASSA', tono: 'male' });
     else if (!u.bombe) evento(m, 'comunicato', { testo: 'NIENTE BOMBE: LE PORTA IL TRASPORTATORE, IN ALTO', tono: 'male' });
     else {
       u.bombe--; u.pausaBomba = 0.35;
@@ -381,7 +385,7 @@ function bombarda(m, c, dt) {
       m.bombe.push({ x: u.x, f: u.f, y: u.y, x0: u.x, f0: u.f, y0: u.y, su, fuori: u.f + lontano, t: 0, durata: Math.max(0.5, lontano / 38) });
       m.aggancio = cercaAggancio(m);
       evento(m, 'bomba');
-      if (!u.bombe) evento(m, 'comunicato', { testo: m.castello && !m.castello.fatto && !castelloGiu(m) && m.castello.f < R.ASSALTO.entra + 100 ? 'BOMBE FINITE: RESTA BASSO PER IL CASTELLO' : 'BOMBE FINITE: RISALI CON Q', tono: 'avviso' });
+      if (!u.bombe) evento(m, 'comunicato', { testo: m.castello && !m.castello.fatto && !castelloGiu(m) && m.castello.f < R.ASSALTO.entra + 100 ? 'BOMBE FINITE: RESTA BASSO PER IL CASTELLO' : 'BOMBE FINITE: RISALI CON Z', tono: 'avviso' });
     }
   }
   for (const b of m.bombe) {
@@ -429,9 +433,9 @@ const CARATTERI = {
   attacco(m, n, u, dt) { n.x += (n.t < 0.9 ? n.lato * 15 : Math.max(-12, Math.min(12, (u.x - n.x) * 1.5))) * dt; return -n.velocita * Math.min(1, 0.5 + n.t * 0.4); },
   asso(m, n, u, dt) {
     const A = R.ASSO;
-    if (n.f > A.lontano + 8) return undefined;
+    if (n.resta > 0 && n.f > A.lontano + 8) return undefined;
     n.resta -= dt; n.schiva -= dt;
-    if (n.resta <= 0) { n.x += (n.x < u.x ? -1 : 1) * 20 * dt; return 14; }  // se ne va risalendo: tornerà
+    if (n.resta <= 0) { n.x += (n.x < u.x ? -1 : 1) * 20 * dt; n.spara = 1e9; return 14; }  // se ne va risalendo: tornerà
     // un colpo in arrivo: scarta di lato, ma non due volte di fila
     const c = n.schiva <= 0 && m.colpi.find((k) => k.f < n.f && n.f - k.f < 16 && Math.abs(k.x - n.x) < 2.6);
     if (c) { n.schiva = A.pausaSchivata; n.lato = Math.abs(n.x) > 20 ? -Math.sign(n.x) : c.x > n.x ? -1 : 1; }
@@ -534,21 +538,27 @@ function controllaUrti(m) {
   m.colpi = m.colpi.filter((c) => !c.usato);
 
   for (const r of m.raccolte) {
-    if (!vicini(r, u, 3.2, 3.2)) continue;
+    if (u.esploso || !vicini(r, u, 3.2, 3.2)) continue;
     r.presa = true;
     raccogli(m, r);
   }
   m.raccolte = m.raccolte.filter((r) => !r.presa);
 
-  if (u.passaggio || u.invulnerabile > 0) { togliMorti(m); return; }
+  const addosso = (k) => !k.morto && vicini(k, u, (k.largo || 2) + 0.7, (k.lungo || 1.7) + 0.7);
+  if (u.passaggio || u.invulnerabile > 0) {
+    // protetti: l'urto non fa danno, ma si deve capire che c'è stato. Una volta sola per aereo
+    const n = !u.passaggio && !u.esploso && m.nemici.find((k) => !k.parato && addosso(k));
+    if (n) { n.parato = true; evento(m, 'parato'); }
+    togliMorti(m); return;
+  }
   const colpo = m.colpiNemici.find((c) => vicini(c, u, 1.2, 1.1));
   if (colpo) {
     colpo.usato = true;
     m.colpiNemici = m.colpiNemici.filter((c) => !c.usato);
     colpisciUfo(m);
   } else {
-    const n = m.nemici.find((k) => !k.morto && vicini(k, u, (k.largo || 2) + 0.7, (k.lungo || 1.7) + 0.7));
-    if (n) { if (!n.largo) abbatti(m, n, true); colpisciUfo(m); }  // il Trasportatore è troppo grosso: resta in volo
+    const n = m.nemici.find(addosso);
+    if (n) { if (!n.largo) abbatti(m, n, true); colpisciUfo(m, true); }  // il Trasportatore è troppo grosso: resta in volo
   }
   togliMorti(m);
 }
@@ -591,9 +601,10 @@ function raccogli(m, r) {
   evento(m, 'raccolta', { cosa: nome ? 'riparazione' : 'medaglia', riparato: nome });
 }
 
-export function colpisciUfo(m) {
+// scontro: un aereo addosso, non un proiettile. Stesso danno, ma si deve riconoscere
+export function colpisciUfo(m, scontro = false) {
   const u = m.ufo;
-  if (m.immortale) { u.invulnerabile = R.INVULNERABILE; evento(m, 'colpito', { danno: 'scudo' }); return; }
+  if (m.immortale) { u.invulnerabile = R.INVULNERABILE; evento(m, 'parato'); return; }
   const danno = R.subisci(u.danni, m.caso);
   u.invulnerabile = R.INVULNERABILE;
   if (danno === 'arma') { u.armaPersa = u.arma > 1 ? 1 : 0; u.arma -= u.armaPersa; }
@@ -605,7 +616,7 @@ export function colpisciUfo(m) {
     u.invulnerabile = R.RINASCITA + 2.5;
     m.colpiNemici = [];
   }
-  evento(m, 'colpito', { danno, lato: u.danni.dettagli[danno] });
+  evento(m, 'colpito', { danno, lato: u.danni.dettagli[danno], scontro });
   if (u.vite <= 0) { m.finita = true; m.esito = 'perduta'; evento(m, 'fine'); }
 }
 
@@ -615,7 +626,8 @@ export const allertaDi = (m) => R.allerta(m.bersagli, m.abbattuti, castelloGiu(m
 export function seguitoDi(m) {
   const premio = R.premio(m.bersagli), u = m.ufo;
   return {
-    giro: m.giro + 1, generazione: R.generazioneDopo(m.generazione, allertaDi(m)), punti: m.punti, arma: u.arma,
+    giro: m.giro + 1, generazione: R.generazioneDopo(m.generazione, allertaDi(m)), punti: m.punti, arma: Math.min(R.LIVELLO_ARMA_MAX, u.arma + u.armaPersa),  // il mezzo si ripara fra un giro e l'altro, arma compresa
+   
     castello: m.castello?.parti.filter((p) => p.giu).map((p) => p.nome) || [],
     vite: Math.min(5, u.vite + (premio === 'vita' ? 1 : 0)),
     bombe: Math.min(R.BOMBE_MAX, u.bombe + ({ vita: 10, bombe10: 10, bombe5: 5 }[premio] || 0)),

@@ -168,18 +168,25 @@ export function creaVista(tela, qualita = 'media') {
           effetti.scintille(u.x + x, u.y, -u.f + z, 0xffb36b);
           effetti.frammenti(u.x + x, u.y + 0.3, -u.f + z, e.danno === 'stabilizzatori' ? 7 : 4, [0xd9dcdf, 0xb3161a, 0x2b2f35], { spinta: 7, su: 6, grandi: 0.45, vz: 8, fuma: 2 });
         }
-      } else if (e.tipo === 'rinasce') rientro = 1;
+        if (e.scontro && e.danno !== 'nucleo') {  // travolti da un aereo: scossa forte e lamiere che saltano dalla navicella
+          tremito = 1.5;
+          effetti.scintille(u.x, u.y + 0.5, -u.f - 1, 0xffffff);
+          effetti.frammenti(u.x, u.y + 0.4, -u.f - 0.5, 8, [0xe6e1d2, 0xb3161a, 0x2b2f35], { spinta: 10, su: 8, grandi: 0.5, vz: 6, fuma: 2 });
+        }
+      } else if (e.tipo === 'parato') lampoScudo = 1;
+      else if (e.tipo === 'rinasce') rientro = 1;
       else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
       else if (e.tipo === 'crollo') {
-        const corpo = e.nome === 'corpo', z = -e.f, largo = corpo ? 22 : 4, a = (v) => (Math.random() - 0.5) * v;
-        for (let i = 0; i < (corpo ? 6 : 3); i++) dopo.push([i * 0.28, () => effetti.esplosione(e.x + a(largo), corpo ? 3 + Math.random() * 6 : 14 - i * 4.5, z + 3, 1.7, 0)]);
-        for (let i = 0; i < 3; i++) dopo.push([i * 0.15, () => effetti.frammenti(e.x + a(largo), corpo ? 7 : 11 - i * 3, z + 3, 9, [0xa35a3e, 0xc9a77c, 0x8a4a36], { spinta: 9, su: 8, grandi: 1, vz: 5 })]);
+        const corpo = e.nome === 'corpo', nato = m.scorrimento, qui = () => scorso - nato - e.f, largo = corpo ? 22 : 4, a = (v) => (Math.random() - 0.5) * v;
+        // le mura scorrono ancora, se si sta avanzando: ogni scoppio nasce dove sono in quel momento (qui), non dove erano al colpo
+        for (let i = 0; i < (corpo ? 6 : 3); i++) dopo.push([i * 0.28, () => effetti.esplosione(e.x + a(largo), corpo ? 3 + Math.random() * 6 : 14 - i * 4.5, qui() + 3, 1.7, 1)]);
+        for (let i = 0; i < 3; i++) dopo.push([i * 0.15, () => effetti.frammenti(e.x + a(largo), corpo ? 7 : 11 - i * 3, qui() + 3, 9, [0xa35a3e, 0xc9a77c, 0x8a4a36], { spinta: 9, su: 8, grandi: 1, vz: 5 + suolo.v })]);
         // la polvere: subito lungo il muro, poi il nuvolone quando la massa tocca terra
-        for (let i = 0; i < (corpo ? 6 : 4); i++) dopo.push([0.1 + i * 0.3, () => effetti.polvere(e.x + a(largo), 8, z + 3, corpo ? 10 : 4)]);
-        for (const quando of corpo ? [0.6, 1.1, 1.7] : [0.5, 1.15]) dopo.push([quando, () => { effetti.nuvolone(e.x + a(largo * 0.6), z + 2, corpo ? 14 : 6, 24); effetti.suoni.push('macerie', 'schianto'); tremito = Math.max(tremito, corpo ? 1.5 : 1); }]);
+        for (let i = 0; i < (corpo ? 6 : 4); i++) dopo.push([0.1 + i * 0.3, () => effetti.polvere(e.x + a(largo), 8, qui() + 3, corpo ? 10 : 4)]);
+        for (const quando of corpo ? [0.6, 1.1, 1.7] : [0.5, 1.15]) dopo.push([quando, () => { effetti.nuvolone(e.x + a(largo * 0.6), qui() + 2, corpo ? 14 : 6, 24); effetti.suoni.push('macerie', 'schianto'); tremito = Math.max(tremito, corpo ? 1.5 : 1); }]);
         // e una colonna scura che continua a salire dalle macerie
-        for (let i = 0; i < 14; i++) dopo.push([1.4 + i * 0.3, () => effetti.colonna(e.x + a(largo * 0.7), z + 1, corpo ? 1.5 : 1)]);
-        for (const k of corpo ? [-8, 0, 8] : [0]) dopo.push([1.6, () => effetti.incendio(e.x + k, z + 2, 30, 2)]);
+        for (let i = 0; i < 14; i++) dopo.push([1.4 + i * 0.3, () => effetti.colonna(e.x + a(largo * 0.7), qui() + 1, corpo ? 1.5 : 1)]);
+        for (const k of corpo ? [-8, 0, 8] : [0]) dopo.push([1.6, () => effetti.incendio(e.x + k, qui() + 2, 30, 2)]);
         tremito = Math.max(tremito, corpo ? 1.8 : 1.2);
       } else if (e.tipo === 'scoppio') {
         if (effetti.acqua(e.x, -e.f)) effetti.tonfo(e.x, -e.f, 1.3);
@@ -201,7 +208,7 @@ export function creaVista(tela, qualita = 'media') {
 
   function disegnaUfo(m, dt) {
     const u = m.ufo;
-    const intera = !m.finita && !u.esploso;
+    const intera = m.esito !== 'perduta' && !u.esploso;  // chi arriva in fondo resta in volo fino al rapporto
     ufo.gruppo.visible = intera && (u.invulnerabile <= 0 || Math.floor(tempo * 14) % 2 === 0 || u.invulnerabile > 2.4 || rientro > 0);
     // la navicella nuova entra dal basso dello schermo e frena al suo posto
     rientro = intera ? Math.max(0, rientro - dt * 1.3) : 0;

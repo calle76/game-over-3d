@@ -37,7 +37,7 @@ Distruggere aiuta adesso e costa dopo: il boss si indebolisce, ma la Terra impar
 | Tempo | In alto | In basso | A cosa serve |
 |---|---|---|---|
 | 0:00 | pattuglie, in gruppi che si riconoscono | | sparare e schivare |
-| 0:20 | **Trasportatore 1** con 3 scorte | | le casse arancioni sono bombe; «scendi con Q» |
+| 0:20 | **Trasportatore 1** con 3 scorte | | le casse arancioni sono bombe; «scendi con Z» |
 | 0:35 | base leggera | **Radar**: 4 bersagli, 3 cannoni | prima discesa |
 | 0:55 | pattuglie, poi kamikaze | base leggera | risalire conviene: le bombe sono finite |
 | 1:15 | **Trasportatore 2**, kamikaze in avanguardia | | scegliere: ripulire o puntare al grosso |

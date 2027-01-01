@@ -489,7 +489,8 @@ test('un castello distrutto resta distrutto nel giro dopo: il viale si percorre,
 test('ripartiti, sopra il castello Z non fa scendere: ci si finirebbe dentro', () => {
   const m = inAlto(); finche(m, () => m.castello.fatto);
   passo(m, Q, 1 / 60); assert.equal(m.ufo.passaggio, null);
-  finche(m, () => m.castello.f < 19); passo(m, Q, 1 / 60); assert.ok(m.ufo.passaggio);
+  finche(m, () => m.castello.f < 15); passo(m, Q, 1 / 60); assert.equal(m.ufo.passaggio, null, 'è ancora sotto la navicella');
+  finche(m, () => m.castello.f < 4.9); passo(m, Q, 1 / 60); assert.ok(m.ufo.passaggio);
 });
 
 // ---- Viale Cavour (0.8.0) ----
@@ -529,7 +530,7 @@ test('chi lascia passare i grattacieli può scendere a metà viale, e chi risale
   const m = inAlto(); finche(m, () => m.castello.atteso && m.castello.f < 250);
   assert.equal(allarmeDi(m), null, 'non lo si assilla per tutto il viale');
   passo(m, Q, 1 / 60); corri(m, 3.1); assert.ok(m.castello.dentro);
-  assert.ok(corri(m, 4).length >= 0 && m.nemici.some((n) => n.rotta === 'difesa'));
+  corri(m, 4); assert.ok(m.nemici.some((n) => n.rotta === 'difesa'));
   passo(m, Q, 1 / 60); assert.ok(!m.castello.dentro && !m.castello.fatto);
   corri(m, 1.3); assert.equal(m.ufo.quota, 'alta');
   corri(m, 2.1); passo(m, Q, 1 / 60); corri(m, 1); assert.ok(m.castello.dentro);
@@ -746,4 +747,64 @@ test('ogni file del gioco porta la versione: il browser non può mescolare pezzi
   const { imports } = JSON.parse(pagina.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
   for (const f of readdirSync(new URL('../js/', import.meta.url))) assert.equal(imports['./js/' + f], `./js/${f}?v=${versione}`, `${f}: lanciare strumenti/versione.py`);
   assert.ok(pagina.includes(`src="js/avvio.js?v=${versione}"`) && pagina.includes(`href="stile.css?v=${versione}"`));
+});
+
+// ---- Revisione indipendente (0.15.1) ----
+test('scontro: si distingue da un proiettile; a navicella protetta si avvisa una volta e non c\'è danno', () => {
+  const m = vuoto(); m.ufo.invulnerabile = 0; davanti(m);
+  assert.deepEqual(corri(m, 1).filter((e) => e.tipo === 'colpito').map((e) => [e.danno, e.scontro]), [['scudo', true]]);
+  const c = vuoto(); c.ufo.invulnerabile = 0; c.colpiNemici.push({ x: c.ufo.x, f: c.ufo.f, y: c.ufo.y, vx: 0, vf: 0 });
+  passo(c, FERMO, 1 / 60); assert.equal(c.eventi.find((e) => e.tipo === 'colpito').scontro, false);
+  const p = vuoto(); p.ufo.invulnerabile = 9; davanti(p);
+  const ev = corri(p, 1); assert.equal(ev.filter((e) => e.tipo === 'parato').length, 1);
+  assert.ok(!ev.some((e) => e.tipo === 'colpito') && p.ufo.danni.applicati.length === 0);
+  const i = vuoto({ immortale: true }); i.ufo.invulnerabile = 0; davanti(i);
+  assert.ok(!corri(i, 1).some((e) => e.tipo === 'colpito'), 'nella misura non si annunciano danni finti');
+});
+
+test('l\'arma danneggiata si ripara fra un giro e l\'altro', () => {
+  const m = vuoto(); m.ufo.arma = 4; m.ufo.danni.applicati.push('scudo'); m.ufo.danni.daColpire = ['arma'];
+  colpisciUfo(m); assert.equal(m.ufo.arma, 3); assert.equal(seguitoDi(m).arma, 4);
+});
+
+test('sulle rovine, risalire e riscendere riporta sul viale, non in mezzo ai grattacieli', () => {
+  const m = inAlto(440); for (const p of m.castello.parti) p.giu = true;
+  passo(m, Q, 1 / 60); finche(m, () => m.castello.dentro && m.ufo.riposoQuota <= 0);
+  passo(m, Q, 1 / 60); assert.ok(!m.castello.dentro && !m.castello.fatto);
+  finche(m, () => !m.ufo.passaggio && m.ufo.riposoQuota <= 0); passo(m, Q, 1 / 60);
+  assert.ok(m.castello.dentro && !m.ufo.passaggio);
+  finche(m, () => m.castello.fatto); corri(m, 2); assert.deepEqual([m.castello.dentro, m.ufo.quota], [false, 'alta']);
+});
+
+test('caduto il castello, mirino spento e i difensori se ne vanno senza sparare', () => {
+  const m = finoAlleMura(davantiAlCastello()); for (const p of m.castello.parti.slice(0, 4)) p.giu = true;
+  for (const x of [-4, 4]) davanti(m, { x: m.ufo.x + x, x0: x, f: 50, rotta: 'difesa', verso: x, velocita: 0, spara: 0.5, pausa: 1 });
+  passo(m, FERMO, 1 / 60); assert.ok(m.castello.mira);
+  const corpo = m.castello.parti.at(-1); corpo.hp = 1; spariSu(m, corpo); assert.ok(corpo.giu);
+  assert.equal(m.castello.mira, null);
+  assert.ok(!corri(m, 4).some((e) => e.tipo === 'sparoNemico')); assert.equal(m.nemici.length, 0);
+});
+
+test('sul viale le bombe non si sprecano: si resta con quelle che si hanno, e lo si dice', () => {
+  const m = davantiAlCastello(); m.ufo.bombe = 5;
+  passo(m, { ...FERMO, bomba: true }, 1 / 60);
+  assert.deepEqual([m.ufo.bombe, m.bombe.length], [5, 0]); assert.ok(m.eventi.some((e) => e.tipo === 'comunicato' && /SPARANDO/.test(e.testo)));
+});
+
+test('la navicella esplosa non raccoglie le casse', () => {
+  const m = vuoto(); m.ufo.esploso = 1; raccogli(m, 'bomba'); assert.deepEqual([m.ufo.bombe, m.raccolte.length], [0, 1]);
+});
+
+test('non si aggancia un bersaglio fuori dallo schermo', () => {
+  const m = creaMondo({ seme: 1 }); m.base = 1e9; Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA, f: 57, invulnerabile: 1e9 });
+  const b = m.terra[0]; m.ufo.x = b.x; m.terra = [b];
+  m.scorrimento = b.s - 95; passo(m, FERMO, 1 / 60); assert.equal(m.aggancio, null);
+  m.scorrimento = b.s - 78; passo(m, FERMO, 1 / 60); assert.equal(m.aggancio, b);
+});
+
+test('finito il suo tempo, l\'asso risale e non spara più', () => {
+  const m = scena('asso', { x: 10 }), n = m.nemici[0]; finche(m, () => n.resta <= 0);
+  const da = n.f; let spari = 0;
+  for (let i = 0; i < 60; i++) { passo(m, FERMO, 1 / 60); spari += m.eventi.filter((e) => e.tipo === 'sparoNemico').length; }
+  assert.ok(n.f > da + 10, `da ${da} a ${n.f}`); assert.equal(spari, 0);
 });
