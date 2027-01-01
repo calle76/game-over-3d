@@ -20,7 +20,7 @@ export function creaPilota({ pacifista = false, cambioQuota = 18 } = {}) {
       if (!qui(p) || davanti < -2 || davanti > 15) continue;
       const xArrivo = p.x + p.vx * Math.max(0, davanti / -p.vf);
       const scarto = u.x - xArrivo;
-      if (Math.abs(scarto) < 3.8) dx += (scarto >= 0 ? 1 : -1) * (16 - davanti) * 0.8 * (Math.abs(u.x) > 26 ? -1 : 1);
+      if (Math.abs(scarto) < 3.8) dx += (scarto >= 0 ? 1 : -1) * (16 - davanti) * 0.8 * (Math.abs(u.x) > 20 ? -1 : 1);
     }
     const taglia = (v) => Math.max(-1, Math.min(1, v));
     const quota = m.t - ultimoCambio > cambioQuota && !u.passaggio && u.attesa === null;

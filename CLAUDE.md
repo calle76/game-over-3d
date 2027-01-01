@@ -27,7 +27,7 @@ Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con l
 - `node tests/rotture.mjs`: rompe il gioco apposta; una regola nuova porta la sua rottura.
 - `tests/browser.py`: tasti veri e foto in `tests/uscite/`. Le foto **si guardano**.
 - Il giro lungo (200 semi) sta su GitHub: `gh workflow run collaudi.yml`.
-- `tests/scheda.py 1360 650`: costo di un fotogramma sulla scheda vera (1 gen 2027: mediana 9,4 ms). Si rifà quando cambia la grafica.
+- `tests/scheda.py 1360 650`: costo di un fotogramma sulla scheda vera (1 gen 2027: mediana 7,7 ms). Si rifà quando cambia la grafica.
 - La prova finale della fluidità è il tasto T sul PC di Ale (Quadro FX 4800 del 2008, Chrome): mediana sotto 17,5 ms, 95% sotto 25. Limite: 90.000 triangoli.
 - Il PC scalda: un collaudo del browser per volta.
 - Revisore indipendente a fine passo e sul codice delicato; non per testi e colori.

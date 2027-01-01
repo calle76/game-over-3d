@@ -103,7 +103,7 @@ function mandaOndate(m, dt) {
   const r = m.caso;
   m.prossimaOndata = Math.max(1.5, 2.5 - m.t / 120) + r() * 0.6;
   if (m.nemici.length >= 8) return;
-  const x = (r() * 2 - 1) * 21;
+  const x = (r() * 2 - 1) * 16;
   const scelta = r();
   if (scelta < 0.3) nasce(m, { x, rotta: 'dritta' });
   else if (scelta < 0.5) {
@@ -118,8 +118,8 @@ function mandaOndate(m, dt) {
     for (let i = 0; i < 3; i++) nasce(m, { x: x * 0.6, f: i * 6, rotta: 'onda' });
   } else {
     const lato = r() < 0.5 ? -1 : 1;
-    nasce(m, { x: lato * 40, f: -8, rotta: 'taglio', lato });
-    nasce(m, { x: lato * 45, f: -5, rotta: 'taglio', lato });
+    nasce(m, { x: lato * 31, f: -8, rotta: 'taglio', lato });
+    nasce(m, { x: lato * 36, f: -5, rotta: 'taglio', lato });
   }
 }
 
@@ -139,13 +139,13 @@ function muoviNemici(m, dt) {
   for (const n of m.nemici) {
     n.t += dt;
     const xPrima = n.x;
-    if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 2.1) * 7;
+    if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 2.1) * 6;
     else if (n.rotta === 'taglio') n.x -= n.lato * 19 * dt;
     n.vx = (n.x - xPrima) / dt;
     n.vf = n.rotta === 'taglio' ? -10 : -n.velocita;
     n.f += n.vf * dt;
     n.spara -= dt;
-    const inCampo = n.f < R.CAMPO.fVisibile && Math.abs(n.x) < 32;
+    const inCampo = n.f < R.CAMPO.fVisibile && Math.abs(n.x) < 24;
     if (n.spara <= 0 && inCampo && Math.abs(n.y - u.y) < 2 && n.f > u.f + 4) {
       n.spara = n.pausa;
       // angolo 0 = dritto verso il giocatore in basso; oltre il cono si spara sul bordo
@@ -157,14 +157,14 @@ function muoviNemici(m, dt) {
       evento(m, 'sparoNemico', { x: n.x });
     }
   }
-  m.nemici = m.nemici.filter((n) => n.f > R.CAMPO.fUscita && Math.abs(n.x) < 50);
+  m.nemici = m.nemici.filter((n) => n.f > R.CAMPO.fUscita && Math.abs(n.x) < 40);
 }
 
 function muoviColpi(m, dt) {
   for (const lista of [m.colpi, m.colpiNemici]) {
     for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; }
   }
-  const dentro = (c) => c.f > 0 && c.f < 62 && Math.abs(c.x) < 46;
+  const dentro = (c) => c.f > 0 && c.f < 64 && Math.abs(c.x) < 38;
   m.colpi = m.colpi.filter(dentro);
   m.colpiNemici = m.colpiNemici.filter(dentro);
 }
@@ -219,7 +219,7 @@ function abbatti(m, n, perScontro = false) {
   if (perScontro) return;
   m.abbattuti++;
   m.punti += n.punti;
-  const qui = { x: Math.max(-25, Math.min(25, n.x)), f: n.f, y: n.y, t: 0 };
+  const qui = { x: Math.max(-19, Math.min(19, n.x)), f: n.f, y: n.y, t: 0 };
   if (m.abbattuti % 10 === 0) m.raccolte.push({ tipo: 'arma', ...qui });
   else if (m.caso() < R.probabilitaRiparazione(m.ufo.danni)) m.raccolte.push({ tipo: 'riparazione', ...qui });
 }

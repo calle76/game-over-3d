@@ -53,11 +53,11 @@ export function immagine(c, { colore = true, ripeti = false, aniso = 4 } = {}) {
 
 const misto = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-// ---- Colture viste dall'alto: 256 punti = 20 unità di terreno ----
+// ---- Colture viste dall'alto: 512 punti = 20 unità di terreno ----
 export function colture() {
-  const n = 256, fine = rumore(n, 64, 3, 11), largo = rumore(n, 4, 5, 12), grana = rumore(n, 128, 2, 13);
+  const n = 512, fine = rumore(n, 64, 4, 11), largo = rumore(n, 4, 5, 12), grana = rumore(n, 128, 3, 13);
   const campo = (scuro, chiaro, righe, peso, sporco = 0.5) => punti(n, n, (x, y, i) => {
-    const onda = righe ? 0.5 + 0.5 * Math.sin(((x + (largo[i] - 0.5) * 5) / n) * righe * Math.PI * 2) : 0.5;
+    const onda = righe ? 0.5 + 0.5 * Math.sin(((x + (largo[i] - 0.5) * 10) / n) * righe * Math.PI * 2) : 0.5;
     const t = onda * peso + fine[i] * (1 - peso) * 0.6 + grana[i] * (1 - peso) * 0.4;
     const c = misto(scuro, chiaro, t), k = 1 + (largo[i] - 0.5) * sporco * 0.5;
     return [c[0] * k, c[1] * k, c[2] * k];

@@ -5,16 +5,16 @@ import { Unione } from './modelli.js';
 import { creaCaso } from './regole.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
 
-const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 130, LARGO = META * 2;
+const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 64, LARGO = META * 2;
 const giro = (s) => ((s % GIRO) + GIRO) % GIRO;
 
 // Curve: tutte tornano uguali dopo un giro
-const strada = (s) => 34 + 7 * Math.sin((s / GIRO) * Math.PI * 2) + 3 * Math.sin((s / GIRO) * Math.PI * 6);
-const canale = (s) => -41 + 4 * Math.sin((s / GIRO) * Math.PI * 4 + 1);
+const strada = (s) => 23 + 6 * Math.sin((s / GIRO) * Math.PI * 2) + 3 * Math.sin((s / GIRO) * Math.PI * 6);
+const canale = (s) => -27 + 4 * Math.sin((s / GIRO) * Math.PI * 4 + 1);
 const FIUME = 228;
 const fiume = (x) => FIUME + 11 * Math.sin(x / 38) + 4 * Math.sin(x / 15 + 2);
 const largoFiume = (x) => 12 + 2.2 * Math.sin(x / 21 + 1);
-const PAESI = [{ x: -4, s: 105, r: 27, chiesa: true }, { x: 58, s: 335, r: 23, chiesa: true }, { x: -86, s: 400, r: 20, chiesa: false }];
+const PAESI = [{ x: -2, s: 105, r: 21, chiesa: true }, { x: 42, s: 335, r: 19, chiesa: true }, { x: -46, s: 410, r: 16, chiesa: false }];
 
 // ---- Forme dei rilievi ----
 const cubo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -67,7 +67,7 @@ function disponi() {
     }
   };
   // tre fasce, così canale e strada restano fra un podere e l'altro
-  for (const [a, b] of [[-META, -41], [-41, 34], [34, META]]) dividi(a, 0, b, GIRO, 0);
+  for (const [a, b] of [[-META, -27], [-27, 23], [23, META]]) dividi(a, 0, b, GIRO, 0);
   return { campi, confini };
 }
 
@@ -83,7 +83,7 @@ function dipingi(i, k, { campi, confini }, tinte, velo) {
   const base = () => t.setTransform(k, 0, 0, -k, META * k, s1 * k);
   const trame = {};
   for (const [nome, disegno] of Object.entries(tinte)) trame[nome] = t.createPattern(disegno, 'repeat');
-  const stendi = (nome, gira = 0, passo = 20) => { trame[nome].setTransform(new DOMMatrix().rotate(gira).scale(passo / 256)); return trame[nome]; };
+  const stendi = (nome, gira = 0, passo = 20) => { trame[nome].setTransform(new DOMMatrix().rotate(gira).scale(passo / 512)); return trame[nome]; };
   const tocca = (a, b) => b > s0 - 3 && a < s1 + 3;
   base();
   t.fillStyle = stendi('prato'); t.fillRect(-META, s0, LARGO, PROFONDO);
@@ -169,7 +169,7 @@ function rilievi({ campi, confini }) {
   const r = creaCaso(77), scegli = (l) => l[Math.floor(r() * l.length)];
   const cella = (n, ripeti = 1) => { const ou = n % 2 ? 0.5 : 0, ov = n < 2 ? 0.5 : 0; return (x, y, z, u, v) => [ou + 0.01 + 0.48 * ((u * ripeti) % 1.0001), ov + 0.01 + 0.48 * v]; };
   const FOGLIE = (ox) => (x, y, z) => [0.01 + 0.48 * (((x * 0.17 + y * 0.11 + ox) % 1 + 1) % 1) , 0.51 + 0.48 * (((z * 0.17 - y * 0.13 + ox * 3) % 1 + 1) % 1)];
-  const chiome = [chioma(1, 1), chioma(2, 1), chioma(3, 1)], cespugli = [chioma(4, 0), chioma(5, 0)];
+  const chiome = [chioma(1, 1), chioma(2, 1), chioma(3, 1)], cespugli = [chioma(4, 0), chioma(5, 0)], grandi = [chioma(6, 2), chioma(7, 2)];
   const metti = (x, s, forma, colore, posto, pelle) => {
     s = giro(s); const i = Math.floor(s / PROFONDO);
     tutti[i].aggiungi(forma, colore, { ...posto, x: x + (posto.x || 0), z: (i + 0.5) * PROFONDO - s + (posto.z || 0) }, pelle);
@@ -177,9 +177,9 @@ function rilievi({ campi, confini }) {
   const VERDI = [0x66774a, 0x748150, 0x596c42, 0x828659, 0x52633e];
   const albero = (x, s, h = 1.5 + r() * 1.5) => {
     const verde = scegli(VERDI);
-    metti(x, s, scegli(h > 2 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, FOGLIE(r()));
+    metti(x, s, scegli(h > 2.3 ? grandi : h > 1.1 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, FOGLIE(r()));
   };
-  const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; metti(x, s, cespugli[0], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, FOGLIE(r())); };
+  const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; metti(x, s, chiome[1], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, FOGLIE(r())); };
   const MURI = [0xe0cba4, 0xd2b189, 0xe8dec6, 0xc4906c, 0xd8c0a0], TEGOLE = [0xb08268, 0xa07460, 0xbd8f72, 0x94705f, 0xab8a76];
   const casa = (x, s, lx, lz, h, ry = 0, muro = scegli(MURI), tegole = scegli(TEGOLE)) => {
     const inZ = lz >= lx, a = inZ ? lx : lz, b = inZ ? lz : lx, gira = ry + (inZ ? 0 : Math.PI / 2);
@@ -196,7 +196,7 @@ function rilievi({ campi, confini }) {
   };
   for (const q of campi) {
     const cx = (q.x0 + q.x1) / 2, cs = (q.s0 + q.s1) / 2, lx = q.x1 - q.x0, ls = q.s1 - q.s0;
-    if (Math.abs(cx) > 112 || !libero(cx, cs, 6)) continue;
+    if (Math.abs(cx) > 56 || !libero(cx, cs, 6)) continue;
     const r2 = r();
     if (r2 < 0.3) cascina(cx, cs);
     else if (r2 < 0.42) for (let n = 0; n < 9; n++) metti(cx + (r() - 0.5) * lx * 0.8, cs + (r() - 0.5) * ls * 0.8, new THREE.CylinderGeometry(0.5, 0.5, 0.95, 10), 0xc9a964, { y: 0.48, rz: Math.PI / 2, ry: r() * 3 }, cella(3));
@@ -205,10 +205,10 @@ function rilievi({ campi, confini }) {
   for (const q of confini) {
     const lungo = Math.max(q.x1 - q.x0, q.s1 - q.s0);
     if (q.caso < 0.55 || lungo < 8) continue;
-    const alti = q.caso > 0.82, passo = alti ? 2.5 : 3.4;
+    const alti = q.caso > 0.82, passo = alti ? 2 : 2.4;
     for (let d = 1; d < lungo; d += passo * (0.8 + r() * 0.5)) {
       const x = q.x0 === q.x1 ? q.x0 : q.x0 + d, s = q.x0 === q.x1 ? q.s0 + d : q.s0;
-      if (Math.abs(x) > 105 || !libero(x, s, 0.5) || r() < 0.2) continue;
+      if (Math.abs(x) > 54 || !libero(x, s, 0.5) || r() < 0.2) continue;
       alti ? pioppo(x, s) : albero(x + (r() - 0.5), s, 0.8 + r() * 1.1);
     }
   }
@@ -227,7 +227,7 @@ function rilievi({ campi, confini }) {
     }
   }
   // golena del Po, ponte e chiatta
-  for (let x = -104; x < 104; x += 3.2) for (const l of [-1, 1]) if (r() < 0.6) {
+  for (let x = -54; x < 54; x += 2.6) for (const l of [-1, 1]) if (r() < 0.6) {
     const s = fiume(x) + l * (largoFiume(x) + 3.4 + r() * 3);
     if (Math.abs(x - strada(s)) > 4) albero(x, s, 1.2 + r() * 1.7);
   }
@@ -243,7 +243,7 @@ export function creaTerreno(scena, qualita) {
   const gruppo = new THREE.Group();
   scena.add(gruppo);
   const mappa = disponi(), tinte = colture(), velo = macchie(), grana = dettaglio();
-  const fitto = { bassa: 7.9, media: 11.8, alta: 15.7 }[qualita];
+  const fitto = { bassa: 8, media: 16, alta: 24 }[qualita];
   const casette = rilievi(mappa);
   const matRilievi = new THREE.MeshLambertMaterial({ vertexColors: true, map: rivestimenti() });
   const piano = new THREE.PlaneGeometry(LARGO, PROFONDO).rotateX(-Math.PI / 2);
@@ -253,7 +253,7 @@ export function creaTerreno(scena, qualita) {
     mat.onBeforeCompile = (s) => {  // grana fitta: nitido anche da vicino
       s.uniforms.grana = { value: grana };
       s.fragmentShader = 'uniform sampler2D grana;\n' + s.fragmentShader.replace('#include <map_fragment>',
-        '#include <map_fragment>\n diffuseColor.rgb *= 0.35 + 1.3 * texture2D(grana, vMapUv * vec2(19.5, 3.0)).r;');
+        '#include <map_fragment>\n diffuseColor.rgb *= 0.35 + 1.3 * texture2D(grana, vMapUv * vec2(13.0, 4.0)).r;');
     };
     const p = new THREE.Group(), suolo = new THREE.Mesh(piano, mat), sopra = new THREE.Mesh(casette[i].geometria(), matRilievi);
     suolo.receiveShadow = sopra.receiveShadow = sopra.castShadow = true;
@@ -285,7 +285,7 @@ export function creaTerreno(scena, qualita) {
       for (const { p, s, meta } of pezzi) {
         const f = giro(s - scorrimento + 60) - 60;
         p.position.z = -f;
-        p.visible = f + meta > 2 && f - meta < 112;
+        p.visible = f + meta > 2 && f - meta < 104;
       }
       onde.offset.set(tempo * 0.035, tempo * 0.012);
     },
@@ -299,7 +299,7 @@ export function creaNuvole(scena, inclinazione) {
   for (let k = 0; k < TIPI; k++) {
     const img = immagine(batuffolo(256, 300 + k * 7, 1.9, 0.9)), sbuffi = [];
     for (let n = 0; n < 5; n++) {
-      const x = (r() * 2 - 1) * 78, f = (n * TIPI + k) * 14 + r() * 8, y = 15 + r() * 4, g = 24 + r() * 18;
+      const x = (r() * 2 - 1) * 46, f = (n * TIPI + k) * 14 + r() * 8, y = 15 + r() * 4, g = 15 + r() * 12;
       sbuffi.push({ x, f, y, g }, { x: x + (r() - 0.5) * g * 0.9, f: f + (r() - 0.5) * 7, y: y + 2 + r() * 2, g: g * (0.45 + r() * 0.3) });
     }
     const rete = (forma, mat) => { const m = new THREE.InstancedMesh(forma, mat, sbuffi.length); m.frustumCulled = false; scena.add(m); return m; };
@@ -319,7 +319,7 @@ export function creaNuvole(scena, inclinazione) {
           const f = giro2(s.f - scorrimento * 1.08, LUNGO) - 25;
           m.makeScale(s.g * 1.3, s.g * 0.8, s.g * 0.8);
           // scendendo le nuvole corrono incontro alla telecamera
-          m.setPosition(s.x, s.y + (1 - alta) * 46, -f); su.setMatrixAt(i, m);
+          m.setPosition(s.x, s.y + (1 - alta) * 58, -f); su.setMatrixAt(i, m);
           m.setPosition(s.x + 16, 7.2, -f); giu.setMatrixAt(i, m);
         });
         su.instanceMatrix.needsUpdate = giu.instanceMatrix.needsUpdate = true;

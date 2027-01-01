@@ -109,8 +109,8 @@ with sync_playwright() as p:
             pagina.screenshot(path=FOTO / f'{nome}.png')
         avanza = lambda n: pagina.evaluate(f'__gioco.avanza({n})')
         avanza(330); foto('2-quota-alta')
-        for cosa, x, f in (('navicella nell\'angolo basso', 28, 12), ('navicella in alto', -28, 42), ('nemico appena colpibile', 0, 57)):
-            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = [u.x, u.f]; u.x = {x}; u.f = Math.min({f}, 42); g.avanza(1, false); const r = g.vista.sulloSchermo({x}, u.y, {f}); [u.x, u.f] = p; return r; }})()')
+        for cosa, x, f in (('navicella nell\'angolo basso', 22, 11), ('navicella in alto', -22, 46), ('nemico appena colpibile', 0, 59)):
+            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = [u.x, u.f]; u.x = {x}; u.f = Math.min({f}, 46); g.avanza(1, false); const r = g.vista.sulloSchermo({x}, u.y, {f}); [u.x, u.f] = p; return r; }})()')
             controlla(abs(sx) < 0.95 and abs(sy) < 1, f'{cosa} sta nello schermo ({sx:.2f}, {sy:.2f})')
         passi = 0
         while stato('m.abbattuti') < 3 and passi < 2400:

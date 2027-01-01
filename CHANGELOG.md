@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.3.0 (1 gennaio 2027): finestra verticale
+- Il gioco sta in una finestra verticale al centro (3:4), come nel 2D ma un po' più larga. Punti, vite, quota e danni stanno ai lati.
+- L'immagine si calcola una volta e mezza più grande e si rimpicciolisce; terreno, ombre e alberi più definiti. Pesa meno di prima.
+
 ## 0.2.0 (1 gennaio 2027): la navicella vera
 - La navicella è quella del gioco 2D: bianca con la striscia rossa, ali a freccia, due motori a fiamma blu. Non è più un disco volante.
 - Visuale molto più lontana; campo di gioco più largo e più profondo, velocità adeguate.

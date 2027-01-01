@@ -7,14 +7,16 @@ import { creaEffetti } from './effetti.js';
 import { cieloRiflesso, traccia, globo } from './pitture.js';
 import { QUOTA_ALTA, QUOTA_BASSA } from './regole.js';
 
-const INCLINAZIONE = (60 * Math.PI) / 180, SOPRA = 50, FOV = 40;
-const OMBRA_LUNGA = 124, OMBRA_LARGA = 190;  // zona con le ombre: lungo la rotta e di traverso
+const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 62, FOV = 40;
+export const FORMATO = 3 / 4;  // finestra verticale, come nel gioco 2D ma un po' più larga
+const FITTO = { bassa: 1, media: 1.5, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
+const OMBRA_LUNGA = 122, OMBRA_LARGA = 116;  // zona con le ombre: lungo la rotta e di traverso
 export const QUALITA = ['bassa', 'media', 'alta'];
 
 export function creaVista(tela, qualita = 'media') {
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: qualita !== 'bassa', powerPreference: 'high-performance' });
   const mappa = qualita === 'alta' ? 4096 : 2048;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualita === 'alta' ? 2 : 1));
+  renderer.setPixelRatio(FITTO[qualita]);
   renderer.shadowMap.enabled = qualita !== 'bassa';
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -24,8 +26,8 @@ export function creaVista(tela, qualita = 'media') {
   const scena = new THREE.Scene();
   const foschia = new THREE.Color(0xb9c9d6);
   scena.background = foschia;
-  scena.fog = new THREE.Fog(foschia, 62, 300);
-  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 6, 280);
+  scena.fog = new THREE.Fog(foschia, 74, 320);
+  const camera = new THREE.PerspectiveCamera(FOV, FORMATO, 6, 280);
 
   scena.environment = cieloRiflesso(renderer);
   scena.environmentIntensity = 0.75;
@@ -176,18 +178,17 @@ export function creaVista(tela, qualita = 'media') {
     // ---- Telecamera e sole ----
     tremito = Math.max(0, tremito - dt * 2.6);
     const t = tremito * tremito * 0.55;
-    camera.position.set(u.x * 0.3 + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
+    camera.position.set(u.x * 0.35 + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
     // l'ombra segue lo scorrimento a scatti di un suo punto intero: così non tremola
     const grana = OMBRA_LUNGA / mappa, scatto = m.scorrimento % grana;
-    sole.target.position.set(0, 0, -56 + scatto);
-    sole.position.set(-95, 112, -56 + scatto);
+    sole.target.position.set(0, 0, -54 + scatto);
+    sole.position.set(-95, 112, -54 + scatto);
   }
 
   function misura() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const h = Math.round(Math.min(window.innerHeight, window.innerWidth / FORMATO)), w = Math.round(h * FORMATO);
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
     camera.updateProjectionMatrix();
     effetti.scala(h * renderer.getPixelRatio(), FOV);
   }

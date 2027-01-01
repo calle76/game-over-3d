@@ -1,7 +1,7 @@
 // REGOLE: numeri e regole pure del gioco (danni, armi, quota). Niente grafica, niente suoni.
-// Unità: campo largo 58 (x da -29 a 29); "f" è la distanza in avanti, "y" l'altezza dal suolo.
+// Unità: campo largo 44 (x da -22 a 22); "f" è la distanza in avanti, "y" l'altezza dal suolo.
 
-export const CAMPO = { xMax: 28, fMin: 12, fMax: 42, fNascita: 66, fUscita: 3, fVisibile: 57 };  // fVisibile: bordo alto dello schermo
+export const CAMPO = { xMax: 22, fMin: 11, fMax: 46, fNascita: 68, fUscita: 2, fVisibile: 59 };  // fVisibile: bordo alto dello schermo
 export const QUOTA_ALTA = 34;
 export const QUOTA_BASSA = 8;
 export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza del cambio

@@ -11,3 +11,5 @@
 | 1 gen 2027 | Il giocatore guida la navicella del 2D, non un disco volante; visuale più lontana; grafica realistica | Ale |
 | 1 gen 2027 | I nemici a elica vanno bene se si evolvono nel tempo | Ale |
 | 1 gen 2027 | Una generazione ogni 40 secondi, una su cinque ancora vecchia; visuale a 60 gradi e 50 unità di distanza | Claude, da confermare giocando |
+| 1 gen 2027 | Finestra stretta come nel 2D, se aiuta velocità e fotorealismo | Ale |
+| 1 gen 2027 | Formato 3:4 invece del 9:16 del 2D, perché Ale vuole vedere più gioco; visuale a 65 gradi e 62 unità | Claude, da confermare giocando |

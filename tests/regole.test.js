@@ -190,7 +190,7 @@ test('mira: i proiettili vanno verso il giocatore, mai oltre 60 gradi', () => {
   const c = m.colpiNemici[0], t = (c.f - m.ufo.f) / -c.vf;
   assert.ok(Math.abs(c.x + c.vx * t - m.ufo.x) < 1.5, 'deve arrivare vicino all\'UFO');
   const k = vuoto();
-  k.ufo.x = 24; davanti(k, { x: -24, x0: -24, f: 25, spara: 0 });
+  k.ufo.x = 22; davanti(k, { x: -22, x0: -22, f: 25, spara: 0 });
   passo(k, FERMO, 1 / 60);
   assert.ok(Math.abs(Math.atan2(k.colpiNemici[0].vx, -k.colpiNemici[0].vf) - R.MIRA_MAX) < 1e-9);
 });
