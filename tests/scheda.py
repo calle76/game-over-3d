@@ -19,6 +19,6 @@ with sync_playwright() as p:
       const q=t.slice().sort((a,b)=>a[0]-b[0]),v=k=>q[Math.min(q.length-1,Math.floor(q.length*k))][0].toFixed(1);
       return `${nome}: ${t.length} immagini, mediana ${v(.5)} ms, 95% ${v(.95)}, max ${v(1)}; peggiori (ms@secondo/quota) `+q.slice(-5).map(x=>x[0].toFixed(0)+'@'+x[1]+'/'+x[2]).join(' ');};
      let r=await giro('livello',20,()=>true);
-     if(G.portaAlCastello){G.inizia(11);G.mondo.immortale=true;G.portaAlCastello();G.avanza(1);r+=' || '+await giro('castello',20,()=>!G.mondo.castello.fatto);}
+     if(G.portaAlCastello){G.inizia(11);G.mondo.immortale=true;G.portaAlCastello(410);G.avanza(1);r+=' || '+await giro('viale e castello',25,()=>!G.mondo.castello.fatto);}
      return r}'''))
     b.close()

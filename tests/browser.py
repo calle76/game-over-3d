@@ -151,7 +151,7 @@ with sync_playwright() as p:
         avanza(300); foto('9-quota-bassa-2')
         avanza(700); foto('10-quota-bassa-3')
         # I tre siti, con una bomba in volo e una andata a segno
-        for nome, scorri, x in (('radar', 245, -7.5), ('deposito', 600, -7.5), ('antenna', 940, -5.5)):
+        for nome, scorri, x in (('radar', 245, -7.5), ('deposito', 600, -7.5), ('antenna', 1205, -5.5)):
             pagina.evaluate(f"__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, {{ quota: 'bassa', y: 8, bombe: 9, x: {x} }}); __gioco.mondo.scorrimento = {scorri}; __gioco.mondo.immortale = true")
             pagina.evaluate('__gioco.avanza(20, false)'); foto(f'12-{nome}')
             pagina.evaluate('__gioco.avanza(1, false, {dx:0,df:0,fuoco:false,quota:false,bomba:true})')
@@ -162,9 +162,19 @@ with sync_playwright() as p:
         for g in (1, 2, 3):
             pagina.evaluate(f'__gioco.inizia(11, {{ generazione: {g}, giro: {g + 1} }})'); avanza(260); foto(f'15-giro-{g + 1}')
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
-        pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(1020, false)"); foto('17-attesa-in-alto')
+        pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Q' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')
         controlla(pagina.locator('#allarme').is_visible() and 'PREMI Q' in pagina.locator('#allarme').inner_text(), 'e l\'avviso grande sta sopra il gioco')
+        # Viale Cavour: planata fra i grattacieli, poi il viale
+        pagina.evaluate("__gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: true, bomba: false })")
+        pesi = []
+        for f, nome in ((380, 'grattacieli'), (300, 'planata'), (200, 'viale')):
+            pagina.evaluate(f'for (let i = 0; i < 99 && __gioco.mondo.castello.f > {f} + 4; i++) __gioco.avanza(60, false)'); foto(f'25-{nome}')
+            pesi.append(stato('g.vista.info().triangoli'))
+        sx, sy = pagina.evaluate('__gioco.vista.sulloSchermo(__gioco.mondo.ufo.x, __gioco.mondo.ufo.y, __gioco.mondo.ufo.f)')
+        controlla(stato('m.castello.dentro') and abs(sx) < 0.5 and abs(sy) < 0.9, 'si percorre viale Cavour')
+        print('viale:', pesi)
+        controlla(0 < min(pesi) and max(pesi) < 95000, 'peso del viale nei limiti')
         # Castello: arrivo, assalto, torri a terra, rovine dall'alto
         pagina.evaluate('__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.immortale = true; __gioco.avanza(60, false)'); foto('18-castello-arrivo')
         pagina.evaluate('__gioco.avanza(225, false)'); foto('18-difensori'); pagina.evaluate('__gioco.avanza(130, false)'); foto('18-difensori-2')
@@ -185,7 +195,7 @@ with sync_playwright() as p:
         controlla(stato("m.nemici.some((n) => n.aspetto === 'pazzo')"), 'arriva il pazzo')
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.castello.fatto = true; __gioco.mondo.base = 1e9; __gioco.mondo.scorrimento = 700; __gioco.avanza(1, false); __gioco.vista.effetti.rotte = 0; const q = __gioco.vista.effetti.urta; __gioco.vista.effetti.urta = (...a) => { const r = q(...a); __gioco.vista.effetti.rotte += r.length; return r; }; for (const x of [-9, 8, 14]) __gioco.vista.effetti.precipita({ x, y: 14, f: 45, vx: 0, vf: -9, aspetto: 'elicottero' }); __gioco.avanza(95, false)"); foto('23-casa-colpita')
         controlla(stato('g.vista.effetti.rotte') > 0, 'un aereo caduto sulle case le fa crollare')
-        for s, q, y in ((650, 'alta', 34), (890, 'alta', 34)):
+        for s, q, y in ((650, 'alta', 34), (1165, 'alta', 34)):
             pagina.evaluate(f"__gioco.inizia(11); __gioco.mondo.base = 1e9; __gioco.mondo.castello.fatto = true; __gioco.mondo.scorrimento = {s}; __gioco.avanza(1, false)"); foto(f'24-confine-{s}')
         # Aereo caduto nel fiume: affonda
         pagina.evaluate("__gioco.inizia(11); __gioco.vista.effetti.acqua = () => true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.avanza(1, false); __gioco.vista.effetti.precipita({ x: 6, y: 12, f: 45, vx: 0, vf: -13, aspetto: 'elica' })")

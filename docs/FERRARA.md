@@ -68,6 +68,11 @@ Ognuno si riconosce da colore e volo, e avvisa prima di fare male.
 | Elicottero | attraversa | spara un colpo, innocuo: è il primo incontro | |
 | Cacciatore | si ferma a mezz'aria | tre colpi in fila, ferito scappa | spostarsi e finirlo in fretta |
 
+## Viale Cavour (0.8.0)
+Sulla pianta vera viale Cavour, castello, corso Giovecca e mura stanno su una linea sola: la rotta la segue. Grattacieli a s 718, castello 1060, arco 1158, mura 1182; la città va da 680 a 1200, l'antenna è a 1250.
+Licenze: viale accorciato (mancano circa 300 metri fra i grattacieli e l'ultimo tratto, e quasi tutta la Giovecca); grattacieli messi ai due lati della strada e più bassi del vero, perché in quota alta ci si passa sopra; il viale si scosta di 58 metri solo vicino al castello. L'arco e le mura sono disegnati a occhio, non misurati.
+Fino a 265 dal castello l'altezza la tiene il mezzo (planata); poi comanda il giocatore.
+
 ## Il castello visto da dietro
 In quota bassa, arrivati al castello, la telecamera scende dietro la navicella in 2 secondi. Le mura crescono davanti; si vola e si spara in quella direzione per circa 20 secondi, fra cannoni sulle torri e missili. Le quattro torri crollano una per volta, poi il mastio. Poi la telecamera risale e si torna al gioco normale.
 Rischi: mirare in profondità è diverso, serve un mirino e colpi che si agganciano un po'; il castello va modellato bene perché si vede da vicino; il fondo fino all'orizzonte pesa di più sulla scheda.

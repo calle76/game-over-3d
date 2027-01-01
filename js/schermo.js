@@ -1,5 +1,5 @@
 // SCHERMO: tutto ciò che è scritto sta nelle fasce ai lati, lo schermo di gioco resta libero.
-import { VITE, BOMBE_MAX, GENERAZIONI, generazioneDopo } from './regole.js';
+import { ASSALTO, VITE, BOMBE_MAX, GENERAZIONI, generazioneDopo } from './regole.js';
 import { allertaDi, allarmeDi } from './mondo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,7 +45,7 @@ export function creaSchermo(suona) {
         if (e.tipo === 'colpito') { for (const q of monitor) if (Math.random() < 0.6) guasto(q, 'disturbo', 520); messaggio(NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male'); }
         else if (e.tipo === 'comunicato') messaggio(e.testo, e.tono);
         else if (e.tipo === 'obiettivo') messaggio(FATTO[e.cosa], 'bene');
-        else if (e.tipo === 'assalto') messaggio('ASSALTO AL CASTELLO: SU E GIÙ CAMBIANO ALTEZZA', 'avviso');
+        else if (e.tipo === 'assalto') messaggio('VIALE CAVOUR: IN FONDO C\'È IL CASTELLO. SU E GIÙ CAMBIANO ALTEZZA', 'avviso');
         else if (e.tipo === 'quotaBloccata') messaggio(NOMI.quota, 'male');
         else if (e.tipo === 'quotaAnnullata') messaggio('CAMBIO QUOTA ANNULLATO');
         else if (e.tipo === 'raccolta' && e.cosa !== 'bomba') messaggio({ arma: 'ARMA POTENZIATA', riparazione: 'RIPARATO', medaglia: 'ENCOMIO +300' }[e.cosa], 'bene');
@@ -62,8 +62,8 @@ export function creaSchermo(suona) {
       if (q) { scrivi('allarme-titolo', q.titolo); scrivi('allarme-testo', q.testo); }
       if (prima.allarme !== !!q) { prima.allarme = !!q; $('allarme').hidden = !q; }
       disturbi(u.danni.applicati.length, dt);
-      scrivi('quota', k?.dentro ? 'ASSALTO' : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
-      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : k && k.aspetta !== null && u.attesa === null && !u.passaggio ? `SCENDI CON Q: ${Math.ceil(k.aspetta)}` : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
+      scrivi('quota', k?.dentro ? (k.f > ASSALTO.planata.a ? 'PLANATA' : k.f > ASSALTO.ferma + 60 ? 'VIALE CAVOUR' : 'ASSALTO') : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
+      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : k.f > ASSALTO.ferma ? 'Q PER RISALIRE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : k && k.aspetta !== null && u.attesa === null && !u.passaggio ? `SCENDI CON Q: ${Math.ceil(k.aspetta)}` : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
       for (const [id] of DANNI) $('d-' + id).classList.toggle('rotto', u.danni.applicati.includes(id));
       for (const [id] of TUTTI) {
         const c = id === 'castello', n = c ? m.castello.parti.filter((p) => p.giu).length : m.obiettivi[id], chiesti = c ? m.castello.parti.length : m.livello.richiesti, testo = '■'.repeat(n) + '□'.repeat(Math.max(0, chiesti - n));

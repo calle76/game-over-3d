@@ -136,7 +136,7 @@ export function creaVista(tela, qualita = 'media') {
     orizzonte.visible = mirino.visible = false;
   }
 
-  let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0, vxPrima = 0;
+  let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0, vxPrima = 0, yPrima = 0;
   const punto = new THREE.Vector3();
 
   function leggiEventi(m) {
@@ -183,7 +183,8 @@ export function creaVista(tela, qualita = 'media') {
     const spinta = Math.max(-1, Math.min(1, (u.vx - vxPrima) / dt / 130)); vxPrima = u.vx;
     rollio += (-u.vx * 0.021 - spinta * 0.42 - rollio) * Math.min(1, dt * 8);
     const picchiata = u.passaggio ? Math.sin(u.passaggio.t * Math.PI) * (u.passaggio.a === 'bassa' ? -0.5 : 0.5) : 0;
-    beccheggio += (-u.vf * 0.008 + picchiata - beccheggio) * Math.min(1, dt * 7);
+    const cala = m.castello?.dentro ? Math.max(-0.5, Math.min(0.4, (u.y - yPrima) / dt * 0.05)) : 0; yPrima = u.y;  // nella planata il muso segue la discesa
+    beccheggio += (-u.vf * 0.008 + picchiata + cala - beccheggio) * Math.min(1, dt * 7);
     ufo.gruppo.rotation.set(beccheggio + Math.sin(tempo * 1.3) * 0.012, -u.vx * 0.006, rollio + Math.sin(tempo * 1.7) * 0.02);
     // fiamme: si allungano andando avanti; coi motori rovinati singhiozzano
     const rotto = u.danni.applicati.includes('motore');
@@ -215,7 +216,7 @@ export function creaVista(tela, qualita = 'media') {
     terreno.aggiorna(m.scorrimento, tempo, quanto > 0 ? 300 : 122);
     if (m.castello) {
       const f = m.castello.f;
-      castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 300 : 140);
+      castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
       castello.gruppo.position.z = -f;
       castello.aggiorna(m.castello.parti, dt, nuovo);
       mirino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
@@ -283,7 +284,7 @@ export function creaVista(tela, qualita = 'media') {
     orizzonte.visible = quanto > 0;
     if (quanto > 0) {
       // dietro e un po' sopra la navicella, guardando le mura
-      occhio.position.set(u.x * 0.86 + (Math.random() - 0.5) * t, u.y * 0.55 + 4.4 + DIETRO.alto + (Math.random() - 0.5) * t, -u.f + DIETRO.indietro);
+      occhio.position.set(u.x * 0.86 + (Math.random() - 0.5) * t, Math.min(u.y, 15) * 0.55 + Math.max(0, u.y - 15) * 1.1 + 4.4 + DIETRO.alto + (Math.random() - 0.5) * t, -u.f + DIETRO.indietro);
       occhio.lookAt(u.x * 0.62, 8.5, -62);
       camera.position.lerp(occhio.position, quanto);
       camera.quaternion.slerp(occhio.quaternion, quanto);

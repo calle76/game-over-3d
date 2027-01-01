@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { CASE, VIE, VERDE, FOSSATO } from './pianta.js';
-import { CITTA, CASTELLO, SPIANATE } from './livelli.js';
+import { CITTA, CASTELLO, SPIANATE, GRATTACIELI, ARCO, MURA } from './livelli.js';
 import { creaCaso } from './regole.js';
 import { foglio, immagine, rumore, punti } from './pitture.js';
 import { cubo, falda, chioma, strada } from './terreno.js';
 
-const CENTRO = CASTELLO.s - (CITTA.da + CITTA.a) / 2, LARGO = 176, LUNGO = CITTA.a - CITTA.da;
+const CENTRO = CASTELLO.s - (CITTA.da + CITTA.a) / 2, LARGO = 152, LUNGO = CITTA.a - CITTA.da;
 const BORDO = 32, META = LUNGO / 2;  // BORDO: la periferia che sfuma nei campi, oltre il tratto CITTA
 const coppie = (l) => Array.from({ length: l.length / 2 }, (_, i) => [l[i * 2] / 10, l[i * 2 + 1] / 10 + CENTRO]);
 // pezzi di rivestimenti(): 0 foglie, 1 coppi, 2 muro con finestre, 3 muro liscio
@@ -112,7 +112,7 @@ export function inPeriferia(x, s, margine) {
 }
 
 function costruisci() {
-  const QUANTI = 6, LOTTO = 6.5, fette = Array.from({ length: QUANTI }, () => new Unione()), voci = fette.map(() => []), r = creaCaso(1385), scegli = (l) => l[Math.floor(r() * l.length)];
+  const QUANTI = 13, LOTTO = 6.5, fette = Array.from({ length: QUANTI }, () => new Unione()), voci = fette.map(() => []), r = creaCaso(1385), scegli = (l) => l[Math.floor(r() * l.length)];
   const MURI = [0xd9a777, 0xc98a62, 0xe2c79c, 0xb9745a, 0xd2b48c, 0xc9785c, 0xe5d3b3], COPPI = [0xb77a5e, 0xa96d54, 0xc08a6c, 0x9c6450, 0xb08468, 0xa87860];
   const fetta = (y) => Math.max(0, Math.min(QUANTI - 1, Math.floor((y + LUNGO / 2) / (LUNGO / QUANTI))));
   function casa(p, h, muro, tetto, tipo) {
@@ -143,8 +143,9 @@ function costruisci() {
     if (areaDi(p) < 0) p = p.reverse();
     const q = rettangolo(p), cortili = buchi.map(coppie);
     if (Math.min(q.lu, q.lv) < 1.6) continue;  // muretti
+    if (Math.abs(q.x) < 20 && Math.abs(q.y + (CITTA.da + CITTA.a) / 2 - GRATTACIELI) < 30) continue;  // in mezzo ai grattacieli si vola
     // più basse del vero: il castello deve svettare, e sopra si vola
-    const h = tipo === 2 ? 5 : Math.min(4.6, metri ? 1.4 + metri * 0.16 : 2.6 + r() * 1.5);
+    const h = tipo === 2 ? 5 : Math.min(6.2, metri ? 1.6 + metri * 0.22 : 3.4 + r() * 2);
     if (tipo) {  // chiese: una navata sola, a tratti lungo l'asse
       const lungo = Math.max(q.lu, q.lv), corto = Math.min(q.lu, q.lv), a = q.lu >= q.lv ? q.a : q.a + Math.PI / 2, c = Math.cos(a), d = Math.sin(a), n = Math.max(1, Math.round(lungo / 7)), tetto = scegli(COPPI), m = q.x * c + q.y * d;
       let u = null;
@@ -178,6 +179,18 @@ function costruisci() {
     for (let n = Math.min(14, q.area / 14); n > 0; n--) {
       const x = q.x + (r() - 0.5) * q.lu * 0.7, y = q.y + (r() - 0.5) * q.lv * 0.7, h = 1.6 + r() * 1.4, k = r();
       albero(x, y, h, k);
+    }
+  }
+  // viale Cavour e la Giovecca sono alberati: una fila per lato, lungo la strada vera
+  for (const [l, p] of VIE) if (l > 6) {
+    const q = coppie(p);
+    for (let i = 1; i < q.length; i++) {
+      const [ax, ay] = q[i - 1], [bx, by] = q[i], d = Math.hypot(bx - ax, by - ay), nx = (by - ay) / d, ny = (ax - bx) / d;
+      for (let k = 3; k < d; k += 8.5) for (const v of [-1, 1]) {
+        const x = ax + (bx - ax) * k / d + nx * v * 6.3, y = ay + (by - ay) * k / d + ny * v * 6.3, s = y + (CITTA.da + CITTA.a) / 2;
+        if (Math.abs(s - GRATTACIELI) < 14 || Math.abs(s - ARCO) < 6 || Math.abs(s - MURA) < 9 || Math.abs(y) > META - 4 || CASE.some(([, , g]) => contiene(coppie(g), x, y))) continue;
+        albero(x, y, 1.7 + r() * 0.6, r());
+      }
     }
   }
   // periferia: casette e alberi sempre più radi, dove non ci sono già case o strade
@@ -218,9 +231,54 @@ function fossato() {
   return g;
 }
 
+// I due grattacieli all'imbocco di viale Cavour: più bassi del vero, perché in quota alta ci si vola sopra.
+function grattacieli() {
+  const c = foglio(512, 1024), t = c.getContext('2d', { willReadFrequently: true }), q = creaCaso(3), u = new Unione(), tetti = new Unione(), g = new THREE.Group();
+  t.fillStyle = '#c9b797'; t.fillRect(0, 0, 512, 1024);
+  for (let p = 0; p < 22; p++) {
+    const y = p * 46.5;
+    t.fillStyle = '#e6dcc8'; t.fillRect(0, y, 512, 7); t.fillStyle = 'rgba(0,0,0,.25)'; t.fillRect(0, y + 7, 512, 5);
+    for (let i = 0; i < 9; i++) {
+      const x = 12 + i * 56, balcone = i % 3 === 1;
+      t.fillStyle = balcone ? '#8d7d66' : '#b9a684'; t.fillRect(x - 4, y + 12, 48, 34);
+      t.fillStyle = q() < 0.3 ? '#7d8f9a' : q() < 0.5 ? '#39444c' : '#8c6a4a';
+      for (const d of [4, 22]) t.fillRect(x + d, y + 14, 14, balcone ? 32 : 22);
+      if (balcone) { t.fillStyle = '#d8ccb4'; t.fillRect(x - 6, y + 32, 52, 12); }
+    }
+  }
+  for (const v of [-1, 1]) {
+    u.aggiungi(cubo, 0xffffff, { x: v * 15, sx: 11, sy: 29, sz: 17 }).aggiungi(cubo, 0xffffff, { x: v * 18.5, sx: 18, sy: 4, sz: 24 }, (x, y, z, a, b) => [a, b * 0.14]);
+    tetti.aggiungi(cubo, 0x9a948a, { x: v * 15, y: 29, sx: 12.2, sy: 0.5, sz: 18.2 }).aggiungi(cubo, 0x8b867c, { x: v * 15, y: 29.5, z: 3, sx: 5, sy: 1.8, sz: 6 }).aggiungi(cubo, 0x8b867c, { x: v * 18.5, y: 4, sx: 18.4, sy: 0.3, sz: 24.4 }).aggiungi(cubo, 0xb04030, { x: v * 15, y: 31.3, z: 3, sx: 0.2, sy: 1.5, sz: 0.2 });
+  }
+  for (const [q2, m] of [[u, new THREE.MeshLambertMaterial({ map: immagine(c), vertexColors: true })], [tetti, new THREE.MeshLambertMaterial({ vertexColors: true })]]) { const r = new THREE.Mesh(q2.geometria(), m); r.castShadow = r.receiveShadow = true; g.add(r); }
+  g.position.z = (CITTA.da + CITTA.a) / 2 - GRATTACIELI;
+  return g;
+}
+
+// In fondo alla Giovecca: l'arco a tre luci e le mura, col terrapieno erboso e gli alberi sopra.
+function mura(mat) {
+  const pieno = cella(3), prato = cella(0), muro = (x, y, z, a, b) => pieno(a, b), u = new Unione(), g = new THREE.Group(), r = creaCaso(77), mezzo = (CITTA.da + CITTA.a) / 2, arco = mezzo - ARCO, z = mezzo - MURA;
+  for (const [x, l] of [[-6.6, 2], [-3.1, 1.5], [3.1, 1.5], [6.6, 2]]) u.aggiungi(cubo, 0xb87258, { x, z: arco, sx: l, sy: 4.4, sz: 2 }, muro).aggiungi(cubo, 0xe2d6c2, { x, z: arco, sx: l + 0.3, sy: 0.5, sz: 2.3 }, muro);
+  u.aggiungi(cubo, 0xb87258, { y: 4.4, z: arco, sx: 15.2, sy: 1, sz: 2 }, muro).aggiungi(cubo, 0xe2d6c2, { y: 5.4, z: arco, sx: 15.8, sy: 0.35, sz: 2.5 }, muro).aggiungi(cubo, 0xb87258, { y: 5.7, z: arco, sx: 6, sy: 0.9, sz: 1.8 }, muro).aggiungi(cubo, 0xe2d6c2, { y: 6.6, z: arco, sx: 6.5, sy: 0.25, sz: 2.2 }, muro);
+  for (const v of [-1, 1]) {
+    for (let x = 7; x < 74; x += 7) {
+      const d = Math.pow(x / 74, 2) * 5;  // le mura piegano appena verso la campagna
+      u.aggiungi(cubo, [0xa8644a, 0xb06d50, 0x9c5c46][Math.floor(r() * 3)], { x: v * (x + 3.5), z: z + d, sx: 7.1, sy: 2.7, sz: 1.2, ry: -v * x * 0.0018 }, muro).aggiungi(cubo, 0xd8c8ae, { x: v * (x + 3.5), y: 2.7, z: z + d, sx: 7.1, sy: 0.2, sz: 1.5, ry: -v * x * 0.0018 }, muro);
+      u.aggiungi(falda, 0x7d8c5a, { x: v * (x + 3.5), z: z + d + 4, sx: 8, sz: 7.3, sy: 2.5, ry: Math.PI / 2 }, (a, b, c) => prato((((a * 0.13) % 1) + 1) % 1, (((c * 0.13) % 1) + 1) % 1));
+      if (r() < 0.75) { const h = 1.3 + r() * 0.8; u.aggiungi(chioma(1 + Math.floor(r() * 2), 1), 0x667a48, { x: v * (x + 2 + r() * 3), y: 1.6 + h * 0.8, z: z + d + 4, sx: h, sy: h, sz: h, ry: r() * 6 }, (a, b, c) => prato((((a * 0.17 + b * 0.11) % 1) + 1) % 1, (((c * 0.17 - b * 0.13) % 1) + 1) % 1)); }
+    }
+    u.aggiungi(cubo, 0x9c5c46, { x: v * 7.4, z: z + 1.5, sx: 1.6, sy: 3.6, sz: 4.5 }, muro).aggiungi(cubo, 0xd8c8ae, { x: v * 7.4, y: 3.6, z: z + 1.5, sx: 2, sy: 0.3, sz: 5 }, muro);
+  }
+  const m = new THREE.Mesh(u.geometria(), mat);
+  m.castShadow = m.receiveShadow = true; g.add(m);
+  return g;
+}
+
 export function creaCitta(scena, matRilievi, grana, rovine) {
   const g = new THREE.Group();
-  g.add(dipingiSuolo(grana), fossato());
+  const torri = grattacieli(), cinta = mura(matRilievi);
+  torri.userData = { s: GRATTACIELI - (CITTA.da + CITTA.a) / 2, meta: 14 }; cinta.userData = { s: ARCO - (CITTA.da + CITTA.a) / 2 + 12, meta: 24 };
+  g.add(dipingiSuolo(grana), fossato(), torri, cinta);
   const { fette, voci } = costruisci();
   fette.forEach((u, i, l) => {
     const m = new THREE.Mesh(u.geometria(), matRilievi);

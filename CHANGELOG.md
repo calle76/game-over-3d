@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.8.0 (1 gennaio 2027): viale Cavour
+- Si entra in città planando **fra i due grattacieli**, poi si percorre viale Cavour alberato fino al Castello Estense. La visuale resta dietro la navicella per tutta la sequenza, circa 35 secondi più l'assalto.
+- Lungo il viale arrivano cinque gruppi di difensori, elicotteri e aerei.
+- Chi è in alto viene avvisato 8 secondi prima dei grattacieli, poi il mondo aspetta 15 secondi. Chi tira dritto può scendere con Q in qualunque punto del viale; chi risale può tornare giù.
+- Oltre il castello: corso Giovecca, l'arco in fondo e le mura, poi di nuovo campagna e antenne.
+- La pianta è ancora quella vera (OpenStreetMap), girata lungo il viale e accorciata. Il livello dura circa 50 secondi in più.
+
 ## 0.7.0 (1 gennaio 2027): fuoco vero, allarme e peso
 - Gli aerei abbattuti si spezzano nei loro pezzi veri (ali, muso, coda), in fiamme e con la scia di fumo. Via i mattoncini. Il fuoco è arancione e si vede anche sui campi chiari.
 - **Avviso grande sopra il gioco**, con la sirena, per il castello: «SCENDI: PREMI Q» e il conto dei secondi. Insiste finché non si decide, e dice se la quota è bloccata. Servirà anche per il boss.

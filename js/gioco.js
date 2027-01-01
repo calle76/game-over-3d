@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.7.0';
+export const VERSIONE = '0.8.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -139,7 +139,7 @@ export function avviaGioco() {
     fotogramma(Math.min(ms / 1000, 0.1));
     if (misura) {
       // a metà misura si va al castello, la parte più pesante
-      if (!misuraCastello && misura.secondi() > 32) { misuraCastello = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlCastello(mondo); }
+      if (!misuraCastello && misura.secondi() > 32) { misuraCastello = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlCastello(mondo, 290); }
       const testo = misura.segna(ms, VERSIONE);
       if (testo) mostraEsito(testo);
     }
@@ -161,7 +161,7 @@ export function avviaGioco() {
   // Aggancio per i collaudi: la pagina va aperta con #collaudo
   if (location.hash === '#collaudo') {
     window.__gioco = {
-      get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito, portaAlCastello: () => portaAlCastello(mondo),
+      get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito, portaAlCastello: (f) => portaAlCastello(mondo, f),
       ferma(si) { fermo = si; prima = null; },
       // manda avanti la partita di n passi senza aspettare il tempo vero, e disegna
       avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false }, quote = false) {

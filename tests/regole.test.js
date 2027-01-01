@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
 import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, allarmeDi } from '../js/mondo.js';
-import { FERRARA } from '../js/livelli.js';
+import { ARCO, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE } from '../js/livelli.js';
 import { creaTempo } from '../js/tempo.js';
 
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
@@ -367,13 +367,13 @@ const finoAlleMura = (m) => {
   Object.assign(m.castello, { durata: 99, ondate: 9, resta: FERRARA.castello.secondi }); m.nemici = []; m.colpiNemici = [];
   return m;
 };
-const finche = (m, vero) => { for (let i = 0; i < 3600; i++) { if (vero()) return; passo(m, FERMO, 1 / 60); } assert.fail('non succede entro un minuto'); };
-const inAlto = () => { const m = creaMondo({ seme: 2 }); portaAlCastello(m); m.base = 1e9; m.castello.annunciato = false; Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 }); return m; };
+const finche = (m, vero) => { for (let i = 0; i < 7200; i++) { if (vero()) return; passo(m, FERMO, 1 / 60); } assert.fail('non succede entro due minuti'); };
+const inAlto = (f = 470) => { const m = creaMondo({ seme: 2 }); portaAlCastello(m, f); m.base = 1e9; m.castello.annunciato = false; Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 }); return m; };
 const spariSu = (m, p, n = 1) => { for (let i = 0; i < n; i++) { m.colpi.push({ x: p.x, f: m.castello.f + p.avanti, y: 8, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); } };
 
 test('l\'assalto comincia solo in quota bassa', () => {
   assert.equal(davantiAlCastello().castello.dentro, true);
-  const m = inAlto(), ev = corri(m, 45);
+  const m = inAlto(), ev = corri(m, 100);
   assert.ok(!ev.some((e) => e.tipo === 'assalto') && !m.castello.dentro);
   assert.ok(m.castello.f < R.ASSALTO.ferma, 'chi resta in alto alla fine lo sorvola');
 });
@@ -414,15 +414,16 @@ test('i difensori si alzano dal castello e si vedono arrivare; le torri sparano 
     for (const n of m.nemici) if (!visti.has(n.id)) visti.set(n.id, [t, n.f - m.ufo.f]);
     if (torre === null && m.eventi.some((e) => e.tipo === 'sparoNemico' && m.castello.parti.some((p) => p.x === e.x))) torre = t;
   }
-  assert.equal(visti.size, 6);
-  const w = davantiAlCastello(); corri(w, 5); assert.ok(w.nemici.some((n) => n.y > 22 && n.f > 70), 'si alzano sopra le torri, contro il cielo');
+  assert.equal(visti.size, 5, 'due aerei e tre elicotteri');
+  const w = davantiAlCastello(); corri(w, 3.9); assert.ok(w.nemici.some((n) => n.y > 20 && n.f > 70), 'si alzano sopra le torri, contro il cielo');
   const g = davantiAlCastello(); finche(g, () => g.nemici.some((n) => n.rotta === 'difesa' && n.f < 100));
   for (let i = 0; i < 90; i++) { g.ufo.x = g.nemici[0]?.x ?? 0; g.castello.ondate = 9; passo(g, { ...FERMO, fuoco: true }, 1 / 60); }
   assert.ok(g.abbattuti >= 1, 'si abbattono anche mentre sono più in alto');
   for (const [, lontano] of visti.values()) assert.ok(lontano > 50, `nato a ${lontano}: troppo vicino per vederlo arrivare`);
   assert.ok(torre > 7.5, `torri già a ${torre} secondi`);
-  // anche per chi scende durante l'attesa, già vicino alle mura: prima i difensori, poi le torri
-  const v = inAlto(); finche(v, () => v.castello.aspetta !== null); passo(v, Q, 1 / 60); finche(v, () => v.castello.dentro);
+  // anche per chi scende all'ultimo, già davanti alle mura: entra lo stesso, e trova prima i difensori, poi le torri
+  const v = inAlto(140); v.castello.atteso = true; finche(v, () => v.castello.f < R.ASSALTO.ultima + 0.5); passo(v, Q, 1 / 60); finche(v, () => v.castello.dentro || v.castello.fatto);
+  assert.ok(v.castello.dentro && v.castello.f < 75, 'Q all\'ultimo momento vale');
   assert.ok(!corri(v, 7.5).some((e) => e.tipo === 'sparoNemico' && v.castello.parti.some((p) => p.x === e.x)));
 });
 
@@ -471,16 +472,67 @@ test('le torri sparano mirando anche in altezza; quelle crollate tacciono', () =
   assert.deepEqual([...x], [0], 'spara solo il corpo');
 });
 
-test('un castello distrutto resta distrutto nel giro dopo, senza altro assalto', () => {
+test('un castello distrutto resta distrutto nel giro dopo: il viale si percorre, ma nessuno lo difende', () => {
   const tutte = FERRARA.castello.parti.map((p) => p.nome), m = davantiAlCastello({ castello: tutte });
-  assert.equal(m.castello.dentro, false);
+  m.fatte = new Set(FERRARA.scaletta.keys()); const ev = corri(m, 12);
+  assert.ok(!ev.some((e) => e.tipo === 'sparoNemico' || e.tipo === 'allarme') && m.nemici.length === 0);
+  assert.deepEqual([m.castello.dentro, m.castello.fatto, m.ufo.quota], [false, true, 'alta'], 'lo sorvola senza fermarsi');
   assert.deepEqual(seguitoDi(m).castello, tutte);
 });
 
 test('ripartiti, sopra il castello Q non fa scendere: ci si finirebbe dentro', () => {
   const m = inAlto(); finche(m, () => m.castello.fatto);
   passo(m, Q, 1 / 60); assert.equal(m.ufo.attesa, null);
-  corri(m, 8); passo(m, Q, 1 / 60); assert.notEqual(m.ufo.attesa, null);
+  finche(m, () => m.castello.f < 19); passo(m, Q, 1 / 60); assert.notEqual(m.ufo.attesa, null);
+});
+
+// ---- Viale Cavour (0.8.0) ----
+test('si entra fra i due grattacieli, dall\'alto e dal basso, e si plana sul viale', () => {
+  for (const quota of ['alta', 'bassa']) {
+    const m = inAlto(440); if (quota === 'bassa') Object.assign(m.ufo, { quota, y: R.QUOTA_BASSA });
+    m.ufo.x = 24; if (quota === 'alta') passo(m, Q, 1 / 60);
+    finche(m, () => m.castello.dentro);
+    assert.ok(m.castello.f > 400, quota);
+    let passati = 0, prima = m.ufo.y;
+    while (m.castello.f > 255) {
+      passo(m, { ...FERMO, dx: 1, df: m.castello.f > 280 ? 1 : 0 }, 1 / 60);
+      assert.ok(Math.abs(m.ufo.y - prima) < 0.3, 'niente salti d\'altezza'); prima = m.ufo.y;
+      const davanti = GRATTACIELI - m.scorrimento - m.ufo.f;
+      if (Math.abs(davanti) < 12) { passati++; assert.ok(Math.abs(m.ufo.x) <= 6.5, `di lato ${m.ufo.x}`); assert.ok(m.ufo.y > 15 && m.ufo.y < 29, `alto ${m.ufo.y}`); }
+    }
+    assert.ok(passati > 60 && m.ufo.y < 13, 'in fondo alla planata si è sul viale');
+    corri(m, 2, { ...FERMO, dx: 1, df: 1 });
+    assert.ok(m.ufo.x > 15 && m.ufo.y > 12, 'poi comanda di nuovo il giocatore');
+  }
+});
+
+test('chi lascia passare i grattacieli può scendere a metà viale, e chi risale può tornare giù', () => {
+  const m = inAlto(); finche(m, () => m.castello.atteso && m.castello.f < 250);
+  assert.equal(allarmeDi(m), null, 'non lo si assilla per tutto il viale');
+  passo(m, Q, 1 / 60); corri(m, 3.1); assert.ok(m.castello.dentro);
+  assert.ok(corri(m, 4).length >= 0 && m.nemici.some((n) => n.rotta === 'difesa'));
+  passo(m, Q, 1 / 60); assert.ok(!m.castello.dentro && !m.castello.fatto);
+  corri(m, 2); assert.equal(m.ufo.quota, 'alta');
+  passo(m, Q, 1 / 60); corri(m, 3.1); assert.ok(m.castello.dentro);
+  const u = inAlto(); finche(u, () => u.castello.atteso && u.castello.f < 120); assert.match(allarmeDi(u).testo, /ULTIMA/);
+});
+
+test('lungo il viale c\'è sempre qualcuno: cinque gruppi di difensori prima delle mura', () => {
+  const m = inAlto(440); passo(m, Q, 1 / 60); finche(m, () => m.castello.dentro);
+  const visti = new Set(); let vuoto = 0, max = 0;
+  while (m.castello.f > R.ASSALTO.ferma) {
+    passo(m, FERMO, 1 / 60); for (const n of m.nemici) if (n.rotta === 'difesa') visti.add(n.id);
+    if (m.castello.f < 300) { vuoto = m.nemici.length ? 0 : vuoto + 1 / 60; max = Math.max(max, vuoto); }
+  }
+  assert.ok(visti.size >= 11, `${visti.size} difensori`); assert.ok(max < 3, `buco di ${max}`);
+});
+
+test('i siti stanno in campagna, nelle radure, mai dentro la città', () => {
+  for (const q of FERRARA.siti) {
+    assert.ok(q.s + 20 < CITTA.da || q.s - 20 > CITTA.a, q.tipo);
+    assert.ok(SPIANATE.some((p) => Math.abs(q.s % 480 - p.s) < 5), `${q.tipo} su una radura`);
+  }
+  assert.ok(GRATTACIELI > CITTA.da && GRATTACIELI < FERRARA.castello.s && FERRARA.castello.s < ARCO && ARCO < MURA && MURA < CITTA.a);
 });
 
 // ---- Caratteri dei nemici ----

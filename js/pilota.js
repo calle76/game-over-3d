@@ -1,5 +1,5 @@
 // PILOTA: giocatore automatico. Lo usano i collaudi, la schermata del titolo e il tasto Misura.
-import { VELOCITA_COLPO, haDanno } from './regole.js';
+import { VELOCITA_COLPO, ASSALTO, haDanno } from './regole.js';
 
 // Davanti al castello: di fronte alla prossima torre, scansando i colpi in arrivo.
 function assalto(m, pacifista) {
@@ -47,7 +47,7 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     const taglia = (v) => Math.max(-1, Math.min(1, v));
     // Scende quando ha bombe e un sito vicino, risale quando non ha più niente da fare là sotto.
     const scendere = !inBasso && u.bombe > 0 && aTerra.some((b) => b.f < 85 && b.f > 45);
-    const k = m.castello, castelloVicino = k && !k.fatto && k.f < 240 && k.parti.some((p) => !p.giu);
+    const k = m.castello, castelloVicino = k && !k.fatto && k.f < ASSALTO.entra + 70 && k.parti.some((p) => !p.giu);
     const risalire = inBasso && (!u.bombe || !aTerra.some((b) => b.f < 100)) && !castelloVicino;
     const quota = quote && !pacifista && (scendere || risalire) && !u.passaggio && u.attesa === null && !haDanno(u.danni, 'quota') && m.t - ultimoCambio > 6;
     if (quota) ultimoCambio = m.t;

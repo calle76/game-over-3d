@@ -5,24 +5,27 @@
 // Spazi lasciati liberi da case e alberi, dove sorgono i siti (il terreno si ripete ogni 480).
 export const SPIANATE = [{ s: 290, lungo: 25 }, { s: 165, lungo: 25 }, { s: 25, lungo: 25 }];
 
-// Il Castello Estense, con le torri al loro posto vero: si vola verso nord. x e avanti: distanza dal centro del castello.
+// Il Castello Estense, con le torri al loro posto vero: ci si arriva da viale Cavour. x e avanti: distanza dal centro del castello.
+// Prima le torri davanti: quelle dietro sono coperte.
 export const CASTELLO = {
-  s: 830, giro: -0.472, secondi: 26,
+  s: 1060, giro: 1.69, secondi: 26,
   parti: [
-    { nome: 'marchesana', x: 5.5, avanti: -17, hp: 10, punti: 350 }, { nome: 'sanPaolo', x: -17, avanti: -5.5, hp: 10, punti: 350 },
-    { nome: 'leoni', x: 17, avanti: 5.5, hp: 10, punti: 350 }, { nome: 'santaCaterina', x: -5.5, avanti: 17, hp: 10, punti: 350 },
+    { nome: 'santaCaterina', x: -11, avanti: -14, hp: 10, punti: 350 }, { nome: 'sanPaolo', x: 14, avanti: -11, hp: 10, punti: 350 },
+    { nome: 'leoni', x: -14, avanti: 11, hp: 10, punti: 350 }, { nome: 'marchesana', x: 11, avanti: 14, hp: 10, punti: 350 },
     { nome: 'corpo', x: 0, avanti: -7, hp: 20, punti: 850 },
   ],
 };
-// Il centro storico prende il posto della campagna in questo tratto (multipli di 40, i riquadri del terreno).
-export const CITTA = { da: 680, a: 920 };
+// I due grattacieli all'imbocco del viale e, oltre il castello, l'arco in fondo alla Giovecca e le mura.
+export const GRATTACIELI = 718, ARCO = 1158, MURA = 1182;
+// La città prende il posto della campagna in questo tratto (multipli di 40, i riquadri del terreno).
+export const CITTA = { da: 680, a: 1200 };
 
 export const FERRARA = {
-  nome: 'FERRARA', durata: 210, richiesti: 3, castello: CASTELLO,
+  nome: 'FERRARA', durata: 258, richiesti: 3, castello: CASTELLO,
   siti: [
     { tipo: 'radar', s: 290, cannoni: [[-12, 12], [-2.5, -13], [7, 13]] },
     { tipo: 'deposito', s: 480 + 165, cannoni: [] },
-    { tipo: 'antenna', s: 960 + 25, dx: 2, cannoni: [[-12, 13], [-2.5, -13], [7, 12]] },
+    { tipo: 'antenna', s: 960 + 290, dx: 2, cannoni: [[-12, 13], [-2.5, -13], [7, 12]] },
   ],
   scaletta: [
     // impara a sparare e schivare
@@ -42,14 +45,15 @@ export const FERRARA = {
     { t: 91, quota: 'alta', finestra: 8, cosa: 'asso', x: -7 },
     // sotto: il deposito, difeso dagli elicotteri
     { t: 101, quota: 'bassa', finestra: 10, cosa: 'elicottero', lato: 1 }, { t: 103, quota: 'bassa', finestra: 10, cosa: 'cacciatore', lato: -1 }, { t: 106, quota: 'bassa', finestra: 8, cosa: 'elicottero', lato: 1 },
-    // sulla città: sotto si arriva al castello (da solo, a t 133); sopra la caccia continua
-    { t: 116, quota: 'alta', cosa: 'cuneo', x: 0 }, { t: 118, quota: 'bassa', cosa: 'elicottero', lato: -1 }, { t: 121, quota: 'alta', cosa: 'taglio', lato: -1 }, { t: 124, quota: 'bassa', cosa: 'elicottero', lato: 1 }, { t: 127, quota: 'alta', cosa: 'pazzo', x: 8 }, { t: 129, quota: 'alta', cosa: 'pazzo', x: -8 }, { t: 133, quota: 'alta', cosa: 'fila', x: -6 },
+    // sulla città: sotto si entra fra i grattacieli (da soli, a t 117) e si scende viale Cavour; sopra la caccia continua
+    { t: 124, quota: 'alta', cosa: 'cuneo', x: 0 }, { t: 129, quota: 'alta', cosa: 'taglio', lato: -1 }, { t: 134, quota: 'alta', cosa: 'pazzo', x: 8 }, { t: 137, quota: 'alta', cosa: 'pazzo', x: -8 }, { t: 142, quota: 'alta', cosa: 'fila', x: -6 }, { t: 148, quota: 'alta', cosa: 'coppia', x: 4 },
+    { t: 153, quota: 'alta', cosa: 'taglio', lato: 1 }, { t: 158, quota: 'alta', cosa: 'cuneo', x: -7 }, { t: 163, quota: 'alta', cosa: 'asso', x: 6 }, { t: 171, quota: 'alta', cosa: 'pazzo', x: 0 }, { t: 176, quota: 'alta', cosa: 'fila', x: 7 }, { t: 181, quota: 'alta', cosa: 'taglio', lato: -1 },
     // terzo convoglio
-    { t: 141, quota: 'alta', finestra: 14, cosa: 'convoglio', x: 0 }, { t: 151, quota: 'alta', finestra: 8, cosa: 'asso', x: 7 },
+    { t: 189, quota: 'alta', finestra: 14, cosa: 'convoglio', x: 0 }, { t: 199, quota: 'alta', finestra: 8, cosa: 'asso', x: 7 },
     // sotto: l'antenna, il sito più difeso
-    { t: 163, quota: 'bassa', finestra: 10, cosa: 'elicottero', lato: -1 }, { t: 169, quota: 'bassa', finestra: 8, cosa: 'cacciatore', lato: 1 },
+    { t: 211, quota: 'bassa', finestra: 10, cosa: 'elicottero', lato: -1 }, { t: 217, quota: 'bassa', finestra: 8, cosa: 'cacciatore', lato: 1 },
     // crescendo
-    { t: 182, quota: 'alta', cosa: 'cuneo', x: -7 }, { t: 185, quota: 'alta', cosa: 'taglio', lato: 1 }, { t: 188, quota: 'alta', cosa: 'taglio', lato: -1 }, { t: 191, quota: 'alta', cosa: 'fila', x: 0 }, { t: 193, quota: 'alta', cosa: 'pazzo', x: -10 }, { t: 198, quota: 'alta', cosa: 'pazzo', x: 10 }, { t: 195, quota: 'alta', cosa: 'cuneo', x: 6 },
+    { t: 230, quota: 'alta', cosa: 'cuneo', x: -7 }, { t: 233, quota: 'alta', cosa: 'taglio', lato: 1 }, { t: 236, quota: 'alta', cosa: 'taglio', lato: -1 }, { t: 239, quota: 'alta', cosa: 'fila', x: 0 }, { t: 241, quota: 'alta', cosa: 'pazzo', x: -10 }, { t: 246, quota: 'alta', cosa: 'pazzo', x: 10 }, { t: 243, quota: 'alta', cosa: 'cuneo', x: 6 },
   ],
 };
 // Dove stanno i quattro bersagli di un sito: [x, spostamento in avanti]

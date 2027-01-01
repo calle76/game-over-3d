@@ -1,5 +1,5 @@
 // Rompe il gioco apposta, una cosa alla volta, in una copia: i collaudi devono accorgersene tutti.
-// Uso: node tests/rotture.mjs
+// Uso: node tests/rotture.mjs [parola: solo le rotture che la contengono nella descrizione]
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -50,12 +50,12 @@ const ROTTURE = [
   ['livelli.js', "richiesti: 3", "richiesti: 4", 'obiettivi più difficili del detto'],
   ['mondo.js', '(u[asse] <= min && c.df < 0)', 'false', 'sul bordo la diagonale rallenta'],
   ['mondo.js', 'const corre = fermo ? 0 :', 'const corre =', 'davanti al castello il mondo non si ferma'],
-  ['mondo.js', '(k.dentro || k.aspetta !== null)', 'k.dentro', 'non aspetta chi è in alto'],
-  ['mondo.js', 'c.aspetta <= 0 && u.attesa === null && !u.passaggio', 'c.aspetta <= 0', 'chi scende all\'ultimo perde il castello'],
+  ['mondo.js', ': k.aspetta !== null)', ': false)', 'non aspetta chi è in alto'],
+  ['mondo.js', 'c.f <= A.ultima && u.attesa === null && !u.passaggio', 'c.f <= A.ultima', 'chi scende all\'ultimo perde il castello'],
   ['mondo.js', 'for (const q of m.raccolte.splice(0)) if', 'for (const q of []) if', 'i bonus restano in mezzo alla scena'],
   ['mondo.js', 'c.durata < R.ASSALTO.torri', 'false', 'le torri sparano subito'],
-  ['mondo.js', 'f: c.f - 8, y: 17', 'f: 40, y: 17', 'i difensori compaiono dal nulla'],
-  ['mondo.js', "if (sotto && c.f <= R.ASSALTO.entra)", 'if (c.f <= R.ASSALTO.entra)', 'assalto anche dall\'alto'],
+  ['mondo.js', 'f: Math.min(c.f - 8, 125), y: 17', 'f: 40, y: 17', 'i difensori compaiono dal nulla'],
+  ['mondo.js', 'if (inBasso && u.attesa === null && c.f <= A.entra)', 'if (c.f <= A.entra)', 'assalto anche dall\'alto'],
   ['mondo.js', "const p = (torri.length ? torri : c.parti", 'const p = (false ? torri : c.parti', 'il corpo crolla prima delle torri'],
   ['mondo.js', 'if (comandi.quota) { lasciaCastello(m); return; }', '', 'dall\'assalto non si esce con Q'],
   ['mondo.js', 'if (c.resta <= 0) lasciaCastello(m);', '', 'l\'assalto non finisce mai'],
@@ -81,7 +81,15 @@ const ROTTURE = [
   ['regole.js', 'INERZIA_UFO = 0.15', 'INERZIA_UFO = 0.5', 'la navicella risponde tardi'],
   ['mondo.js', "aspetto: 'asso', hp: 4 + m.generazione", "aspetto: 'asso', hp: 4", 'gli assi non si rinforzano'],
   ['mondo.js', "c.sirena = 5; evento(m, 'allarme'); }", '}', 'la sirena suona una volta sola'],
-  ['mondo.js', "if (R.haDanno(u.danni, 'quota')) return { titolo", 'if (false) return { titolo', 'si ordina di scendere a chi ha la quota bloccata'],
+  ['mondo.js', "if (R.haDanno(u.danni, 'quota')) return di(", 'if (false) return di(', 'si ordina di scendere a chi ha la quota bloccata'],
+  ['mondo.js', "if (u.quota === 'alta' && vialeSotto(m)) {", 'if (false) {', 'dall\'alto si scende dentro i grattacieli'],
+  ['mondo.js', 'Math.max(c.f > P.da ? P.stretto : 0,', 'Math.max(c.f > P.da ? 21 : 0,', 'si vola attraverso i grattacieli'],
+  ['regole.js', 'alta: 20, bassa: 9', 'alta: 9, bassa: 9', 'niente planata'],
+  ['mondo.js', 'c.fatto = castelloGiu(m) || c.f <= R.ASSALTO.ultima + 15;', 'c.fatto = true;', 'chi risale a metà viale perde il castello'],
+  ['mondo.js', 'if (c.atteso && c.f > R.ASSALTO.ultima + 50) return null;', '', 'l\'avviso assilla per tutto il viale'],
+  ['mondo.js', 'if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }', '', 'davanti alle rovine ci si ferma'],
+  ['regole.js', 'difesa: [305, 255, 205, 150, 100]', 'difesa: [150, 100]', 'viale Cavour deserto'],
+  ['livelli.js', "s: 960 + 290", "s: 960 + 25", 'l\'antenna sta in mezzo alla città'],
   ['rovine.js', 'if (v.prima || y > v.h ||', 'if (v.prima ||', 'una casa crolla per un aereo che le passa sopra'],
   ['rovine.js', 'rete.geometry.attributes.position.array.set(v.prima.p, v.da * 3);', '', 'le macerie restano per sempre'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
@@ -108,7 +116,7 @@ function collauda(file, da, a) {
 if ((await collauda()) !== 'verde') { console.log('I collaudi sono rossi già a gioco sano: rotture non provate'); process.exit(1); }
 
 let sfuggite = 0;
-const coda = ROTTURE.slice();
+const coda = ROTTURE.filter((r) => r[3].includes(process.argv[2] || ''));
 async function operaio() {
   for (let r; (r = coda.shift());) {
     const esito = await collauda(...r);
