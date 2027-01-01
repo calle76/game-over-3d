@@ -1,0 +1,83 @@
+// REGOLE: numeri e regole pure del gioco (danni, armi, quota). Niente grafica, niente suoni.
+// Unità: campo largo 40 (x da -20 a 20); "f" è la distanza in avanti, "y" l'altezza dal suolo.
+
+export const CAMPO = { xMax: 19, fMin: 9.5, fMax: 30, fNascita: 46, fUscita: 2, fVisibile: 37.5 };  // fVisibile: bordo alto dello schermo
+export const QUOTA_ALTA = 34;
+export const QUOTA_BASSA = 8;
+export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza del cambio
+export const DURATA_PASSAGGIO = 1.8;  // secondi per scendere o salire
+export const VELOCITA_UFO = 20;
+export const VELOCITA_TERRENO = 11;
+export const VELOCITA_COLPO = 46;
+export const VELOCITA_COLPO_NEMICO = 15;
+export const PAUSA_SPARO = 0.2;
+export const INVULNERABILE = 1.5;
+export const VITE = 3;
+export const LIVELLO_ARMA_MAX = 5;
+export const MIRA_MAX = Math.PI / 3;  // i nemici sparano solo in un cono di 60 gradi verso il basso
+export const INTERMEDI = ['stabilizzatori', 'motore', 'arma'];
+
+// Numeri a caso ripetibili: stesso seme, stessa partita.
+export function creaCaso(seme) {
+  let a = seme >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function mescola(lista, caso) {
+  const l = lista.slice();
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(caso() * (i + 1));
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+}
+
+// ---- Danni: scudo, poi i tre intermedi a caso, poi quota, poi nucleo (una vita) ----
+export function creaDanni(caso) {
+  return { applicati: [], daColpire: mescola(INTERMEDI, caso), dettagli: {} };
+}
+
+export function haDanno(d, nome) { return d.applicati.includes(nome); }
+
+// Applica il danno successivo e ne restituisce il nome.
+export function subisci(d, caso) {
+  if (!haDanno(d, 'scudo')) { d.applicati.push('scudo'); return 'scudo'; }
+  if (d.daColpire.length > 0) {
+    const nome = d.daColpire.shift();
+    d.applicati.push(nome);
+    d.dettagli[nome] = caso() < 0.5 ? -1 : 1;  // lato o verso in cui si perde spinta
+    return nome;
+  }
+  if (!haDanno(d, 'quota')) { d.applicati.push('quota'); return 'quota'; }
+  return 'nucleo';
+}
+
+// Ripara: la quota sempre per prima, altrimenti l'ultimo danno subito. null se integro.
+export function ripara(d) {
+  if (d.applicati.length === 0) return null;
+  const i = d.applicati.indexOf('quota');
+  const nome = i >= 0 ? d.applicati.splice(i, 1)[0] : d.applicati.pop();
+  if (INTERMEDI.includes(nome)) { d.daColpire.push(nome); delete d.dettagli[nome]; }
+  return nome;
+}
+
+// ---- Armi: per ogni livello, i colpi di una raffica ----
+export function raffica(livello) {
+  const gradi = (g, danno = 1) => ({ dx: 0, angolo: (g * Math.PI) / 180, danno });
+  switch (livello) {
+    case 1: return [gradi(0)];
+    case 2: return [{ dx: -0.7, angolo: 0, danno: 1 }, { dx: 0.7, angolo: 0, danno: 1 }];
+    case 3: return [gradi(0), gradi(-18), gradi(18)];
+    case 4: return [gradi(0), gradi(-14), gradi(14), gradi(-30), gradi(30)];
+    default: return [-1, 0, 1].map((dx) => ({ dx, angolo: 0, danno: 2 }));
+  }
+}
+
+// Probabilità che un aereo abbattuto lasci una riparazione: alta se la quota è bloccata.
+export function probabilitaRiparazione(d) { return haDanno(d, 'quota') ? 0.5 : 0.15; }

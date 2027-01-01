@@ -1,0 +1,20 @@
+# foto e file prodotti dai collaudi
+tests/uscite/
+__pycache__/
+node_modules/
+.venv*/
+# file dell'ambiente di lavoro, non del gioco
+.claude/
+.codex/
+.bashrc
+.bash_profile
+.profile
+.zshrc
+.zprofile
+.gitconfig
+.gitmodules
+.ripgreprc
+.mcp.json
+.idea
+.vscode
+.env*

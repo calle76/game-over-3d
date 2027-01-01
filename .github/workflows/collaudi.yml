@@ -1,0 +1,18 @@
+# Giro lungo, a mano: tante partite intere con semi diversi.
+name: Collaudi lunghi
+on:
+  workflow_dispatch:
+    inputs:
+      semi: { description: Quante partite per tipo, default: '200' }
+permissions:
+  contents: read
+jobs:
+  partite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node --test tests/partite.test.js
+        env: { SEMI: '${{ inputs.semi }}' }

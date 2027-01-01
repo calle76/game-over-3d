@@ -1,0 +1,37 @@
+# GAME OVER 3D: istruzioni per Claude Code
+
+Sparatutto 3D nel browser: il giocatore è l'UFO invasore sopra Ferrara. Riscrittura da zero del gioco 2D in Godot. Three.js, nessuna compilazione: la pagina si apre così com'è.
+Ale decide gusto e priorità e non è un programmatore: italiano semplice, rapporti brevi, errori e risultati sgraditi detti per primi. Le scelte tecniche le fa Claude e le dichiara.
+
+## Da leggere all'inizio
+`docs/STATO.md` (dove siamo), poi `docs/DA-FARE.md` (si prende la prima voce). Il resto solo se serve: `docs/DISEGNO.md` (com'è il gioco), `docs/DECISIONI.md`, `docs/METODO.md` (lezioni).
+
+## Mappa del codice
+| File | Cosa contiene |
+|---|---|
+| `js/regole.js` | numeri e regole pure: danni, armi, quota |
+| `js/mondo.js` | la partita, senza grafica; gira anche in Node |
+| `js/tempo.js` | passi per fotogramma: stessa velocità a ogni frequenza di schermo |
+| `js/pilota.js` | giocatore automatico (collaudi, titolo, Misura) |
+| `js/vista.js` | disegno, telecamera, luci; legge lo stato, non decide nulla |
+| `js/modelli.js`, `terreno.js`, `effetti.js` | forme, campagna e nuvole, esplosioni |
+| `js/suoni.js` | suoni sintetizzati, una voce sola per raffica |
+| `js/gioco.js` | fasi, ciclo, tasti. `VERSIONE` sta qui |
+| `lib/` | three.js r188, non si apre e non si modifica |
+
+Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con lo stato e con `m.eventi`.
+
+## Collaudi
+- `npm test`: regole e partite intere (secondi). Sempre prima di un commit.
+- `node tests/rotture.mjs`: rompe il gioco apposta; una regola nuova porta la sua rottura.
+- `tests/browser.py`: tasti veri e foto in `tests/uscite/`. Le foto **si guardano**.
+- Il giro lungo (200 semi) sta su GitHub: `gh workflow run collaudi.yml`.
+- La fluidità si misura solo col tasto T sul PC di Ale (Quadro FX 4800 del 2008, Chrome): mediana sotto 17,5 ms, 95% sotto 25. Limite: 90.000 triangoli.
+- Il PC scalda: un collaudo del browser per volta.
+- Revisore indipendente a fine passo e sul codice delicato; non per testi e colori.
+
+## Git
+- Commit e push li fa Claude, a collaudi verdi: solo `main` e tag, mai `--force`.
+- File aggiunti uno per uno, mai `git add -A`. Il progetto è pubblico: niente email, nomi veri o file personali.
+- A ogni versione: `VERSIONE`, `CHANGELOG.md`, tag `vX.Y.Z`, `docs/STATO.md` riscritto (una pagina).
+- Dopo il push si guarda l'esito dei controlli.

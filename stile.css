@@ -1,0 +1,30 @@
+:root { --verde: #7dffc0; --scuro: rgba(8, 16, 24, .78); --male: #ff8a70; font-family: "DejaVu Sans Mono", Consolas, Menlo, monospace; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #c9dbe2; color: #eafff5; }
+#tela { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+.in-partita #hud { display: block; }
+#hud .su { position: absolute; top: 16px; background: var(--scuro); padding: 8px 14px; border-radius: 4px; display: flex; gap: 16px; align-items: baseline; }
+#hud .sinistra { left: 16px; } #hud .destra { right: 16px; }
+#hud b { font-size: 22px; color: #fff; } #vite { color: var(--verde); letter-spacing: 3px; }
+#danni { position: absolute; left: 16px; bottom: 16px; list-style: none; padding: 8px 14px; background: var(--scuro); border-radius: 4px; font-size: 13px; line-height: 1.6; color: var(--verde); }
+#danni .rotto { color: var(--male); text-decoration: line-through; }
+#attesa, #messaggio { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 6px 16px; border-radius: 4px; background: var(--scuro); font-weight: bold; }
+#attesa { top: 16px; color: #ffe08a; font-size: 18px; } #messaggio { top: 64px; font-size: 16px; }
+#attesa:empty, #messaggio:empty { display: none; }
+#messaggio.male { color: var(--male); } #messaggio.bene { color: var(--verde); }
+
+.riquadro { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 92vw); max-height: 94vh; overflow: auto; background: rgba(8, 16, 24, .86); padding: 28px 34px; border-radius: 6px; }
+h1 { font-size: clamp(34px, 6vw, 56px); letter-spacing: 1px; line-height: 1; color: #fff; }
+h1 em { font-style: normal; color: var(--verde); }
+.motto { margin: 12px 0 20px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 14px; }
+dt { color: var(--verde); } dt i { color: #9fb5b0; font-style: normal; }
+.via { margin-top: 22px; font-size: 18px; font-weight: bold; color: #ffe08a; }
+.piccolo { margin-top: 14px; font-size: 12px; color: #a9c0ba; }
+pre { margin-top: 18px; font: inherit; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+textarea { width: 100%; margin: 14px 0; background: #04090e; color: #eafff5; border: 1px solid #3a5a52; padding: 8px; font: 12px/1.4 inherit; }
+button { font: inherit; padding: 8px 18px; background: var(--verde); color: #06251a; border: 0; border-radius: 4px; cursor: pointer; font-weight: bold; }
+button:focus-visible { outline: 3px solid #ffe08a; }

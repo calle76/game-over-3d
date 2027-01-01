@@ -1,0 +1,126 @@
+// SUONI: tutti costruiti dal browser al momento, nessun file. Una sola voce per raffica.
+
+export function creaSuoni() {
+  let ctx = null, uscita = null, rumore = null, motore = null, muto = false;
+  const ultimo = {};
+
+  // Il browser permette il suono solo dopo un tasto: si chiama al primo comando.
+  function avvia() {
+    if (ctx) { ctx.resume(); return; }
+    const Contesto = window.AudioContext || window.webkitAudioContext;
+    if (!Contesto) return;
+    ctx = new Contesto();
+    const limite = ctx.createDynamicsCompressor();
+    limite.threshold.value = -16; limite.ratio.value = 8;
+    uscita = ctx.createGain();
+    uscita.gain.value = muto ? 0 : 0.6;
+    uscita.connect(limite).connect(ctx.destination);
+    rumore = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = rumore.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    accendiMotore();
+  }
+
+  // Evita che lo stesso suono si accavalli a se stesso.
+  function pronto(nome, pausa) {
+    if (!ctx || ctx.state !== 'running') return false;
+    if (ctx.currentTime - (ultimo[nome] ?? -9) < pausa) return false;
+    ultimo[nome] = ctx.currentTime;
+    return true;
+  }
+
+  function volume(forza, attacco, durata, t) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(forza, t + attacco);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + durata);
+    g.connect(uscita);
+    return g;
+  }
+  function nota({ tipo = 'sine', da, a = da, durata, forza, attacco = 0.004, ritardo = 0 }) {
+    const t = ctx.currentTime + ritardo, o = ctx.createOscillator();
+    o.type = tipo;
+    o.frequency.setValueAtTime(da, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, a), t + durata);
+    o.connect(volume(forza, attacco, durata, t));
+    o.start(t); o.stop(t + durata + 0.02);
+  }
+  function soffio({ filtro = 'lowpass', da, a = da, durata, forza, attacco = 0.004, ritardo = 0, q = 0.8 }) {
+    const t = ctx.currentTime + ritardo, s = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    s.buffer = rumore;
+    f.type = filtro; f.Q.value = q;
+    f.frequency.setValueAtTime(da, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(30, a), t + durata);
+    s.connect(f).connect(volume(forza, attacco, durata, t));
+    s.start(t, Math.random()); s.stop(t + durata + 0.02);
+  }
+
+  // Ronzio dell'UFO: due note quasi uguali che battono fra loro.
+  function accendiMotore() {
+    const g = ctx.createGain(), f = ctx.createBiquadFilter();
+    g.gain.value = 0;
+    f.type = 'lowpass'; f.frequency.value = 420;
+    const note = [62, 62.9, 124.6].map((hz, i) => {
+      const o = ctx.createOscillator();
+      o.type = i === 2 ? 'triangle' : 'sawtooth';
+      o.frequency.value = hz;
+      o.connect(f); o.start();
+      return { o, hz };
+    });
+    f.connect(g).connect(uscita);
+    motore = { g, f, note };
+  }
+
+  const S = {
+    sparo: (e) => {
+      if (!pronto('sparo', 0.08)) return;
+      const grave = 1 - (e.livello - 1) * 0.09;
+      nota({ tipo: 'square', da: 1150 * grave, a: 190 * grave, durata: 0.11, forza: 0.07 });
+      nota({ tipo: 'sine', da: 620 * grave, a: 90, durata: 0.13, forza: 0.16 });
+      if (e.livello >= 4) soffio({ da: 2600, a: 500, durata: 0.08, forza: 0.06 });
+    },
+    sparoNemico: () => { if (pronto('sparoNemico', 0.12)) { soffio({ filtro: 'bandpass', da: 900, a: 300, durata: 0.09, forza: 0.16 }); nota({ tipo: 'triangle', da: 240, a: 110, durata: 0.09, forza: 0.12 }); } },
+    abbattuto: () => {
+      if (!pronto('abbattuto', 0.05)) return;
+      soffio({ da: 3200, a: 120, durata: 0.55, forza: 0.5 });
+      nota({ da: 150, a: 34, durata: 0.5, forza: 0.5 });
+      // fischio della caduta
+      nota({ da: 1250, a: 320, durata: 1.3, forza: 0.035, attacco: 0.15, ritardo: 0.15 });
+    },
+    schianto: () => { if (pronto('schianto', 0.08)) { soffio({ da: 700, a: 60, durata: 0.9, forza: 0.38 }); nota({ da: 80, a: 26, durata: 0.7, forza: 0.42 }); } },
+    colpito: (e) => {
+      if (e.danno === 'scudo') { nota({ da: 980, a: 240, durata: 0.5, forza: 0.22 }); nota({ tipo: 'triangle', da: 1470, a: 420, durata: 0.4, forza: 0.12 }); return; }
+      soffio({ da: 1800, a: 150, durata: 0.4, forza: 0.45 });
+      nota({ tipo: 'sawtooth', da: 210, a: 48, durata: 0.45, forza: 0.25 });
+      if (e.danno === 'quota') for (let i = 0; i < 3; i++) nota({ tipo: 'square', da: 440, a: 330, durata: 0.2, forza: 0.08, ritardo: 0.25 + i * 0.28 });
+      if (e.danno === 'nucleo') { soffio({ da: 900, a: 40, durata: 1.6, forza: 0.6 }); nota({ da: 110, a: 24, durata: 1.5, forza: 0.6 }); }
+    },
+    raccolta: (e) => { const base = e.cosa === 'arma' ? 440 : 523; [1, 1.25, 1.5, 2].forEach((k, i) => nota({ tipo: 'triangle', da: base * k, durata: 0.18, forza: 0.16, ritardo: i * 0.06 })); },
+    quotaPrenotata: () => { nota({ da: 520, durata: 0.1, forza: 0.14 }); nota({ da: 700, durata: 0.12, forza: 0.14, ritardo: 0.11 }); },
+    quotaAnnullata: () => { nota({ da: 600, a: 300, durata: 0.2, forza: 0.14 }); },
+    quotaBloccata: () => { if (pronto('bloccata', 0.3)) for (const r of [0, 0.14]) nota({ tipo: 'square', da: 150, durata: 0.1, forza: 0.12, ritardo: r }); },
+    passaggio: (e) => {
+      const giu = e.a === 'bassa';
+      soffio({ filtro: 'bandpass', da: giu ? 2200 : 350, a: giu ? 260 : 2400, durata: 1.8, forza: 0.5, attacco: 0.5 });
+      nota({ da: giu ? 380 : 90, a: giu ? 80 : 420, durata: 1.7, forza: 0.16, attacco: 0.3 });
+    },
+    fine: () => { [392, 330, 262, 196].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.55, forza: 0.2, ritardo: 0.5 + i * 0.35 })); },
+  };
+
+  return {
+    avvia,
+    get attivo() { return !!ctx && ctx.state === 'running'; },
+    sospendi(si) { if (ctx) si ? ctx.suspend() : ctx.resume(); },
+    // Ad audio spento non si prepara nulla, altrimenti partirebbe tutto insieme alla riaccensione.
+    suona(tipo, e = {}) { if (this.attivo && S[tipo]) S[tipo](e); },
+    // Il ronzio sale con la velocità; zero quando non si gioca.
+    motore(m, acceso) {
+      if (!motore || ctx.state !== 'running') return;
+      const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 20);
+      motore.g.gain.setTargetAtTime(acceso ? 0.045 + v * 0.03 : 0, t, 0.1);
+      for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + v * 0.35 + (m.ufo.passaggio ? 0.3 : 0)), t, 0.12);
+    },
+    alternaMuto() { muto = !muto; if (uscita) uscita.gain.value = muto ? 0 : 0.6; return muto; },
+    get contesto() { return ctx; },
+  };
+}

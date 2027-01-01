@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Apre il gioco in Chrome, lo gioca coi tasti veri e fa le foto in tests/uscite/.
+Uso: python3 tests/browser.py   (serve playwright; su GitHub lo installa il giro)"""
+import functools, http.server, pathlib, sys, threading
+from playwright.sync_api import sync_playwright
+
+RADICE = pathlib.Path(__file__).resolve().parent.parent
+FOTO = RADICE / 'tests' / 'uscite'
+FOTO.mkdir(exist_ok=True)
+
+
+class Muto(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Muto, directory=str(RADICE)))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f'http://127.0.0.1:{server.server_port}/'
+errori, prove = [], 0
+
+
+def controlla(vero, cosa):
+    global prove
+    prove += 1
+    print(('ok      ' if vero else 'FALLITO ') + cosa)
+    if not vero:
+        errori.append(cosa)
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome', args=['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    # Senza aggancio, come la apre un giocatore
+    pagina = b.new_page(viewport={'width': 1360, 'height': 650})
+    guai = []
+
+    def ascolta(pag):
+        pag.on('pageerror', lambda e: guai.append('errore: ' + str(e)))
+        pagina.on('console', lambda m: guai.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'GL Driver' not in m.text else None)
+    ascolta(pagina)
+    pagina.goto(base)
+    pagina.wait_for_timeout(2500)
+    controlla(pagina.locator('#titolo').is_visible(), 'si vede il titolo')
+    controlla(pagina.evaluate('!window.__gioco'), "senza #collaudo l'aggancio non c'è")
+    pagina.screenshot(path=FOTO / '1-titolo.png')
+    pagina.keyboard.press('Space')
+    pagina.wait_for_timeout(800)
+    controlla(not pagina.locator('#titolo').is_visible() and pagina.locator('#hud').is_visible(), 'SPAZIO fa partire la partita')
+    pagina.close()
+
+    pagina = b.new_page(viewport={'width': 1360, 'height': 650})
+    ascolta(pagina)
+    pagina.goto(base + '#collaudo')
+    pagina.wait_for_function('window.__gioco')
+    stato = lambda e: pagina.evaluate('(() => { const g = __gioco, m = g.mondo, u = m.ufo; return ' + e + '; })()')
+
+    # Tasti veri
+    pagina.keyboard.press('Space')
+    pagina.evaluate('__gioco.inizia(3)')
+    for tasto, asse, verso in (('KeyL', 'u.x', 1), ('KeyJ', 'u.x', -1), ('KeyW', 'u.f', 1), ('ArrowDown', 'u.f', -1)):
+        prima = stato(asse)
+        pagina.keyboard.down(tasto); pagina.wait_for_timeout(500); pagina.keyboard.up(tasto)
+        controlla((stato(asse) - prima) * verso > 0.3, f'il tasto {tasto} muove l\'UFO')
+    pagina.keyboard.down('Space'); pagina.wait_for_timeout(500)
+    controlla(stato('m.colpi.length') > 0, 'SPAZIO spara')
+    pagina.keyboard.up('Space')
+    pagina.keyboard.press('KeyQ')
+    pagina.wait_for_function('__gioco.mondo.ufo.attesa !== null', timeout=5000)
+    controlla(pagina.locator('#attesa').is_visible(), 'Q prenota il cambio di quota e si vede il conto')
+    pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
+    t1 = stato('m.t'); pagina.wait_for_timeout(400)
+    controlla(stato('m.t') == t1 and pagina.locator('#pausa').is_visible(), 'P mette in pausa')
+    pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
+    controlla(stato('m.t') > t1, 'P riprende')
+    controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
+
+    # Un tocco brevissimo, giù e su nello stesso fotogramma
+    pagina.evaluate('__gioco.inizia(3)'); pagina.wait_for_timeout(300)
+    pagina.evaluate("for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'Space' }))")
+    pagina.wait_for_timeout(250)
+    controlla(stato('m.colpi.length') == 1, 'un tocco brevissimo di SPAZIO spara un colpo')
+    # Riprendere con SPAZIO non spara (conta per il pacifista)
+    pagina.evaluate('__gioco.mondo.colpi.length = 0')
+    pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(200)
+    pagina.keyboard.down('Space'); pagina.wait_for_timeout(500)
+    controlla(stato('g.fase') == 'partita' and stato('m.colpi.length') == 0, 'riprendere con SPAZIO non spara')
+    pagina.keyboard.up('Space')
+    # Pagina nascosta: pausa e silenzio
+    nascondi = lambda v: pagina.evaluate("v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }", v)
+    nascondi(True); pagina.wait_for_timeout(300)
+    controlla(stato('g.fase') == 'pausa' and not stato('g.suoni.attivo'), 'a pagina nascosta: pausa e audio fermo')
+    nascondi(False); pagina.wait_for_timeout(300)
+    controlla(stato('g.suoni.attivo'), 'tornando alla pagina l\'audio riparte')
+    # Fine della misura: Invio sul bottone chiude e basta
+    pagina.evaluate("__gioco.mostraEsito('prova')"); pagina.wait_for_timeout(200)
+    pagina.keyboard.press('Enter'); pagina.wait_for_timeout(300)
+    controlla(stato('g.fase') == 'titolo', 'Invio su Chiudi torna al titolo senza far partire la partita')
+    pagina.evaluate("__gioco.mostraEsito('prova')"); pagina.wait_for_timeout(200)
+    pagina.keyboard.press('Space'); pagina.wait_for_timeout(300)
+    controlla(stato('g.fase') == 'titolo', 'anche SPAZIO su Chiudi')
+
+    # Foto dei momenti chiave, a tempo fermo
+    pagina.evaluate('__gioco.ferma(true); __gioco.inizia(11)')
+    def foto(nome):
+        pagina.screenshot(path=FOTO / f'{nome}.png')
+    avanza = lambda n: pagina.evaluate(f'__gioco.avanza({n})')
+    avanza(330); foto('2-quota-alta')
+    passi = 0
+    while stato('m.abbattuti') < 3 and passi < 2400:
+        avanza(6); passi += 6
+    avanza(5); foto('3-abbattuto')
+    avanza(45); foto('4-caduta')
+    pagina.evaluate('__gioco.mondo.ufo.arma = 4'); avanza(200); foto('5-arma-4')
+    pagina.evaluate("__gioco.mondo.raccolte.push({tipo:'riparazione',x:-8,f:24,y:34,t:0},{tipo:'arma',x:8,f:24,y:34,t:0})"); avanza(2); foto('6-raccolte')
+    pagina.evaluate('__gioco.avanza(1, false, {dx:0,df:0,fuoco:false,quota:true})')
+    avanza(235); foto('7-discesa')
+    pagina.evaluate('__gioco.mondo.colpiNemici.push({x:0,f:20,y:34,vx:0,vf:0})')
+    avanza(50)
+    controlla(stato('m.colpiNemici.some((c) => c.y > 30)') and stato('g.vista.info().colpiNemici') == stato('m.colpiNemici.filter((c) => c.y < 14).length'), 'i proiettili rimasti in alto non si disegnano')
+    avanza(260); foto('8-quota-bassa')
+    controlla(stato('u.quota') == 'bassa', 'si arriva in quota bassa')
+    avanza(300); foto('9-quota-bassa-2')
+    avanza(700); foto('10-quota-bassa-3')
+    i = stato('g.vista.info()')
+    print('disegno:', i)
+    controlla(0 < i['triangoli'] < 180000 and i['chiamate'] < 90, 'peso del disegno nei limiti')
+    memoria = (i['geometrie'], i['immagini'])
+    # memoria: tante entrate e uscite non devono accumulare oggetti
+    pagina.evaluate('for (let i = 0; i < 20; i++) __gioco.avanza(300)')
+    c = stato('g.vista.info().chiamate')
+    i = stato('g.vista.info()')
+    controlla(i['geometrie'] <= memoria[0] + 4 and i['immagini'] <= memoria[1] + 1, f"la memoria video non cresce ({memoria} -> {i['geometrie']}, {i['immagini']})")
+    controlla(c < 120, f'dopo altri 100 secondi il disegno non cresce ({c} chiamate)')
+    pagina.evaluate('__gioco.ferma(false); __gioco.inizia(1); __gioco.mondo.ufo.vite = 0; __gioco.mondo.finita = true')
+    pagina.wait_for_function("__gioco.fase === 'fine'", timeout=60000)
+    pagina.keyboard.press('Space'); pagina.wait_for_timeout(300)  # subito, prima della foto che è lenta
+    controlla(stato('g.fase') == 'fine', 'il rapporto finale non si salta subito')
+    foto('11-fine')
+    pagina.wait_for_timeout(1200); pagina.keyboard.press('Space'); pagina.wait_for_timeout(500)
+    controlla(stato('g.fase') == 'partita', 'SPAZIO dopo la fine ricomincia')
+    b.close()
+
+controlla(not guai, 'nessun errore o avviso del browser' + (': ' + ' | '.join(guai[:4]) if guai else ''))
+print(f'{prove} controlli, {len(errori)} falliti')
+sys.exit(1 if errori or prove < 15 else 0)
