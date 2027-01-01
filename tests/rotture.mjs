@@ -90,8 +90,11 @@ const ROTTURE = [
   ['mondo.js', 'if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }', '', 'davanti alle rovine ci si ferma'],
   ['regole.js', 'difesa: [305, 255, 205, 150, 100]', 'difesa: [150, 100]', 'viale Cavour deserto'],
   ['livelli.js', "s: 960 + 290", "s: 960 + 25", 'l\'antenna sta in mezzo alla città'],
-  ['mondo.js', '.sort((a, b) => a.f - b.f)[0];\n  const vivi', '[0];\n  const vivi', 'si aggancia un nemico a caso'],
-  ['mondo.js', 'n.f < 95 && Math.abs(n.x - u.x) < 2.8', 'Math.abs(n.x - u.x) < 2.8', 'il mirino aggancia chi è fuori tiro'],
+  ['mondo.js', '.sort((a, b) => storto(a) - storto(b))[0]', '[0]', 'si aggancia un nemico a caso'],
+  ['mondo.js', 'n.f < 95 && storto(n) < 1', 'storto(n) < 1', 'il mirino aggancia chi è fuori tiro'],
+  ['mondo.js', 'n === m.castello.mira ? M.tiene : 1', '1', 'il mirino salta da un aereo all\'altro'],
+  ['mondo.js', 'R.VELOCITA_COLPO + vx, vf', 'R.VELOCITA_COLPO, vf', 'a cerchio acceso i colpi vanno dritti e mancano'],
+  ['regole.js', 'da: 3.5, apre: 0.09', 'da: 2.8, apre: 0', 'il mirino aggancia solo a mano fermissima'],
   ['rovine.js', 'if (v.prima || y > v.h ||', 'if (v.prima ||', 'una casa crolla per un aereo che le passa sopra'],
   ['rovine.js', 'rete.geometry.attributes.position.array.set(v.prima.p, v.da * 3);', '', 'le macerie restano per sempre'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
@@ -100,7 +103,7 @@ const ROTTURE = [
 // Copia il gioco, lo rompe (se richiesto) e lancia i collaudi. Restituisce true se sono verdi.
 function collauda(file, da, a) {
   const copia = mkdtempSync(join(tmpdir(), 'rotto-'));
-  for (const c of ['js', 'tests', 'package.json']) cpSync(new URL('../' + c, import.meta.url), join(copia, c), { recursive: true });
+  for (const c of ['js', 'tests', 'package.json', 'index.html']) cpSync(new URL('../' + c, import.meta.url), join(copia, c), { recursive: true });
   if (file) {
     const dove = join(copia, 'js', file), testo = readFileSync(dove, 'utf8');
     if (testo.split(da).length !== 2) { rmSync(copia, { recursive: true }); return Promise.resolve('non valida'); }

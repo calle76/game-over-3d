@@ -38,5 +38,5 @@ Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con l
 ## Git
 - Commit e push li fa Claude, a collaudi verdi: solo `main` e tag, mai `--force`.
 - File aggiunti uno per uno, mai `git add -A`. Il progetto è pubblico: niente email, nomi veri o file personali.
-- A ogni versione: `VERSIONE`, `CHANGELOG.md`, tag `vX.Y.Z`, `docs/STATO.md` riscritto (una pagina).
+- A ogni versione: `VERSIONE`, poi `python3 strumenti/versione.py` (scrive la versione in `index.html`), `CHANGELOG.md`, tag `vX.Y.Z`, `docs/STATO.md` riscritto (una pagina).
 - Dopo il push si guarda l'esito dei controlli.

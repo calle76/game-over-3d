@@ -218,10 +218,12 @@ export function creaVista(tela, qualita = 'media') {
       castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
       castello.gruppo.position.z = -f;
       castello.aggiorna(m.castello.parti, dt, nuovo);
-      mirino.visible = puntino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
-      const q = m.castello.mira, lontano = Math.min(f - 20, 60);
+      const q = m.castello.mira;
+      puntino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
+      mirino.visible = puntino.visible && !!q;  // niente da colpire, niente cerchio
+      const lontano = Math.min(f - 20, 60);
       puntino.position.set(u.x, u.y, -lontano);
-      // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo), oppure davanti al muso
+      // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo)
       if (!q) meta.copy(puntino.position); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
       // il salto si vede, ma dura un decimo di secondo; poi resta incollato
       if (q !== agganciato) { agganciato = q; salto = 1; }

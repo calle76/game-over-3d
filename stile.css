@@ -73,3 +73,4 @@ button:focus-visible { outline: 3px solid #ffe08a; }
 @keyframes bordo { 50% { border-color: #ff3b1f; background: rgba(70, 10, 4, .85); } }
 .in-pausa #allarme { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { #allarme { animation: none; } }
+.versione { margin: 0 0 10px; font-size: 20px; font-weight: bold; letter-spacing: 2px; color: #ffd479; }

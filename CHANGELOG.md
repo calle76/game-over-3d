@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.8.2 (1 gennaio 2027): si colpisce ciò che sta nel cerchio
+- Visto da dietro, l'aggancio è più largo: basta puntare verso l'aereo, e resta su di lui mentre si sposta. I colpi gli vanno incontro anche di lato.
+- Senza bersaglio il cerchio sparisce: resta solo il puntino davanti al muso. Di fronte a una torre, un aereo di lato non ruba la mira.
+- Ogni file del gioco porta il numero di versione: il browser non può più usare pezzi vecchi insieme a quelli nuovi.
+- Il numero di versione è scritto grande sotto il titolo.
+
 ## 0.8.1 (1 gennaio 2027): il mirino dice la verità
 - Visto da dietro, il cerchio salta sul nemico o sulla torre agganciati e diventa rosso: è lì che vanno i colpi. Il puntino azzurro resta davanti al muso. Fra più nemici si aggancia il più vicino.
 

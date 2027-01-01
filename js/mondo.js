@@ -176,12 +176,11 @@ function assalto(m, comandi, dt) {
   if (c.chiude !== null) { c.chiude -= dt; if (c.chiude <= 0) lasciaCastello(m); return; }
   if (comandi.quota) { lasciaCastello(m); return; }
   if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }  // già distrutto: lo si sorvola e basta
-  // il più vicino fra quelli davanti e a tiro: il mirino gli va sopra, i colpi pure
-  const nemico = m.nemici.filter((n) => n.rotta === 'difesa' && n.f > u.f + 2 && n.f < 95 && Math.abs(n.x - u.x) < 2.8).sort((a, b) => a.f - b.f)[0];
+  const nemico = inquadra(m);
   const vivi = c.parti.filter((p) => !p.giu), bersagli = vivi.filter((p) => p.nome !== 'corpo');
   c.mira = (bersagli.length ? bersagli : vivi).find((p) => Math.abs(p.x - u.x) < R.ASSALTO.largo) || null;
   if (c.f > R.ASSALTO.ferma + 30) c.mira = null;  // mura ancora fuori tiro
-  if (nemico) c.mira = nemico;
+  if (nemico && (!c.mira || Math.abs(nemico.x - u.x) < A.largo)) c.mira = nemico;  // di fronte a una torre, un aereo di lato non ruba la mira
   if (c.f > R.ASSALTO.ferma + 14 || c.durata < R.ASSALTO.torri) return;
   for (const p of vivi) {
     if (p.nome === 'corpo' && bersagli.length) continue;  // il corpo si sveglia quando le torri sono a terra
@@ -194,6 +193,12 @@ function assalto(m, comandi, dt) {
     evento(m, 'sparoNemico', { x: p.x });
   }
   if (c.f <= R.ASSALTO.ferma) { c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
+}
+
+// Il difensore da agganciare: quello più in linea col muso. La finestra si apre con la distanza, e chi è già preso si tiene un po' di più.
+function inquadra(m) {
+  const u = m.ufo, M = R.ASSALTO.mira, storto = (n) => Math.abs(n.x - u.x) / ((M.da + (n.f - u.f) * M.apre) * (n === m.castello.mira ? M.tiene : 1));
+  return m.nemici.filter((n) => n.rotta === 'difesa' && n.f > u.f + 4 && n.f < 95 && storto(n) < 1).sort((a, b) => storto(a) - storto(b))[0];
 }
 
 // Comincia la scena: lo schermo si sgombra. I bonus in giro vanno a bordo, chi volava già si allontana.
@@ -256,12 +261,13 @@ function spara(m, c, dt) {
   u.pausaSparo -= dt;
   if (!c.fuoco || u.pausaSparo > 0) return;
   u.pausaSparo = R.PAUSA_SPARO;
-  // nell'assalto il colpo prende da solo altezza e anticipo sul difensore inquadrato dal mirino
-  const a = m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null, vy = a ? (a.y - u.y) / Math.max(0.15, (a.f - u.f) / (R.VELOCITA_COLPO + a.velocita)) : 0;
+  // nell'assalto il colpo va da solo dove sarà il difensore agganciato dal mirino
+  const a = m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null, arrivo = a ? Math.max(0.15, (a.f - u.f - 2.4) / (R.VELOCITA_COLPO + a.velocita)) : 1;
+  const vy = a ? (a.y + (a.vy || 0) * arrivo - u.y) / arrivo : 0, vx = a ? (a.x + a.vx * arrivo - u.x) / arrivo : 0;
   for (const r of R.raffica(u.arma)) {
     m.colpi.push({
       x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: r.danno,
-      vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + (a ? a.vx : 0), vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
+      vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
     });
   }
   evento(m, 'sparo', { livello: u.arma });
@@ -439,7 +445,8 @@ function muoviNemici(m, dt) {
     else if (n.rotta === 'via') n.x += n.lato * 45 * dt;
     else if (n.rotta === 'difesa') {  // si alzano sopra le torri, contro il cielo, poi scendono verso la navicella
       const passo = (da, a, v) => da + Math.max(-v * dt, Math.min(v * dt, a - da));
-      n.x = passo(n.x, n.verso + Math.sin(n.t * 1.3 + n.id) * 4, 5); n.y = passo(n.y, n.f > 70 ? 24 : u.y, 6);
+      const y = n.y;
+      n.x = passo(n.x, n.verso + Math.sin(n.t * 1.3 + n.id) * 4, 5); n.y = passo(n.y, n.f > 70 ? 24 : u.y, 6); n.vy = (n.y - y) / dt;
     } else if (n.rotta === 'scorta') {
       if (n.capo.morto) {  // abbattuto il capo: quella di mezzo lo vendica, le altre scappano di lato
         if (n.ox) { n.rotta = 'fuga'; n.lato = Math.sign(n.ox); } else { n.rotta = 'punta'; n.aspetta = R.PAZZO.mira; n.spara = 1e9; evento(m, 'mira', { x: n.x }); }

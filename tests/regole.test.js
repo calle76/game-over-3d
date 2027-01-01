@@ -1,5 +1,6 @@
 // Collaudo delle regole pure: danni, riparazioni, armi, quota.
 import { creaRovine } from '../js/rovine.js';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
@@ -527,15 +528,26 @@ test('lungo il viale c\'è sempre qualcuno: cinque gruppi di difensori prima del
   assert.ok(visti.size >= 11, `${visti.size} difensori`); assert.ok(max < 3, `buco di ${max}`);
 });
 
-test('si aggancia il difensore più vicino fra quelli davanti e a tiro, e i colpi gli arrivano', () => {
-  const m = davantiAlCastello(); m.castello.ondate = 9; m.nemici = []; m.ufo.x = 0;
-  const metti = (x, f) => { davanti(m, { x, x0: x, f, y: 20, rotta: 'difesa', verso: x, aspetto: 'elicottero', velocita: 0, hp: 9 }); return m.nemici.at(-1); };
-  const lontano = metti(1, 80), vicino = metti(-1, 60), fuori = metti(9, 40), oltre = metti(0, 120);
-  passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, vicino);
-  for (let i = 0; i < 80; i++) { m.ufo.x = vicino.x; passo(m, { ...FERMO, fuoco: true }, 1 / 60); }
-  assert.ok(vicino.hp < 9 && fuori.hp === 9);
-  m.nemici = [oltre]; m.ufo.x = 0; passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, null, 'fuori tiro non si aggancia');
-  assert.ok(lontano);
+test('il mirino aggancia chi è più in linea, lo tiene mentre si sposta, e i colpi gli arrivano', () => {
+  const scenaMira = () => { const m = davantiAlCastello(); m.castello.ondate = 9; m.nemici = []; m.ufo.x = 0; return m; };
+  const metti = (m, x, f, o) => { davanti(m, { x, x0: x, f, y: 20, rotta: 'difesa', verso: x, aspetto: 'elicottero', velocita: 0, hp: 99, ...o }); return m.nemici.at(-1); };
+  const m = scenaMira(), lato = metti(m, 5, 60), linea = metti(m, 1, 75), fuori = metti(m, -20, 50);
+  passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, linea);
+  m.nemici = [lato, fuori]; passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, lato, 'anche se non è proprio davanti');
+  m.nemici = [fuori]; passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, null, 'troppo di lato: niente cerchio');
+  m.nemici = []; metti(m, 0, 120); passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, null, 'fuori tiro non si aggancia');
+  // due quasi pari: non salta avanti e indietro
+  const t = scenaMira(), a = metti(t, 3, 60), b = metti(t, -3.1, 60); passo(t, FERMO, 1 / 60); const primo = t.castello.mira;
+  t.ufo.x = primo === a ? -0.3 : 0.3; passo(t, FERMO, 1 / 60); assert.equal(t.castello.mira, primo); assert.ok(b);
+  // a cerchio acceso i colpi arrivano, a distanze, altezze e velocità diverse
+  let sparati = 0, aSegno = 0;
+  for (const [x, f, velocita] of [[6, 88, 20], [-5, 70, 15], [3, 60, 20], [-4, 80, 15], [0, 50, 15]]) {
+    const k = scenaMira(), n = metti(k, x, f, { velocita, y: 17 }); passo(k, FERMO, 1 / 60);
+    for (let i = 0; i < 24; i++) { passo(k, { ...FERMO, fuoco: true }, 1 / 60); sparati += k.eventi.filter((e) => e.tipo === 'sparo').length; aSegno += k.eventi.filter((e) => e.tipo === 'ammaccato').length; }
+    for (let i = 0; i < 90; i++) { passo(k, FERMO, 1 / 60); aSegno += k.eventi.filter((e) => e.tipo === 'ammaccato').length; }
+    assert.ok(n.hp < 99, `mancato a ${f}, di lato ${x}`);
+  }
+  assert.ok(aSegno >= sparati * 0.85, `${aSegno} a segno su ${sparati}`);
 });
 
 test('i siti stanno in campagna, nelle radure, mai dentro la città', () => {
@@ -669,4 +681,11 @@ test('case e alberi: si rompe quello colpito, e poi torna com\'era', () => {
   assert.equal(r.colpisci(0.5, -30).length, 0, 'due volte no');
   r.ripristina(); assert.ok(c[0] < 0.6, 'finché si vede resta rotta');
   madre.visible = false; r.ripristina(); assert.deepEqual([...p], punti); assert.deepEqual([...c], colori);
+});
+
+test('ogni file del gioco porta la versione: il browser non può mescolare pezzi vecchi e nuovi', () => {
+  const pagina = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), versione = readFileSync(new URL('../js/gioco.js', import.meta.url), 'utf8').match(/VERSIONE = '([^']+)'/)[1];
+  const { imports } = JSON.parse(pagina.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  for (const f of readdirSync(new URL('../js/', import.meta.url))) assert.equal(imports['./js/' + f], `./js/${f}?v=${versione}`, `${f}: lanciare strumenti/versione.py`);
+  assert.ok(pagina.includes(`src="js/avvio.js?v=${versione}"`) && pagina.includes(`href="stile.css?v=${versione}"`));
 });

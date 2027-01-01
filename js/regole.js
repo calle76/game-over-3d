@@ -35,6 +35,7 @@ export const ASSALTO = {
   difesa: [305, 255, 205, 150, 100], respiro: 2.5,  // a che distanza dal castello si alza ogni gruppo di difensori, e quanto passa almeno fra due
   torri: 8,                         // secondi dall'inizio: prima non sparano, anche se si è già vicini
   xMax: 21, yMin: 6.5, yMax: 15, f: 16,
+  mira: { da: 3.5, apre: 0.09, tiene: 1.35 },  // aggancio dei difensori: mezza larghezza da vicino, quanto si apre con la distanza, quanto si tiene chi è già preso
   largo: 3.3,                       // mezza larghezza di una torre per i colpi
   dopo: 3.2,                        // secondi per godersi il crollo finale
 };

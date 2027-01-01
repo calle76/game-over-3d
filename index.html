@@ -6,9 +6,32 @@
 <title>GAME OVER 3D</title>
 <meta name="description" content="Sparatutto 3D nel browser: tu sei l'invasore.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 1l4 12 11 11v4l-10-3-2 5h-6l-2-5-10 3v-4l11-11z' fill='%23e8eaec' stroke='%23222'/><path d='M15 2h2v26h-2z' fill='%23c0181c'/><path d='M14 8h4v6h-4z' fill='%230b62b4'/></svg>">
-<link rel="stylesheet" href="stile.css">
-<script type="importmap">{ "imports": { "three": "./lib/three.module.js" } }</script>
-<script type="module" src="js/avvio.js"></script>
+<link rel="stylesheet" href="stile.css?v=0.8.2">
+<!-- ogni file porta la versione: così il browser non mescola pezzi vecchi e nuovi. Si aggiorna con strumenti/versione.py -->
+<script type="importmap">{ "imports": {
+  "three": "./lib/three.module.js",
+  "./js/avvio.js": "./js/avvio.js?v=0.8.2",
+  "./js/castello.js": "./js/castello.js?v=0.8.2",
+  "./js/citta.js": "./js/citta.js?v=0.8.2",
+  "./js/comandi.js": "./js/comandi.js?v=0.8.2",
+  "./js/effetti.js": "./js/effetti.js?v=0.8.2",
+  "./js/gioco.js": "./js/gioco.js?v=0.8.2",
+  "./js/livelli.js": "./js/livelli.js?v=0.8.2",
+  "./js/misura.js": "./js/misura.js?v=0.8.2",
+  "./js/modelli.js": "./js/modelli.js?v=0.8.2",
+  "./js/mondo.js": "./js/mondo.js?v=0.8.2",
+  "./js/pianta.js": "./js/pianta.js?v=0.8.2",
+  "./js/pilota.js": "./js/pilota.js?v=0.8.2",
+  "./js/pitture.js": "./js/pitture.js?v=0.8.2",
+  "./js/regole.js": "./js/regole.js?v=0.8.2",
+  "./js/rovine.js": "./js/rovine.js?v=0.8.2",
+  "./js/schermo.js": "./js/schermo.js?v=0.8.2",
+  "./js/suoni.js": "./js/suoni.js?v=0.8.2",
+  "./js/tempo.js": "./js/tempo.js?v=0.8.2",
+  "./js/terreno.js": "./js/terreno.js?v=0.8.2",
+  "./js/vista.js": "./js/vista.js?v=0.8.2"
+} }</script>
+<script type="module" src="js/avvio.js?v=0.8.2"></script>
 </head>
 <body>
 <canvas id="tela"></canvas>
@@ -37,6 +60,7 @@
 
 <section class="riquadro" id="titolo">
   <h1>GAME OVER <em>3D</em></h1>
+  <p class="versione">VERSIONE <span id="versione"></span></p>
   <p class="motto">Ufficio Invasioni, sezione Ferrara. Le bombe le porta il Trasportatore, in alto. Radar, depositi e antenne si colpiscono in basso. Più distruggi, più la Terra impara.</p>
   <dl>
     <dt>I J K L <i>o</i> W A S D <i>o</i> frecce</dt><dd>muovi la navicella</dd>
@@ -47,7 +71,7 @@
     <dt>M</dt><dd>audio sì/no</dd>
   </dl>
   <p class="via">Premi SPAZIO per decollare</p>
-  <p class="piccolo">G: qualità grafica (<span id="qualita"></span>) · T: prova di fluidità, 65 secondi, guida il pilota automatico · versione <span id="versione"></span></p>
+  <p class="piccolo">G: qualità grafica (<span id="qualita"></span>) · T: prova di fluidità, 65 secondi, guida il pilota automatico</p>
   <p class="piccolo">Pianta di Ferrara: © contributori di <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licenza ODbL</p>
 </section>
 
