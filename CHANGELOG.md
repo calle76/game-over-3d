@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.15.0 (1 gennaio 2027): il castello crolla sul serio
+- Le torri si sbriciolano in blocchi, la cima si piega e cade intera; il corpo centrale cede un'ala dopo l'altra. Restano mucchi di macerie e muri spezzati, in un nuvolone di polvere, con una colonna di fumo scuro.
+- Passati i grattacieli i comandi rispondono subito: la planata continua da sola solo se non si tocca su o giù.
+
 ## 0.14.0 (1 gennaio 2027): quota veloce, e si esplode davvero
 - Il cambio di quota si fa con Z (non più Q) e parte subito, in poco più di un secondo. Dopo l'arrivo Z riposa due secondi.
 - Persa una vita la navicella esplode, vola a pezzi e sparisce; dopo un secondo e mezzo la nuova entra dal basso, protetta per due secondi e mezzo.

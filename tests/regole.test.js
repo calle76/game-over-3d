@@ -501,7 +501,7 @@ test('si entra fra i due grattacieli, dall\'alto e dal basso, e si plana sul via
     assert.ok(m.castello.f > 400, quota);
     let passati = 0, prima = m.ufo.y;
     while (m.castello.f > 255) {
-      passo(m, { ...FERMO, dx: 1, df: m.castello.f > 280 ? 1 : 0 }, 1 / 60);
+      passo(m, { ...FERMO, dx: 1, df: m.castello.f > R.ASSALTO.planata.da + 1 ? 1 : 0 }, 1 / 60);
       assert.ok(Math.abs(m.ufo.y - prima) < 0.3, 'niente salti d\'altezza'); prima = m.ufo.y;
       const davanti = GRATTACIELI - m.scorrimento - m.ufo.f;
       if (Math.abs(davanti) < 12) { passati++; assert.ok(Math.abs(m.ufo.x) <= 6.5, `di lato ${m.ufo.x}`); assert.ok(m.ufo.y > 15 && m.ufo.y < 29, `alto ${m.ufo.y}`); }
@@ -509,6 +509,19 @@ test('si entra fra i due grattacieli, dall\'alto e dal basso, e si plana sul via
     assert.ok(passati > 60 && m.ufo.y < 13, 'in fondo alla planata si è sul viale');
     corri(m, 2, { ...FERMO, dx: 1, df: 1 });
     assert.ok(m.ufo.x > 15 && m.ufo.y > 12, 'poi comanda di nuovo il giocatore');
+  }
+});
+
+test('passati i grattacieli i comandi rispondono subito, in su, in giù e di lato', () => {
+  for (const df of [1, -1]) {
+    const m = inAlto(440); passo(m, Q, 1 / 60); finche(m, () => m.castello.dentro && m.castello.f <= R.ASSALTO.planata.da);
+    const fermo = structuredClone(m.ufo.y), x = m.ufo.x;
+    const g = inAlto(440); passo(g, Q, 1 / 60); finche(g, () => g.castello.dentro && g.castello.f <= R.ASSALTO.planata.da);
+    let prima = fermo;
+    for (let i = 0; i < 60; i++) { passo(m, { ...FERMO, dx: 1, df }, 1 / 60); passo(g, FERMO, 1 / 60); assert.ok(Math.abs(m.ufo.y - prima) < 0.3, 'niente salti'); prima = m.ufo.y; }
+    assert.ok(m.castello.libero && !g.castello.libero);
+    assert.ok(m.ufo.x - x > 6, `di lato ${m.ufo.x - x}`);
+    assert.ok(df > 0 ? m.ufo.y > g.ufo.y - 0.1 : m.ufo.y < g.ufo.y - 0.5, `${df}: ${m.ufo.y} contro ${g.ufo.y}`);
   }
 });
 

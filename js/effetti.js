@@ -188,6 +188,16 @@ export function creaEffetti(scena) {
     polvere(x, y, z, largo) {
       for (let i = 0; i < 12; i++) fumo.nuova({ porta: 1, x: x + caso(largo), y: y * Math.random(), z: z + caso(largo), vx: caso(4), vy: 1 + Math.random() * 3, vz: caso(3), vita: 1.6 + Math.random() * 1.2, da: 2.2, a: 7, colore: 0x9a7460, fine: 0xb9a596, forza: 0.55 });
     },
+    colonna(x, z, grande) {
+      for (let i = 0; i < 2; i++) fumo.nuova({ x: x + caso(1.5), y: 3, z: z + caso(1.5), vx: caso(1.2) + 1, vy: 6 + Math.random() * 3, vz: caso(1), vita: 3 + Math.random() * 1.5, da: 2 * grande, a: 7.5 * grande, colore: 0x2a2320, fine: 0x80776f, forza: 0.6 });
+    },
+    // La nuvola di un crollo: rotola bassa in tutte le direzioni e poi sale, color mattone.
+    nuvolone(x, z, largo, quanti) {
+      for (let i = 0; i < quanti; i++) {
+        const a = (i / quanti) * 6.3 + caso(0.2), v = 7 + Math.random() * 7;
+        fumo.nuova({ x: x + Math.cos(a) * largo * 0.5, y: 1 + Math.random() * 2, z: z + Math.sin(a) * largo * 0.5, vx: Math.cos(a) * v, vy: 1.5 + Math.random() * 2.5, vz: Math.sin(a) * v, vita: 3 + Math.random() * 3, da: 3, a: 10 + Math.random() * 4, colore: i % 3 ? 0xa8876f : 0x7c6455, fine: 0xb5a496, forza: 0.62 });
+      }
+    },
     acqua: () => false,  // la imposta la vista: dice se in un punto c'è il fiume
     scintille(x, y, z, colore = 0x8fe8ff) {
       for (let i = 0; i < 16; i++) fuoco.nuova({ x, y, z, vx: caso(18), vy: caso(12), vz: caso(18), vita: 0.35, da: 0.8, a: 0.2, colore });

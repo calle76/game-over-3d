@@ -171,10 +171,15 @@ export function creaVista(tela, qualita = 'media') {
       } else if (e.tipo === 'rinasce') rientro = 1;
       else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
       else if (e.tipo === 'crollo') {
-        const corpo = e.nome === 'corpo', z = -e.f;
-        for (let i = 0; i < (corpo ? 7 : 3); i++) dopo.push([i * 0.28, () => effetti.esplosione(e.x + (Math.random() - 0.5) * (corpo ? 22 : 4), corpo ? 3 + Math.random() * 6 : 14 - i * 4.5, z + 3, 1.7, 1)]);
-        for (let i = 0; i < 4; i++) dopo.push([0.5 + i * 0.35, () => effetti.polvere(e.x, 7, z + 3, corpo ? 12 : 4)]);
-        dopo.push([1.6, () => effetti.incendio(e.x, z + 2, 30, 1.5)]);
+        const corpo = e.nome === 'corpo', z = -e.f, largo = corpo ? 22 : 4, a = (v) => (Math.random() - 0.5) * v;
+        for (let i = 0; i < (corpo ? 6 : 3); i++) dopo.push([i * 0.28, () => effetti.esplosione(e.x + a(largo), corpo ? 3 + Math.random() * 6 : 14 - i * 4.5, z + 3, 1.7, 0)]);
+        for (let i = 0; i < 3; i++) dopo.push([i * 0.15, () => effetti.frammenti(e.x + a(largo), corpo ? 7 : 11 - i * 3, z + 3, 9, [0xa35a3e, 0xc9a77c, 0x8a4a36], { spinta: 9, su: 8, grandi: 1, vz: 5 })]);
+        // la polvere: subito lungo il muro, poi il nuvolone quando la massa tocca terra
+        for (let i = 0; i < (corpo ? 6 : 4); i++) dopo.push([0.1 + i * 0.3, () => effetti.polvere(e.x + a(largo), 8, z + 3, corpo ? 10 : 4)]);
+        for (const quando of corpo ? [0.6, 1.1, 1.7] : [0.5, 1.15]) dopo.push([quando, () => { effetti.nuvolone(e.x + a(largo * 0.6), z + 2, corpo ? 14 : 6, 24); effetti.suoni.push('macerie', 'schianto'); tremito = Math.max(tremito, corpo ? 1.5 : 1); }]);
+        // e una colonna scura che continua a salire dalle macerie
+        for (let i = 0; i < 14; i++) dopo.push([1.4 + i * 0.3, () => effetti.colonna(e.x + a(largo * 0.7), z + 1, corpo ? 1.5 : 1)]);
+        for (const k of corpo ? [-8, 0, 8] : [0]) dopo.push([1.6, () => effetti.incendio(e.x + k, z + 2, 30, 2)]);
         tremito = Math.max(tremito, corpo ? 1.8 : 1.2);
       } else if (e.tipo === 'scoppio') {
         if (effetti.acqua(e.x, -e.f)) effetti.tonfo(e.x, -e.f, 1.3);

@@ -1,5 +1,9 @@
 # Da fare, in ordine
 
+## Prossime sessioni (piano di Ale)
+- **Seconda sessione:** revisore indipendente su tutto il codice dalla 0.2.0, correzioni, poi boss di Ferrara e migliorie.
+- **Terza sessione:** suoni veri e musica.
+
 ## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.
 
 ## Passo 2: Ferrara completa (trama in `FERRARA.md`)

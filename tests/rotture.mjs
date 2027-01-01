@@ -84,6 +84,7 @@ const ROTTURE = [
   ['mondo.js', "if (R.haDanno(u.danni, 'quota')) return di(", 'if (false) return di(', 'si ordina di scendere a chi ha la quota bloccata'],
   ['mondo.js', "if (u.quota === 'alta' && vialeSotto(m)) {", 'if (false) {', 'dall\'alto si scende dentro i grattacieli'],
   ['mondo.js', 'Math.max(c.f > P.da ? P.stretto : 0,', 'Math.max(c.f > P.da ? 21 : 0,', 'si vola attraverso i grattacieli'],
+  ['mondo.js', 'm.castello.libero = true;', 'm.castello.libero = false;', 'dopo i grattacieli i comandi restano bloccati'],
   ['regole.js', 'alta: 20, bassa: 9', 'alta: 9, bassa: 9', 'niente planata'],
   ['mondo.js', 'c.fatto = castelloGiu(m) || c.f <= R.ASSALTO.ultima + 15;', 'c.fatto = true;', 'chi risale a metà viale perde il castello'],
   ['mondo.js', 'if (c.atteso && c.f > R.ASSALTO.ultima + 50) return null;', '', 'l\'avviso assilla per tutto il viale'],

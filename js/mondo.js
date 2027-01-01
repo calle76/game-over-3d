@@ -96,9 +96,11 @@ function muoviUfo(m, c, dt) {
   const fx = lato && Math.sign(u.vx) === lato ? R.LENTO_SE_ROTTO : 1;
   const ff = spinge && Math.sign(u.vf) === spinge ? R.LENTO_SE_ROTTO : 1;
   u.x = Math.max(-xMax, Math.min(xMax, u.x + (u.vx * fx + u.ariaX) * dt));
-  const guida = A && planata(m.castello.f);
+  if (A && m.castello.f <= A.planata.da && c.df) m.castello.libero = true;  // passati i grattacieli, al primo tocco comanda il giocatore
+  const guida = A && !m.castello.libero && planata(m.castello.f);
+  const tetto = A ? Math.max(max, planata(m.castello.f + 4) || 0, u.y - 6 * dt) : max;  // il soffitto cala con la planata: niente salti, e chi preme su non scende più in fretta di chi non tocca niente
   if (guida) u.y += Math.max(-9 * dt, Math.min(11 * dt, (guida - u.y) * dt * 2.5));  // sull'imbocco del viale l'altezza la tiene il mezzo
-  else u[asse] = Math.max(min, Math.min(max, u[asse] + (u.vf * ff + u.ariaF) * dt * (A ? 0.6 : 1)));
+  else u[asse] = Math.max(min, Math.min(tetto, u[asse] + (u.vf * ff + u.ariaF) * dt * (A ? 0.6 : 1)));
   if (A) u.f += (A.f - u.f) * Math.min(1, dt * 2);
   if (u.invulnerabile > 0) u.invulnerabile -= dt;
 }
@@ -180,7 +182,7 @@ function assalto(m, comandi, dt) {
   }
   // fra i grattacieli si passa stretti, poi il campo si allarga
   const P = A.planata;
-  c.stretta = Math.max(c.f > P.da ? P.stretto : 0, Math.min(A.xMax, c.stretta + (c.f > P.da ? -18 : 14) * dt));
+  c.stretta = Math.max(c.f > P.da ? P.stretto : 0, Math.min(A.xMax, c.stretta + (c.f > P.da ? -18 : 40) * dt));
   c.durata += dt;
   c.respiro -= dt;
   if (!macerie && c.ondate < A.difesa.length && c.f <= A.difesa[c.ondate] && c.respiro <= 0 && c.chiude === null) {
@@ -219,7 +221,7 @@ function inquadra(m) {
 // Comincia la scena: lo schermo si sgombra. I bonus in giro vanno a bordo, chi volava già si allontana.
 function entraNelCastello(m) {
   const c = m.castello;
-  c.dentro = true; c.aspetta = null; c.atteso = true; c.durata = 0; c.respiro = R.ASSALTO.respiro; c.stretta = Math.max(R.ASSALTO.xMax, Math.abs(m.ufo.x));
+  c.dentro = true; c.libero = false; c.aspetta = null; c.atteso = true; c.durata = 0; c.respiro = R.ASSALTO.respiro; c.stretta = Math.max(R.ASSALTO.xMax, Math.abs(m.ufo.x));
   // chi arriva a metà viale trova comunque gli ultimi due gruppi
   c.ondate = Math.min(R.ASSALTO.difesa.length - 2, R.ASSALTO.difesa.filter((d) => d > c.f).length);
   Object.assign(m.ufo, { quota: 'bassa', passaggio: null, riposoQuota: R.RIPOSO_QUOTA });

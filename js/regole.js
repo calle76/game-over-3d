@@ -40,13 +40,13 @@ export const ASSALTO = {
   anticipo: 50, ultima: 85,         // in alto: Z vale già un po' prima dei grattacieli, e fin quasi al castello
   corsa: 1.8,                       // ci si avvicina più in fretta del volo normale
   pazienza: 15,                     // secondi in cui il mondo aspetta chi è ancora in alto, come nel 2D
-  planata: { da: 345, a: 265, alta: 20, bassa: 9, stretto: 5 },  // fra i grattacieli si passa alti e dritti, poi si scende sul viale
+  planata: { da: 345, a: 290, alta: 20, bassa: 9, stretto: 5 },  // fra i grattacieli si passa alti e dritti; poi si scende da soli, ma chi tocca su o giù comanda subito
   difesa: [305, 255, 205, 150, 100], respiro: 2.5,  // a che distanza dal castello si alza ogni gruppo di difensori, e quanto passa almeno fra due
   torri: 8,                         // secondi dall'inizio: prima non sparano, anche se si è già vicini
   xMax: 21, yMin: 6.5, yMax: 15, f: 16,
   mira: { da: 3.5, apre: 0.09, tiene: 1.35 },  // aggancio dei difensori: mezza larghezza da vicino, quanto si apre con la distanza, quanto si tiene chi è già preso
   largo: 3.3,                       // mezza larghezza di una torre per i colpi
-  dopo: 3.2,                        // secondi per godersi il crollo finale
+  dopo: 5,                        // secondi per godersi il crollo finale
 };
 
 // ---- Caratteri: ognuno si riconosce da come vola, e avvisa prima di fare male ----
