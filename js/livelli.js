@@ -29,7 +29,7 @@ export const STORMI = [
 ];
 
 export const FERRARA = {
-  nome: 'FERRARA', durata: 263, richiesti: 3, castello: CASTELLO,
+  nome: 'FERRARA', durata: 263, richiesti: 3, boss: true, castello: CASTELLO,
   siti: [
     { tipo: 'radar', s: 290, cannoni: [[-12, 12], [-2.5, -13], [7, 13]] },
     { tipo: 'deposito', s: 480 + 165, cannoni: [] },

@@ -40,3 +40,9 @@
 | 1 gen 2027 | Zona d'urto fra aerei un po' più larga: con le ali ben sovrapposte il danno c'è | Ale; la misura (3,6) l'ha scelta Claude |
 | 1 gen 2027 | Prima del boss: mezzi sulle strade, piccioni, alberi del viale. Palloni col boss; treno e dirigibile nei livelli dopo | Ale |
 | 1 gen 2027 | I mezzi non sbandano: accostano male o si tamponano, le bici vanno dritte. Motore più basso. Il secondo schema sarà un'altra città | Ale |
+| 2 gen 2027 | Il boss si combatte in quota alta ma visto da dietro, come deciso in `STORIA.md` per i momenti grandi; ci supera e spara all'indietro | Ale la visuale, Claude il modo |
+| 2 gen 2027 | Due derive invece di una: da dietro quella al centro coprirebbe il reattore | Claude |
+| 2 gen 2027 | Il cannone di coda copre il reattore; una raffica toglie al massimo 2, se no con l'arma 5 il boss cadeva in 7 secondi (ora circa 30) | Claude, da confermare giocando |
+| 2 gen 2027 | «Chi non spara mai» vuol dire nessun atto ostile in tutto il livello, come nel 2D: un solo bersaglio colpito, anche prima, e il boss resta | Claude, da confermare |
+| 2 gen 2027 | Incendiare un pallone è un atto ostile, ma non conta fra gli aerei abbattuti né nella «Terra impara» | Claude |
+| 2 gen 2027 | Chi ha colpito qualcosa e poi smette di sparare tiene il boss davanti senza limite di tempo | Da decidere con Ale: proposta, se ne va dopo 5-6 minuti «senza munizioni» |

@@ -1,4 +1,4 @@
-// MISURA: 60 secondi sempre uguali, guidati dal pilota, per sapere se il gioco va liscio su un PC.
+// MISURA: 75 secondi sempre uguali, guidati dal pilota, per sapere se il gioco va liscio su un PC.
 
 export function creaMisura(vista) {
   const tempi = [];
@@ -9,7 +9,7 @@ export function creaMisura(vista) {
     segna(ms, versione) {
       totale += ms;
       if (totale > 5000) tempi.push(ms);  // i primi 5 secondi servono a scaldarsi
-      if (totale < 65000) return null;
+      if (totale < 80000) return null;
       const t = tempi.slice().sort((a, b) => a - b);
       const q = (k) => t[Math.min(t.length - 1, Math.floor(t.length * k))];
       const oltre = t.filter((x) => x > 100).length, i = vista.info();

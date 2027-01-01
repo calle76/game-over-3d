@@ -357,7 +357,7 @@ export function creaTerreno(scena, qualita) {
     suolo.receiveShadow = sopra.receiveShadow = sopra.castShadow = true;
     p.add(suolo, sopra);
     gruppo.add(p);
-    pezzi.push({ p, s: (i + 0.5) * PROFONDO, meta: PROFONDO / 2 });
+    pezzi.push({ p, sopra, s: (i + 0.5) * PROFONDO, meta: PROFONDO / 2 });
     rovine.aggiungi(sopra, voci[i], p);
   }
   // l'acqua del Po: increspata, riflette il cielo
@@ -384,14 +384,15 @@ export function creaTerreno(scena, qualita) {
     rovine, gruppo,
     tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
     // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
-    aggiorna(scorrimento, tempo = 0, lontano = 122) {
+    aggiorna(scorrimento, tempo = 0, lontano = 122, ombre = 1e9) {  // ombre: oltre, case e alberi non ne fanno
       const fc = (CITTA.da + CITTA.a) / 2 - scorrimento, mezza = (CITTA.a - CITTA.da) / 2;
       citta.position.z = -fc;
       citta.visible = fc + mezza > -32 && fc - mezza < lontano + 32;
       for (const c of citta.children) if (c.userData.meta) { const f = fc + c.userData.s; c.visible = f + c.userData.meta > 2 && f - c.userData.meta < lontano; }
-      for (const { p, s, meta } of pezzi) {
+      for (const { p, sopra, s, meta } of pezzi) {
         const f = giro(s - scorrimento + 60) - 60;
         p.position.z = -f;
+        if (sopra) sopra.castShadow = f - meta < ombre;
         const vero = scorrimento + f;
         p.visible = f + meta > 2 && f - meta < lontano && !(vero > CITTA.da && vero < CITTA.a);
       }

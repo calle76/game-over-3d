@@ -5,7 +5,7 @@ import { creaMondo, passo, seguitoDi } from '../js/mondo.js';
 import { CAMPO } from '../js/regole.js';
 import { creaPilota } from '../js/pilota.js';
 
-const SEMI = Number(process.env.SEMI || 20), SECONDI = 330;  // il livello ne dura 263, piu' l'assalto al castello e l'attesa di chi resta in alto
+const SEMI = Number(process.env.SEMI || 20), SECONDI = 620;  // il livello ne dura 263 (e fino a 200 col boss, per chi non spara), piu' l'assalto al castello e l'attesa di chi resta in alto
 
 function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
   const m = creaMondo({ seme, ...mondoOpzioni }), pilota = creaPilota(opzioni);
@@ -17,10 +17,10 @@ function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
       if (e.tipo === 'colpito') r.colpiti++;
       if (e.tipo === 'arrivoQuota') r.cambi++;
       if (e.tipo === 'sparoNemico') r.spariNemici++;
-      if (e.tipo === 'abbattuto') assert.ok(e.f < (m.castello.dentro ? 96 : CAMPO.fVisibile + 1), `abbattuto fuori dallo schermo, seme ${seme}`);
+      if (e.tipo === 'abbattuto') assert.ok(e.f < (m.castello.dentro || m.boss ? 96 : CAMPO.fVisibile + 1), `abbattuto fuori dallo schermo, seme ${seme}`);
     }
     const qui = m.nemici.filter((n) => Math.abs(n.y - m.ufo.y) < 2 && n.f < CAMPO.fVisibile + 1).length;
-    r.vuoto = qui || m.ufo.passaggio || m.castello.dentro ? 0 : r.vuoto + 1 / 60;
+    r.vuoto = qui || m.boss || m.ufo.passaggio || m.castello.dentro ? 0 : r.vuoto + 1 / 60;
     r.vuotoMax = Math.max(r.vuotoMax, r.vuoto);
     r.folla = Math.max(r.folla, m.nemici.length);
     r.colpiMax = Math.max(r.colpiMax, m.colpi.length, m.colpiNemici.length);
@@ -42,6 +42,7 @@ test(`partite normali, ${SEMI} semi`, () => {
     assert.ok(r.spari > 50 && r.m.abbattuti >= 10, 'il pilota deve aver combattuto davvero');
     assert.ok(r.cambi >= 2 && r.inBasso > 5, 'deve aver giocato in tutte e due le quote');
     assert.equal(r.m.esito, 'compiuta', 'il pilota arriva in fondo');
+    assert.equal(r.m.boss.fase, 'cade', 'e abbatte il bombardiere');
     assert.ok(r.cambi >= 5, 'tre discese e almeno due risalite');
     assert.ok(r.folla <= 12, `troppi nemici insieme: ${r.folla}`);
     assert.ok(r.colpiMax < 160, 'più colpi di quanti se ne disegnano');
@@ -71,6 +72,7 @@ test('pacifista: nessun atto ostile, ma i nemici sparano', () => {
   const p = Array.from({ length: SEMI }, (_, i) => gioca(i + 1, { pacifista: true }));
   assert.ok(p.every((r) => r.m.attiOstili === 0 && r.m.abbattuti === 0 && r.spari === 0));
   assert.ok(media(p.map((r) => r.spariNemici)) > 10);
+  assert.ok(p.every((r) => r.m.esito !== 'compiuta' || r.m.boss.fase === 'ritira'), 'chi non spara lo vede ritirarsi');
   const arrivati = p.filter((r) => r.m.esito === 'compiuta').length;
   console.log(`pacifisti arrivati in fondo: ${arrivati} su ${p.length}, colpi presi ${media(p.map((r) => r.colpiti)).toFixed(1)}`);
   assert.ok(arrivati >= p.length * 0.8, 'la via pacifista deve essere possibile');
@@ -101,7 +103,7 @@ test('chi resta sempre in alto, o sempre in basso, ha comunque da fare', () => {
       if (quota === 'bassa') Object.assign(m.ufo, { quota, y: 8 });
       while (!m.finita) {
         passo(m, pilota(m), 1 / 60);
-        vuoto = m.castello.dentro || m.nemici.some((n) => n.y === m.ufo.y && n.f < CAMPO.fVisibile + 1) ? 0 : vuoto + 1 / 60;
+        vuoto = m.boss || m.castello.dentro || m.nemici.some((n) => n.y === m.ufo.y && n.f < CAMPO.fVisibile + 1) ? 0 : vuoto + 1 / 60;
         max = Math.max(max, vuoto);
       }
       assert.ok(max < 5, `in quota ${quota} un buco di ${max.toFixed(1)} secondi`);

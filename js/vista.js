@@ -5,9 +5,11 @@ import { creaUfo, creaCaccia, creaPezzi, creaRaccolta, creaTerra, creaBomba, ASP
 import { creaTerreno, creaNuvole, inAcqua, strada, quotaStrada } from './terreno.js';
 import { viale, TRATTO } from './citta.js';
 import { CITTA, STORMI } from './livelli.js';
+import { daDietro } from './mondo.js';
 import { creaVita } from './vita.js';
 import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
+import { creaBossDisegno } from './boss-disegno.js';
 import { creaPalloniDisegno } from './palloni-disegno.js';
 import { creaEffetti, suolo } from './effetti.js';
 import { creaCalore } from './calore.js';
@@ -55,7 +57,7 @@ export function creaVista(tela, qualita = 'media') {
   const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena);
   const comparse = creaComparse(scena), nuovaVita = () => creaVita({ strada, quotaStrada, viale, citta: CITTA, tratto: TRATTO, stormi: STORMI });
   let vita = nuovaVita();
-  const palloni = creaPalloniDisegno(scena);
+  const palloni = creaPalloniDisegno(scena), boss = creaBossDisegno(scena);
   const castello = creaCastello();
   castello.gruppo.visible = false;
   scena.add(castello.gruppo);
@@ -145,13 +147,13 @@ export function creaVista(tela, qualita = 'media') {
   const pezzi = ['elica', 'pazzo', 'asso'].flatMap((a) => ['destra', 'sinistra', 'muso', 'coda', 'senza-destra', 'senza-sinistra'].map((q) => creaPezzi(a, q)));
   for (const o of pezzi) { o.gruppo.position.set(0, 0, -40); scena.add(o.gruppo); }
   function scalda() {
-    terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
+    boss.mostra(true); terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
     for (const o of pezzi) scena.remove(o.gruppo);
-    orizzonte.visible = mirino.visible = false;
+    orizzonte.visible = mirino.visible = false; boss.mostra(false);
   }
 
   let tremito = 0, lampoScudo = 0, tempo = 0, guasti = '', rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
@@ -189,6 +191,23 @@ export function creaVista(tela, qualita = 'media') {
           effetti.scintille(u.x, u.y + 0.5, -u.f - 1, 0xffffff);
           effetti.frammenti(u.x, u.y + 0.4, -u.f - 0.5, 8, [0xe6e1d2, 0xb3161a, 0x2b2f35], { spinta: 10, su: 8, grandi: 0.5, vz: 6, fuma: 2 });
         }
+      } else if (e.tipo === 'bossPezzo') {
+        effetti.esplosione(e.x, e.y, -e.f, 1.8); effetti.frammenti(e.x, e.y, -e.f, 10, [0x565c3c, 0x2a2825, 0x8d949a], { spinta: 12, su: 9, grandi: 0.7, vz: 8, fuma: 4 });
+        effetti.suoni.push('schianto', 'botta'); tremito = Math.max(tremito, 0.9);
+      } else if (e.tipo === 'bossCade') {
+        // il reattore cede: un lampo, poi i pezzi
+        for (let i = 0; i < 4; i++) dopo.push([i * 0.14, () => effetti.esplosione(e.x + (i % 2 ? 2 : -2) * i, e.y + 2, -e.f, 2.6)]);
+        effetti.frammenti(e.x, e.y + 2, -e.f, 24, [0x565c3c, 0x2a2825, 0xff5a30], { spinta: 18, su: 14, grandi: 1, vz: 9, fuma: 8 });
+        effetti.suoni.push('schianto', 'macerie'); tremito = 1.8;
+      } else if (e.tipo === 'bossTerra') {
+        // si schianta: una fila di scoppi lungo il solco, e resta a bruciare
+        const nato = m.scorrimento, qui = () => scorso - nato - e.f;
+        for (let i = 0; i < 6; i++) dopo.push([i * 0.13, () => effetti.esplosione(e.x + (i % 2 ? 1 : -1) * i * 1.8, 2, qui() - i, 3.2, 1)]);
+        for (const dx of [-8, 0, 8]) { effetti.incendio(e.x + dx, -e.f, 20, 2); effetti.bruciatura(e.x + dx, -e.f, 14); }
+        effetti.nuvolone(e.x, -e.f, 12, 18); effetti.abbatte(e.x, 0, -e.f, 9, 6);
+        effetti.frammenti(e.x, 2, -e.f, 26, [0x565c3c, 0x2a2825, 0x8d949a], { spinta: 17, su: 17, grandi: 1.1, vz: suolo.v, fuma: 8 });
+        for (let i = 0; i < 8; i++) dopo.push([0.5 + i * 0.25, () => effetti.colonna(e.x, qui(), 1.6)]);
+        effetti.suoni.push('schianto', 'macerie'); tremito = 1.8;
       } else if (e.tipo === 'pallone') {
         if (e.come === 'brucia') { effetti.esplosione(e.x, PALLONE.alto, -e.f, 1.5); effetti.suoni.push('schianto'); tremito = Math.max(tremito, 0.35); }
         else { effetti.scarica(e.x, u.y, -e.f, 0xffe0a0, 9); effetti.suoni.push('botta'); }  // il cavo si spezza
@@ -242,7 +261,7 @@ export function creaVista(tela, qualita = 'media') {
     const carico = volo.ala ? Math.abs(u.ala - u.vx / VELOCITA_UFO) : 0;
     if (carico > 0.42 && intera) for (const k of [-1, 1]) if (!u.danni.applicati.includes('stabilizzatori') || u.danni.dettagli.stabilizzatori !== k) effetti.condensa(u.x + k * 2.9 * Math.cos(rollio), u.y + k * 2.9 * Math.sin(rollio), -u.f + 1.2, Math.min(1, carico));
     const picchiata = u.passaggio ? Math.sin(u.passaggio.t * Math.PI) * (u.passaggio.a === 'bassa' ? -0.5 : 0.5) : 0;
-    const cala = m.castello?.dentro ? Math.max(-0.5, Math.min(0.4, (u.y - yPrima) / dt * 0.05)) : 0; yPrima = u.y;  // nella planata il muso segue la discesa
+    const cala = daDietro(m) ? Math.max(-0.5, Math.min(0.4, (u.y - yPrima) / dt * 0.05)) : 0; yPrima = u.y;  // nella planata il muso segue la discesa
     beccheggio += (-u.vf * 0.008 - (volo.ala ? (u.gas - u.vf / VELOCITA_UFO) * 0.16 : 0) + picchiata + cala - beccheggio) * Math.min(1, dt * 7);
     ufo.gruppo.rotation.set(beccheggio + Math.sin(tempo * 1.3) * 0.012, -u.vx * 0.006, rollio + Math.sin(tempo * 1.7) * 0.02);
     // fiamme: si allungano andando avanti; coi motori rovinati singhiozzano
@@ -293,21 +312,22 @@ export function creaVista(tela, qualita = 'media') {
     if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
-    dietro = Math.max(0, Math.min(1, dietro + (m.castello?.dentro ? dt : -dt) / DIETRO.passaggio));
+    dietro = Math.max(0, Math.min(1, dietro + (daDietro(m) ? dt : -dt) / DIETRO.passaggio));
     quanto = dietro * dietro * (3 - 2 * dietro);
     for (let i = dopo.length - 1; i >= 0; i--) if ((dopo[i][0] -= dt) <= 0) dopo.splice(i, 1)[0][1]();
     leggiEventi(m);
-    terreno.aggiorna(m.scorrimento, tempo, quanto > 0 ? 300 : 122);
+    const lungi = m.boss ? 200 : 300;  // da lassù in fondo c'è solo foschia
+    terreno.aggiorna(m.scorrimento, tempo, quanto > 0 ? lungi : 122, m.boss ? 100 : 1e9);
     effetti.suoni.push(...vita.aggiorna(m.scorrimento, { f: u.f, bassa: u.quota === 'bassa' && !u.passaggio }, dt));
     for (const b of vita.botte.splice(0)) { effetti.scintille(b.x, b.y + 0.5, m.scorrimento - b.s, 0xffc27a); effetti.frammenti(b.x, b.y + 0.5, m.scorrimento - b.s, 5, [0x3a3a3a, 0xb8b4a8], { spinta: 4, su: 4, grandi: 0.22, vz: suolo.v }); }
-    comparse.aggiorna(vita, m.scorrimento, quanto > 0 ? 300 : 125);
+    comparse.aggiorna(vita, m.scorrimento, quanto > 0 && !m.boss ? 300 : 125);
     if (m.castello) {
       const f = m.castello.f;
       castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
       castello.gruppo.position.z = -f;
       castello.aggiorna(m.castello.parti, dt, nuovo);
-      const q = m.castello.mira;
-      mirino.visible = !!q && m.castello.dentro && m.castello.chiude === null && dietro >= 1;
+      const q = m.boss?.mira || m.castello.mira;
+      mirino.visible = !!q && (!!m.boss || (m.castello.dentro && m.castello.chiude === null)) && dietro >= 1;
       const lontano = Math.min(f - 20, 60);
       // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo)
       if (!q) meta.set(u.x, u.y, -lontano); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
@@ -318,6 +338,7 @@ export function creaVista(tela, qualita = 'media') {
       mirino.scale.setScalar((q ? Math.max(1.7, (-meta.z - u.f) / 32) : 1) * (1 + salto * 0.8));
       mirino.material.color.setHex(q ? 0xff3b1f : 0x7fe0ff);
     }
+    boss.aggiorna(m, dt, tempo, effetti);
     palloni.aggiorna(m, dt, tempo, effetti, quanto > 0 || u.y > 24);
     nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA) * (1 - quanto), quanto > 0);
     disegnaUfo(m, dt);
@@ -387,6 +408,7 @@ export function creaVista(tela, qualita = 'media') {
     if (quanto > 0) {
       // dietro e un po' sopra la navicella, guardando le mura
       occhio.position.set(segue * 0.86 + (Math.random() - 0.5) * t, Math.min(u.y, 15) * 0.55 + Math.max(0, u.y - 15) * 1.1 + 4.4 + DIETRO.alto + (Math.random() - 0.5) * t, -u.f + DIETRO.indietro);
+      if (m.boss) { occhio.position.y = u.y * 0.55 + 25 + (Math.random() - 0.5) * t; occhio.lookAt(u.x * 0.62, 25, -62); } else
       occhio.lookAt(u.x * 0.62, 8.5, -62);
       camera.position.lerp(occhio.position, quanto);
       camera.quaternion.slerp(occhio.quaternion, quanto);

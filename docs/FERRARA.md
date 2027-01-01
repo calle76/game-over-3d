@@ -81,4 +81,4 @@ Rischi: mirare in profondità è diverso, serve un mirino e colpi che si agganci
 1. Fatto (0.4.0): Trasportatore, bombe, tre siti, cannoni, elicotteri, tasto X, scaletta intera. Da provare se il ciclo diverte.
 2. In parte (0.6.0): kamikaze («il pazzo»), asso, elicottero cacciatore. Mancano missili e formazione.
 3. Fatto (0.5.0): castello con la visuale da dietro.
-4. Boss che si indebolisce, briefing e rapporto finale.
+4. Fatto (0.17.0 e 0.18.0): palloni di sbarramento, boss che si indebolisce, rapporto finale. Manca il briefing.

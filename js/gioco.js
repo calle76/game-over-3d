@@ -1,5 +1,5 @@
 // GIOCO: tiene insieme tutto. Fasi: titolo, partita, pausa, fine, misura.
-import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello } from './mondo.js';
+import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello, portaAlBoss, daDietro } from './mondo.js';
 import { GENERAZIONI, VOLI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.17.0';
+export const VERSIONE = '0.18.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -24,7 +24,7 @@ export function avviaGioco() {
   const vista = creaVista($('tela'), leggiQualita());
   const suoni = creaSuoni(), comandi = creaComandi(), schermo = creaSchermo((nome) => { if (fase === 'partita') suoni.suona(nome); });
   let fase = 'titolo', mondo = creaMondo({ seme: 7, immortale: true }), pilota = creaPilota();
-  let misura = null, misuraCastello = false, attesaFine = 0, daQuando = 0;
+  let misura = null, misuraCastello = false, misuraBoss = false, attesaFine = 0, daQuando = 0;
   let fuocoBloccato = false, toccoQuota = false, toccoFuoco = false, toccoBomba = false, avvisoAudio = false;
   const tempo = creaTempo();
   $('versione').textContent = VERSIONE;
@@ -69,7 +69,7 @@ export function avviaGioco() {
     mondo = creaMondo({ seme: 7, immortale: true });
     pilota = creaPilota();
     misura = creaMisura(vista);
-    misuraCastello = false;
+    misuraCastello = misuraBoss = false;
     vai('misura');
   }
   function mostraFine() {
@@ -80,6 +80,7 @@ export function avviaGioco() {
     $('via-fine').textContent = fatta ? `SPAZIO per il giro ${dopo.giro}` : 'SPAZIO per riprovare';
     $('rapporto').textContent = riga('Radar', sito(o.radar)) + riga('Deposito', sito(o.deposito)) + riga('Antenna', sito(o.antenna)) +
       riga('Castello Estense', castelloGiu(mondo) ? 'eliminato' : `${mondo.castello.parti.filter((p) => p.giu).length} torri su 4`) +
+      riga('Bombardiere', { cade: 'abbattuto', ritira: 'si è ritirato' }[mondo.boss?.fase] || (mondo.boss ? 'ancora in volo' : 'non incontrato')) +
       riga('Aerei abbattuti', mondo.abbattuti) + riga('Punti', mondo.punti) +
       (fatta ? riga('Premio', { vita: 'una vita e 10 bombe', bombe10: '10 bombe', bombe5: '5 bombe' }[premio(mondo.bersagli)] || 'nessuno') : '') +
       riga('La Terra impara', allertaDi(mondo) + '%') + '\n' +
@@ -138,7 +139,7 @@ export function avviaGioco() {
       toccoBomba = toccoBomba || c.bomba;
       for (let n = tempo.passi(dt); n > 0; n--) {
         // visto da dietro si guida come con la cloche: giù per salire, su per scendere
-        unPasso(fase === 'partita' ? { ...c, df: mondo.castello?.dentro ? -c.df : c.df, quota: toccoQuota, bomba: toccoBomba, fuoco: c.fuoco || toccoFuoco } : pilota(mondo));
+        unPasso(fase === 'partita' ? { ...c, df: daDietro(mondo) ? -c.df : c.df, quota: toccoQuota, bomba: toccoBomba, fuoco: c.fuoco || toccoFuoco } : pilota(mondo));
         toccoQuota = toccoFuoco = toccoBomba = false;
       }
       if (fase === 'titolo' && mondo.finita) mondo = creaMondo({ seme: 7, immortale: true });
@@ -162,6 +163,8 @@ export function avviaGioco() {
     if (misura) {
       // presto si va ai grattacieli, poi viale e castello: la parte più pesante
       if (!misuraCastello && misura.secondi() > 22) { misuraCastello = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlCastello(mondo, 400); }
+      // gli ultimi 15 secondi sono del boss
+      if (!misuraBoss && misura.secondi() > 65) { misuraBoss = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlBoss(mondo); }
       const testo = misura.segna(ms, VERSIONE);
       if (testo) mostraEsito(testo);
     }
@@ -185,7 +188,7 @@ export function avviaGioco() {
   // Aggancio per i collaudi: la pagina va aperta con #collaudo
   if (location.hash === '#collaudo') {
     window.__gioco = {
-      get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito, portaAlCastello: (f) => portaAlCastello(mondo, f),
+      get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito, portaAlCastello: (f) => portaAlCastello(mondo, f), portaAlBoss: (obiettivi) => portaAlBoss(mondo, obiettivi),
       ferma(si) { fermo = si; prima = null; },
       // manda avanti la partita di n passi senza aspettare il tempo vero, e disegna
       avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false }, quote = false, muto = false) {

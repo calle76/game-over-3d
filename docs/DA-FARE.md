@@ -1,14 +1,10 @@
 # Da fare, in ordine
 
 ## Prossime sessioni (piano di Ale)
-- **Adesso: il boss di Ferrara** (trama e regole in `FERRARA.md`, aspetto in `DISEGNO.md`). In un file suo, non dentro `mondo.js`.
-  a) Prima del suo arrivo, palloni di sbarramento frenati da cavi: il cavo si schiva, il pallone si incendia.
-  b) Boss del 1946: bombardiere a elica col reattore rosso, facile e con poche armi, senza torrette.
-  c) Radar distrutto: cannone più lento, e non mira più. Antenna: tutte le parti il 30% più fragili. Deposito: a Ferrara dà solo punti e bonus. All'arrivo si deve vedere che cosa gli manca.
-  d) Chi non spara mai: dopo 3 minuti il boss si ritira.
-  e) Alla fine: tasto T di Ale, e revisore indipendente.
-- La via pacifista in SIMULAZIONE: 25 su 40 col pilota automatico. Capire se è troppo difficile o se è il pilota.
-- **Terza sessione:** suoni veri e musica.
+- Da Ale: provare palloni e boss (0.17.0 e 0.18.0), e il tasto T.
+- Da decidere con Ale: il boss contro chi ha colpito qualcosa e poi non spara più resta per sempre. Proposta: dopo 5-6 minuti se ne va senza munizioni.
+- La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).
+- **Adesso: suoni veri e musica.** Palloni e boss usano per ora i suoni che c'erano già.
   - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.
 
 ## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.
@@ -27,11 +23,10 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
    - Fatti nella 0.12.0: via il puntino blu, cloche da dietro, muso dritto, pannello che dice da che parte si va piano. La frenata ora si sente.
    - Fluidità, tasto T: bassa LISCIO (60); media LISCIO (58) a programmi chiusi; alta 31, da alleggerire.
    Idee di Ale per l'aspetto (1 gennaio 2027), dopo mezzi, piccioni e alberi del viale già fatti nella 0.16.0:
-   - Con il boss: palloni di sbarramento frenati da cavi, che si incendiano; il cavo va schivato.
    - Osservato da Ale: finito il livello si ricomincia sulla stessa Ferrara, con aerei più moderni e il castello già abbattuto. Va bene per ora: il secondo schema sarà un'altra città.
    - Livelli dopo: treno a vapore che deraglia; un dirigibile a idrogeno al posto del monumento, che brucia, si piega e crolla (Ferrara ebbe un aeroscalo nella Grande Guerra e un dirigibile «Città di Ferrara»).
    - Aspetto: asfalto del viale con macchie ondulate poco credibili, facciate tutte uguali, luce più calda, elicotteri troppo moderni per il 1946.
-2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Poi boss del 1946 indebolito dai bersagli colpiti, ritiro pacifista, briefing. Piante che si piegano, vetri.
+2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Boss fatto nella 0.18.0. Poi briefing. Piante che si piegano, vetri.
 3. Formazione corazzata, missili da terra all'antenna.
 4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).
    Suoni: da rivedere tutti, uno per uno.

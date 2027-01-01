@@ -135,24 +135,46 @@ const ROTTURE = [
   ['palloni.js', 'c.usato = true; m.attiOstili++;', 'c.usato = true;', 'incendiare un pallone non è un atto ostile'],
   ['palloni.js', 'm.avvisoPalloni = true; evento', 'evento', 'l\'avviso dei palloni si ripete'],
   ['regole.js', 'cavo: { lato: 2.1', 'cavo: { lato: 4.5', 'il cavo taglia a distanza'],
+  ['boss.js', "const coperto = (b, p) => p.nome === 'reattore' &&", "const coperto = (b, p) => false &&", 'il reattore si colpisce attraverso il cannone'],
+  ['boss.js', 'senzaAntenna ? B.fragile : 1', '1', 'l\'antenna distrutta non indebolisce il boss'],
+  ['boss.js', 'centrale && b.senzaRadar ? B.lento : 1', '1', 'senza radar il cannone non rallenta'],
+  ['boss.js', 'const meta = b.senzaRadar ?', 'const meta = false ?', 'senza radar il cannone mira ancora'],
+  ['boss.js', 'p.spara < B.avviso;', 'false;', 'il boss mira senza avvisare'],
+  ['boss.js', 'm.attiOstili === 0 && (b.ritiro -= dt) <= 0', '(b.ritiro -= dt) <= 0', 'il boss si ritira anche da chi spara'],
+  ['boss.js', 'm.attiOstili === 0 && (b.ritiro -= dt) <= 0', 'false', 'il boss non si ritira mai'],
+  ['boss.js', 'B.raffica - p.preso', '99', 'con l\'arma 5 il boss cade subito'],
+  ['boss.js', 'if (b.t >= B.dopo) b.finito = true;', '', 'abbattuto il boss il livello non finisce'],
+  ['boss.js', "m.colpiNemici = [];  // se ne va", '// se ne va', 'il boss che si ritira colpisce ancora'],
+  ['mondo.js', 'm.boss?.mira ? R.BOSS.stringe : 1', '1', 'col boss le armi 3 e 4 valgono meno della 2'],
+  ['boss.js', 'if (b.y <= 1.5) {', 'if (false) {', 'il boss sprofonda senza schianto'],
+  ['boss.js', "m.colpiNemici = [];\n", '\n', 'il boss morto colpisce ancora'],
+  ['boss.js', 'c.usato = true; m.attiOstili++;', 'c.usato = true;', 'sparare al boss non è un atto ostile'],
+  ['mondo.js', 'const a = m.boss?.mira ||', 'const a =', 'i colpi non arrivano al boss'],
+  ['mondo.js', "if (m.castello?.dentro || m.boss) return;", "if (m.castello?.dentro) return;", 'durante il boss arrivano altri aerei'],
+  ['mondo.js', "if (c.quota && !u.passaggio && m.boss)", "if (false)", 'col boss si scende di quota'],
+  ['mondo.js', "if (u.passaggio ? u.passaggio.a === 'bassa' : u.quota === 'bassa')", 'if (false)', 'chi è in basso non incontra mai il boss'],
   ['livelli.js', '[-14, 1416], [8, 1414]', '[-14, 1416], [-21, 1416], [-4, 1416], [17, 1416], [8, 1414]', 'fra i cavi non si passa'],
 ];
 
 // Copia il gioco, lo rompe (se richiesto) e lancia i collaudi. Restituisce true se sono verdi.
-function collauda(file, da, a) {
+async function collauda(file, da, a) {
   const copia = mkdtempSync(join(tmpdir(), 'rotto-'));
   for (const c of ['js', 'tests', 'package.json', 'index.html']) cpSync(new URL('../' + c, import.meta.url), join(copia, c), { recursive: true });
   if (file) {
     const dove = join(copia, 'js', file), testo = readFileSync(dove, 'utf8');
-    if (testo.split(da).length !== 2) { rmSync(copia, { recursive: true }); return Promise.resolve('non valida'); }
+    if (testo.split(da).length !== 2) { rmSync(copia, { recursive: true }); return 'non valida'; }
     writeFileSync(dove, testo.replace(da, a));
   }
-  return new Promise((fatto) => {
+  // prima le regole, che durano pochi secondi; le partite intere solo se quelle restano verdi: un rosso basta
+  const lancia = (prova) => new Promise((fatto) => {
     // una rottura può mandare il gioco in un ciclo senza fine: dopo un minuto si ferma e vale come vista
-    const figlio = spawn(process.execPath, ['--test', join(copia, 'tests/')], { env: { ...process.env, SEMI: '5' }, stdio: 'ignore', detached: true });
+    const figlio = spawn(process.execPath, ['--test', join(copia, 'tests', prova)], { env: { ...process.env, SEMI: '5' }, stdio: 'ignore', detached: true });
     const limite = setTimeout(() => { try { process.kill(-figlio.pid, 'SIGKILL'); } catch { /* già finito */ } }, 60000);
-    figlio.on('close', (codice) => { clearTimeout(limite); rmSync(copia, { recursive: true }); fatto(codice === 0 ? 'verde' : 'rosso'); });
+    figlio.on('close', (codice) => { clearTimeout(limite); fatto(codice === 0); });
   });
+  const verde = await lancia('regole.test.js') && await lancia('partite.test.js');
+  rmSync(copia, { recursive: true });
+  return verde ? 'verde' : 'rosso';
 }
 
 // Prima di tutto il gioco sano deve essere verde, altrimenti "rosso" non dimostra niente.

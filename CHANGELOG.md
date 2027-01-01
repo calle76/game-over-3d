@@ -1,5 +1,15 @@
 # Versioni
 
+## 0.18.0 (2 gennaio 2027): il boss di Ferrara
+- Finiti i palloni arriva il bombardiere pesante del 1946: quattro eliche e il reattore rosso sul dorso. Passa sopra la navicella, si mette davanti e spara all'indietro. Si combatte in quota alta, visto da dietro, coi comandi da cloche.
+- Poche armi: un cannone in coda e due cannoncini alle ali. Il cannone copre il reattore: prima l'uno, poi l'altro. Abbattuto il cannone si riceve una riparazione.
+- Radar distrutto: la griglia sul dorso è spezzata, il cannone è più lento e spara a caso. Col radar intatto un filo rosso avvisa che sta mirando. Antenna distrutta: piastre saltate, centine nude, un motore che fuma, e tutte le parti il 30% più fragili. All'arrivo lo si legge anche sullo schermo.
+- Abbattuto, perde un'ala, si schianta a terra e resta a bruciare.
+- Col boss agganciato il ventaglio delle armi 3 e 4 si stringe: un'arma più alta non è mai più debole.
+- Chi non ha mai compiuto un atto ostile lo vede rallentare il fuoco e ritirarsi dopo 3 minuti.
+- Il rapporto finale dice com'è finita col bombardiere. La prova T dura 80 secondi e lo comprende.
+- Durante il duello case e alberi lontani non fanno ombra: al massimo 84.148 triangoli invece di 92.872.
+
 ## 0.17.0 (1 gennaio 2027): palloni di sbarramento
 - Dopo l'antenna, dieci palloni frenati da cavi d'acciaio, in file sfalsate. Il cavo si schiva, in alto e in basso: le boe rosse segnano dove passa la navicella. Toccato, fa un danno («CAVO!») e si spezza.
 - Il pallone si incendia con due colpi, dall'alto: 150 punti, e la strada è libera. È un atto ostile.

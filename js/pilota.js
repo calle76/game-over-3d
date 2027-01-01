@@ -1,6 +1,7 @@
 // PILOTA: giocatore automatico. Lo usano i collaudi, la schermata del titolo e il tasto Misura.
 import { VELOCITA_COLPO, ASSALTO, URTO, haDanno } from './regole.js';
 import { cavoA } from './palloni.js';
+import { daColpire } from './boss.js';
 
 // Davanti al castello: di fronte alla prossima torre, scansando i colpi in arrivo.
 function assalto(m, pacifista) {
@@ -18,6 +19,21 @@ function assalto(m, pacifista) {
   return { dx: taglia(dx * 0.6), df: taglia((8 - u.y) * 0.3), fuoco: !pacifista, quota: false, bomba: false };
 }
 
+// Contro il boss: in linea con la parte da colpire. Chi non spara resta al centro e pensa solo a schivare.
+function duello(m, pacifista) {
+  const u = m.ufo, b = m.boss, p = daColpire(b).sort((q, r) => Math.abs(q.x - u.x) - Math.abs(r.x - u.x))[0];
+  let dx = pacifista || b.fase !== 'combatte' || !p ? -u.x * 0.1 : p.x - u.x, df = (35 - u.y) * 0.2;
+  for (const c of m.colpiNemici) {
+    const t = (c.f - u.f) / -c.vf;
+    if (t < -0.05 || t > 1.2) continue;
+    // conta dove lo porterà lo slancio, non dove si trova
+    const sx = u.x + u.vx * Math.min(t, 0.5) * 0.6 - (c.x + c.vx * t), sy = u.y - (c.y + c.vy * t);
+    if (Math.abs(sx) < 3.2 && Math.abs(sy) < 3) { dx += (sx >= 0 ? 1 : -1) * 12; df += (sy >= 0 ? 1 : -1) * 0.8; }
+  }
+  const taglia = (v) => Math.max(-1, Math.min(1, v));
+  return { dx: taglia(dx * 0.6), df: taglia(df), fuoco: !pacifista && b.fase === 'combatte', quota: false, bomba: false };
+}
+
 // pacifista: non spara mai. quote: false se non deve cambiare quota da solo.
 export function creaPilota({ pacifista = false, quote = true } = {}) {
   let ultimoCambio = -9;
@@ -25,6 +41,7 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     const u = m.ufo;
     let dx = 0, df = (22 - u.f) * 0.3;
     if (m.castello?.dentro) return assalto(m, pacifista);
+    if (m.boss?.dentro) return duello(m, pacifista);
     const qui = (o) => Math.abs(o.y - u.y) < 2;
     const raccolta = m.raccolte.find(qui);
     const nemici = m.nemici.filter((n) => qui(n) && n.f > u.f + 3);

@@ -3,6 +3,7 @@
 import * as R from './regole.js';
 import { FERRARA, POSTI } from './livelli.js';
 import { creaPalloni, muoviPalloni } from './palloni.js';
+import { creaBoss, muoviBoss } from './boss.js';
 
 // seguito: ciò che ci si porta dal giro prima { giro, generazione, punti, vite, arma, bombe, castello: parti già crollate }
 export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {}, volo = 0 } = {}) {
@@ -19,7 +20,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       f: 999, dentro: false, fatto: false, annunciato: false, aspetta: null, atteso: false, durata: 0, ondate: 0, respiro: 0, stretta: 0, resta: livello.castello.secondi, chiude: null, mira: null,
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
     } : null,
-    palloni: creaPalloni(livello.palloni), avvisoPalloni: false,
+    palloni: creaPalloni(livello.palloni), avvisoPalloni: false, boss: null,
     bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
     volo,  // modo di volare: posto in R.VOLI
     ufo: {
@@ -38,6 +39,8 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
 }
 
 const evento = (m, tipo, dati = {}) => m.eventi.push({ tipo, ...dati });
+// Visto da dietro: sul viale, al castello e contro il boss.
+export const daDietro = (m) => !!(m.castello?.dentro || m.boss?.dentro);
 const altezza = (quota) => (quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA);
 
 // Un passo della partita. comandi: { dx, df, fuoco, quota, bomba } con dx e df fra -1 e 1.
@@ -65,13 +68,33 @@ export function passo(m, comandi, dt) {
   muoviRaccolte(m, dt);
   muoviPalloni(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), colpisci: (come) => colpisciUfo(m, come) });
   controllaUrti(m);
-  if (!m.finita && m.t >= m.livello.durata) { m.finita = true; m.esito = 'compiuta'; evento(m, 'compiuta'); }
+  if (m.finita) return;
+  if (m.boss) muoviBoss(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), raccogli: (r) => raccogli(m, r) });
+  else if (m.livello.boss && m.t >= m.livello.durata) chiamaBoss(m);
+  if (m.boss ? m.boss.finito : m.t >= m.livello.durata) { m.finita = true; m.esito = 'compiuta'; evento(m, 'compiuta'); }
+}
+
+// Finita la scaletta arriva il boss: lo schermo si sgombra e chi è in basso risale da solo, anche con la quota bloccata.
+function chiamaBoss(m) {
+  const u = m.ufo;
+  m.boss = creaBoss(m.obiettivi, m.livello.richiesti);
+  sgombra(m);
+  if (u.passaggio ? u.passaggio.a === 'bassa' : u.quota === 'bassa') { u.passaggio = { da: 'bassa', a: 'alta', t: 0, y0: u.y }; evento(m, 'passaggio', { a: 'alta' }); }
+  evento(m, 'allarme');
+  evento(m, 'comunicato', { testo: 'BOMBARDIERE PESANTE IN ARRIVO', tono: 'male' });
+}
+
+// I bonus in giro vanno a bordo, i colpi spariscono, chi volava si allontana senza più sparare.
+function sgombra(m) {
+  m.colpiNemici = [];
+  for (const q of m.raccolte.splice(0)) if (q.tipo !== 'riparazione' || m.ufo.danni.applicati.length) raccogli(m, q);
+  for (const n of m.nemici) { n.rotta = 'via'; n.lato = n.x < m.ufo.x ? -1 : 1; n.spara = 1e9; }
 }
 
 // ---- UFO ----
 function muoviUfo(m, c, dt) {
   const u = m.ufo;
-  const A = m.castello?.dentro ? R.ASSALTO : null, xMax = A ? m.castello.stretta : R.CAMPO.xMax;
+  const B = m.boss?.dentro, A = B ? R.BOSS.campo : m.castello?.dentro ? R.ASSALTO : null, xMax = A ? (B ? m.boss : m.castello).stretta : R.CAMPO.xMax;
   const [asse, min, max] = A ? ['y', A.yMin, A.yMax] : ['f', R.CAMPO.fMin, R.CAMPO.fMax];  // nell'assalto avanti e indietro diventano su e giù
   // Contro il bordo quel tasto non conta: altrimenti, tenendo giù sul fondo, di lato si andrebbe più piano.
   const dx = Math.abs(u.x) >= xMax && c.dx * u.x > 0 ? 0 : c.dx;
@@ -99,9 +122,10 @@ function muoviUfo(m, c, dt) {
   const fx = lato && Math.sign(u.vx) === lato ? R.LENTO_SE_ROTTO : 1;
   const ff = spinge && Math.sign(u.vf) === spinge ? R.LENTO_SE_ROTTO : 1;
   u.x = Math.max(-xMax, Math.min(xMax, u.x + (u.vx * fx + u.ariaX) * dt));
-  if (A && m.castello.f <= A.planata.da && c.df) m.castello.libero = true;  // passati i grattacieli, al primo tocco comanda il giocatore
-  const guida = A && !m.castello.libero && planata(m.castello.f);
-  const tetto = A ? Math.max(max, planata(m.castello.f + 4) || 0, u.y - 6 * dt) : max;  // il soffitto cala con la planata: niente salti, e chi preme su non scende più in fretta di chi non tocca niente
+  const viale = A && !B;
+  if (viale && m.castello.f <= A.planata.da && c.df) m.castello.libero = true;  // passati i grattacieli, al primo tocco comanda il giocatore
+  const guida = viale && !m.castello.libero && planata(m.castello.f);
+  const tetto = viale ? Math.max(max, planata(m.castello.f + 4) || 0, u.y - 6 * dt) : max;  // il soffitto cala con la planata: niente salti, e chi preme su non scende più in fretta di chi non tocca niente
   if (guida) u.y += Math.max(-9 * dt, Math.min(11 * dt, (guida - u.y) * dt * 2.5));  // sull'imbocco del viale l'altezza la tiene il mezzo
   else u[asse] = Math.max(min, Math.min(tetto, u[asse] + (u.vf * ff + u.ariaF) * dt * (A ? 0.6 : 1)));
   if (A) u.f += (A.f - u.f) * Math.min(1, dt * 2);
@@ -113,7 +137,8 @@ function gestisciQuota(m, c, dt) {
   const u = m.ufo;
   if (u.riposoQuota > 0) u.riposoQuota -= dt;
   if (m.castello?.dentro) return;
-  if (c.quota && !u.passaggio) {
+  if (c.quota && !u.passaggio && m.boss) evento(m, 'comunicato', { testo: 'COL BOMBARDIERE ADDOSSO NON SI CAMBIA QUOTA', tono: 'male' });
+  else if (c.quota && !u.passaggio) {
     if (u.quota === 'alta' && m.castello && (m.castello.fatto || castelloGiu(m)) && m.castello.f > 5 && m.castello.f < 90) evento(m, 'comunicato', { testo: 'CASTELLO QUI SOTTO: SCENDI FRA POCO', tono: 'male' });
     else if (R.haDanno(u.danni, 'quota')) evento(m, 'quotaBloccata');
     else if (u.riposoQuota > 0) evento(m, 'quotaPresto');
@@ -228,9 +253,7 @@ function entraNelCastello(m) {
   // chi arriva a metà viale trova comunque gli ultimi due gruppi
   c.ondate = Math.min(R.ASSALTO.difesa.length - 2, R.ASSALTO.difesa.filter((d) => d > c.f).length);
   Object.assign(m.ufo, { quota: 'bassa', passaggio: null, riposoQuota: R.RIPOSO_QUOTA });
-  m.colpiNemici = [];
-  for (const q of m.raccolte.splice(0)) if (q.tipo !== 'riparazione' || m.ufo.danni.applicati.length) raccogli(m, q);
-  for (const n of m.nemici) { n.rotta = 'via'; n.lato = n.x < 0 ? -1 : 1; n.spara = 1e9; }
+  sgombra(m);
   evento(m, 'assalto');
 }
 
@@ -279,18 +302,27 @@ export function portaAlCastello(m, f = 150) {
   m.nemici = []; m.colpiNemici = []; m.castello.annunciato = true;
 }
 
+// Lo stesso per il boss: alla fine della scaletta, coi siti distrutti che si vogliono.
+export function portaAlBoss(m, obiettivi = {}) {
+  m.t = m.livello.durata; m.scorrimento = m.t * R.VELOCITA_TERRENO;
+  m.livello.scaletta.forEach((o, i) => m.fatte.add(i));
+  Object.assign(m.obiettivi, obiettivi); Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, passaggio: null });
+  m.castello.dentro = false; m.castello.fatto = true; m.nemici = []; m.colpiNemici = []; m.palloni = [];
+}
+
 function spara(m, c, dt) {
   const u = m.ufo;
   u.pausaSparo -= dt;
   if (!c.fuoco || u.pausaSparo > 0) return;
   u.pausaSparo = R.PAUSA_SPARO;
   // nell'assalto il colpo va da solo dove sarà il difensore agganciato dal mirino
-  const a = m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null, arrivo = a ? Math.max(0.15, (a.f - u.f - 2.4) / (R.VELOCITA_COLPO + a.velocita)) : 1;
+  const a = m.boss?.mira || (m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null), arrivo = a ? Math.max(0.15, (a.f - u.f - 2.4) / (R.VELOCITA_COLPO + a.velocita)) : 1;
   const vy = a ? (a.y + (a.vy || 0) * arrivo - u.y) / arrivo : 0, vx = a ? (a.x + a.vx * arrivo - u.x) / arrivo : 0;
+  const stringe = m.boss?.mira ? R.BOSS.stringe : 1;
   for (const r of R.raffica(u.arma)) {
     m.colpi.push({
       x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: r.danno,
-      vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
+      vx: Math.sin(r.angolo * stringe) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo * stringe) * R.VELOCITA_COLPO,
     });
   }
   evento(m, 'sparo', { livello: u.arma });
@@ -324,7 +356,7 @@ const ONDATE = {
 };
 
 function seguiScaletta(m, dt) {
-  if (m.castello?.dentro) return;
+  if (m.castello?.dentro || m.boss) return;
   const qui = quotaDi(m.ufo);
   m.livello.scaletta.forEach((o, i) => {
     if (m.fatte.has(i) || m.t < o.t) return;
@@ -379,7 +411,8 @@ function bombarda(m, c, dt) {
   m.aggancio = cercaAggancio(m);
   u.pausaBomba -= dt;
   if (c.bomba && u.pausaBomba <= 0 && !u.passaggio) {
-    if (m.castello?.dentro) evento(m, 'comunicato', { testo: 'BOMBE INUTILI QUI: IL CASTELLO SI ABBATTE SPARANDO', tono: 'male' });
+    if (m.boss) evento(m, 'comunicato', { testo: 'CONTRO IL BOMBARDIERE LE BOMBE NON SERVONO: SPARA', tono: 'male' });
+    else if (m.castello?.dentro) evento(m, 'comunicato', { testo: 'BOMBE INUTILI QUI: IL CASTELLO SI ABBATTE SPARANDO', tono: 'male' });
     else if (u.quota === 'alta') evento(m, 'comunicato', { testo: 'LE BOMBE SI SGANCIANO IN QUOTA BASSA', tono: 'male' });
     else if (!u.bombe) evento(m, 'comunicato', { testo: 'NIENTE BOMBE: LE PORTA IL TRASPORTATORE, IN ALTO', tono: 'male' });
     else {
@@ -508,7 +541,7 @@ function muoviColpi(m, dt) {
   for (const lista of [m.colpi, m.colpiNemici]) {
     for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; if (c.vy) c.y += c.vy * dt; if (c.sale > c.y) c.y = Math.min(c.sale, c.y + 9 * dt); }
   }
-  const dentro = (c) => c.f > 0 && c.f < (m.castello?.dentro ? 100 : 78) && Math.abs(c.x) < 45;
+  const dentro = (c) => c.f > 0 && c.f < (daDietro(m) ? 100 : 78) && Math.abs(c.x) < 45;
   m.colpi = m.colpi.filter(dentro);
   m.colpiNemici = m.colpiNemici.filter(dentro);
 }
@@ -590,7 +623,7 @@ function raccogli(m, r) {
     const prima = u.bombe;
     u.bombe = Math.min(R.BOMBE_MAX, u.bombe + 1);
     evento(m, 'raccolta', { cosa: 'bomba' });
-    if (!prima) evento(m, 'comunicato', { testo: 'BOMBE A BORDO: SCENDI CON Z', tono: 'bene' });
+    if (!prima && !m.boss) evento(m, 'comunicato', { testo: 'BOMBE A BORDO: SCENDI CON Z', tono: 'bene' });
     return;
   }
   if (r.tipo === 'arma' && u.arma < R.LIVELLO_ARMA_MAX) {

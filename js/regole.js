@@ -63,6 +63,24 @@ export const PALLONE = {
   cavo: { lato: 2.1, lungo: 1.4 },  // navicella contro cavo: conta la parte interna delle ali, non la punta
 };
 
+// ---- Boss di Ferrara: bombardiere a elica, visto da dietro e un po' dall'alto. dx, dy, df: dove sta ogni parte rispetto al centro ----
+export const BOSS = {
+  campo: { xMax: 21, yMin: 30, yMax: 41, f: 16 },
+  attende: 1.8, nasce: -35, arriva: 5, posto: { f: 60, y: 27 },   // la telecamera scende, poi lui passa sopra e si mette davanti
+  ondeggia: 9, periodo: 12, ritiro: 180, dopo: 6.5,
+  parti: [
+    { nome: 'cannone', dx: 0, dy: -1.6, df: -13, hp: 40, punti: 500, largo: 2.6, alto: 5, pausa: 1.9, prima: 1.5 },
+    { nome: 'sinistro', dx: -8.2, dy: 0.1, df: -3, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 2.4, prima: 1 },
+    { nome: 'destro', dx: 8.2, dy: 0.1, df: -3, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 2.4, prima: 2.2 },
+    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 140, punti: 3000, largo: 2.8, alto: 5 },
+  ],
+  ventaglio: 11, avviso: 0.7,      // quanto si aprono i tre colpi del cannone, e per quanto si vede che prende la mira
+  raffica: 2,                      // danno massimo di una raffica: con l'arma 5 cadrebbe in cinque secondi
+  stringe: 0.08,                   // il ventaglio delle armi 3 e 4 si chiude sulla parte agganciata: se no varrebbero meno della 2
+  calma: 1.5,                      // chi non spara mai lo vede rallentare il fuoco, fino a tanto in più
+  lento: 1.4, fragile: 0.7,        // radar distrutto: cannone più lento; antenna distrutta: 30% di resistenza in meno
+};
+
 // ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----
 export const GENERAZIONI = [
   { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
