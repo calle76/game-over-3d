@@ -66,6 +66,11 @@ with sync_playwright() as p:
             controlla((stato(asse) - prima) * verso > 0.3, f'il tasto {tasto} muove l\'UFO')
         pagina.keyboard.down('Space'); pagina.wait_for_timeout(500)
         controlla(stato('m.colpi.length') > 0, 'SPAZIO spara')
+        # diagonali, mentre si spara
+        for v, o, sv, so in (('KeyK', 'KeyJ', -1, -1), ('KeyI', 'KeyL', 1, 1), ('ArrowDown', 'ArrowLeft', -1, -1), ('KeyS', 'KeyA', -1, -1)):
+            pagina.evaluate('__gioco.mondo.ufo.f = 35; __gioco.mondo.ufo.x = 0'); pagina.keyboard.down(v); pagina.wait_for_timeout(150); pagina.keyboard.down(o); pagina.wait_for_timeout(300)
+            controlla(stato('u.vf') * sv > 5 and stato('u.vx') * so > 5, f'{v} e poi {o}: si va in diagonale')
+            pagina.keyboard.up(v); pagina.keyboard.up(o)
         pagina.keyboard.up('Space')
         pagina.keyboard.press('KeyQ')
         pagina.wait_for_function('__gioco.mondo.ufo.attesa !== null', timeout=5000)
@@ -73,6 +78,9 @@ with sync_playwright() as p:
         pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
         t1 = stato('m.t'); pagina.wait_for_timeout(400)
         controlla(stato('m.t') == t1 and pagina.locator('#pausa').is_visible(), 'P mette in pausa')
+        pagina.keyboard.down('KeyK'); pagina.keyboard.down('KeyJ'); pagina.wait_for_timeout(250)
+        controlla(pagina.locator('#tasti').inner_text() == 'K + J', 'in pausa si vedono i tasti tenuti premuti')
+        pagina.keyboard.up('KeyK'); pagina.keyboard.up('KeyJ')
         pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
         controlla(stato('m.t') > t1, 'P riprende')
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
@@ -110,6 +118,11 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.mostraEsito('prova')"); pagina.wait_for_timeout(200)
         pagina.keyboard.press('Space'); pagina.wait_for_timeout(300)
         controlla(stato('g.fase') == 'titolo', 'anche SPAZIO su Chiudi')
+        pagina.keyboard.press('KeyT'); pagina.wait_for_timeout(500)
+        controlla('PILOTA AUTOMATICO' in pagina.locator('#avviso').inner_text(), 'durante la misura si legge che guida il pilota')
+        pagina.screenshot(path=FOTO / '17-misura.png')
+        pagina.keyboard.press('Escape'); pagina.wait_for_timeout(300)
+        controlla(stato('g.fase') == 'titolo' and pagina.locator('#avviso').inner_text() == '', 'ESC chiude la misura')
 
     if PARTE != 'comandi':
         # Foto dei momenti chiave, a tempo fermo

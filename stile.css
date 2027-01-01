@@ -40,3 +40,5 @@ pre { margin-top: 18px; font: inherit; font-size: 14px; line-height: 1.5; white-
 textarea { width: 100%; margin: 14px 0; background: #04090e; color: #eafff5; border: 1px solid #3a5a52; padding: 8px; font: 12px/1.4 inherit; }
 button { font: inherit; padding: 8px 18px; background: var(--verde); color: #06251a; border: 0; border-radius: 4px; cursor: pointer; font-weight: bold; }
 button:focus-visible { outline: 3px solid #ffe08a; }
+
+#avviso { color: #ffe08a; font-weight: bold; font-size: 16px; line-height: 1.35; margin-bottom: 10px; } #avviso:empty { display: none; }

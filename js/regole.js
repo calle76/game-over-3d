@@ -17,6 +17,8 @@ export const LIVELLO_ARMA_MAX = 5;
 export const MIRA_MAX = Math.PI / 3;  // i nemici sparano solo in un cono di 60 gradi verso il basso
 export const INTERMEDI = ['stabilizzatori', 'motore', 'arma'];
 
+export const LENTO_SE_ROTTO = 0.6;  // stabilizzatori o motore danneggiati: velocità dal lato guasto
+
 // ---- Bombe: le porta il Trasportatore in alto, si usano in basso ----
 export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
 export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza

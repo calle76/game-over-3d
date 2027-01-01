@@ -23,8 +23,8 @@ const ROTTURE = [
   ['regole.js', "haDanno(d, 'quota') ? 0.5 : 0.15", '0.15', 'con la quota bloccata le riparazioni non aumentano'],
   ['mondo.js', 'abbatti(m, n, true); colpisciUfo(m);', 'abbatti(m, n, true);', 'lo scontro non fa danno'],
   ['mondo.js', 'u.passaggio || u.invulnerabile > 0', 'u.invulnerabile > 0', 'vulnerabili nel passaggio'],
-  ['mondo.js', 'Math.sign(u.vx) === lato ? 0.4 : 1', 'false ? 0.4 : 1', 'stabilizzatori senza effetto'],
-  ['mondo.js', 'Math.sign(u.vf) === verso ? 0.4 : 1', 'false ? 0.4 : 1', 'motore senza effetto'],
+  ['mondo.js', 'Math.sign(u.vx) === lato ? R.LENTO_SE_ROTTO : 1', '1', 'stabilizzatori senza effetto'],
+  ['mondo.js', 'Math.sign(u.vf) === verso ? R.LENTO_SE_ROTTO : 1', '1', 'motore senza effetto'],
   ['mondo.js', 'Math.atan2(u.x - n.x, n.f - u.f)', '0', 'i nemici non mirano'],
   ['mondo.js', 'm.punti += n.punti;', '', 'nessun punto per gli abbattimenti'],
   ['mondo.js', 'm.punti += 300;', '', 'la medaglia non dà punti'],
@@ -48,6 +48,7 @@ const ROTTURE = [
   ['mondo.js', "m.esito = 'compiuta';", '', 'il livello finisce senza esito'],
   ['regole.js', "bersagli >= 7 ? 'bombe10'", "bersagli >= 8 ? 'bombe10'", 'premio sbagliato'],
   ['livelli.js', "richiesti: 3", "richiesti: 4", 'obiettivi più difficili del detto'],
+  ['mondo.js', '(u.f <= R.CAMPO.fMin && c.df < 0)', 'false', 'sul bordo la diagonale rallenta'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 

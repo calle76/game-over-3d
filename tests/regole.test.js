@@ -179,7 +179,7 @@ test('stabilizzatori e motore danneggiati: si va piano da un lato solo', () => {
         const prima = m.ufo[asse]; corri(m, 0.3, { ...FERMO, [comando]: verso });
         return Math.abs(m.ufo[asse] - prima);
       };
-      assert.ok(Math.abs(strada(lato, true) / strada(lato, false) - 0.4) < 0.01);
+      assert.ok(Math.abs(strada(lato, true) / strada(lato, false) - R.LENTO_SE_ROTTO) < 0.01);
       assert.equal(strada(-lato, true), strada(-lato, false));
     }
   }
@@ -347,4 +347,12 @@ test('il livello finisce da solo alla sua ora', () => {
   corri(m, 2.9); assert.equal(m.finita, false);
   const ev = corri(m, 0.2);
   assert.deepEqual([m.finita, m.esito, ev.filter((e) => e.tipo === 'compiuta').length], [true, 'compiuta', 1]);
+});
+
+test('contro il bordo la diagonale non rallenta', () => {
+  const corsa = (x, f, c, asse) => { const m = vuoto(); Object.assign(m.ufo, { x, f }); const prima = m.ufo[asse]; corri(m, 0.5, { ...FERMO, ...c }); return m.ufo[asse] - prima; };
+  const { fMin, fMax, xMax } = R.CAMPO;
+  assert.equal(corsa(0, fMin, { dx: -1, df: -1 }, 'x'), corsa(0, 35, { dx: -1, df: 0 }, 'x'));
+  assert.equal(corsa(0, fMax, { dx: 1, df: 1 }, 'x'), corsa(0, 35, { dx: 1, df: 0 }, 'x'));
+  for (const l of [-1, 1]) assert.ok(Math.abs(corsa(l * xMax, 25, { dx: l, df: 1 }, 'f') - corsa(0, 25, { dx: 0, df: 1 }, 'f')) < 1e-9);
 });

@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const DANNI = [['scudo', 'SCUDO'], ['stabilizzatori', 'STABILIZZATORI'], ['motore', 'MOTORE'], ['arma', 'ARMA'], ['quota', 'QUOTA']];
 const NOMI = { scudo: 'SCUDO PERSO', stabilizzatori: 'STABILIZZATORI DANNEGGIATI', motore: 'MOTORE DANNEGGIATO',
   arma: 'ARMA DANNEGGIATA', quota: 'QUOTA BLOCCATA: SERVE UNA RIPARAZIONE', nucleo: 'NUCLEO COLPITO: UNA VITA IN MENO' };
+const LENTI = { stabilizzatori: { '-1': ': A SINISTRA VAI PIANO', 1: ': A DESTRA VAI PIANO' }, motore: { '-1': ': INDIETRO VAI PIANO', 1: ': IN AVANTI VAI PIANO' } };
 const SITI = [['radar', 'RADAR'], ['deposito', 'DEPOSITO'], ['antenna', 'ANTENNA']];
 const FATTO = { radar: 'RADAR NEUTRALIZZATI', deposito: 'DEPOSITO NEUTRALIZZATO', antenna: 'ANTENNE NEUTRALIZZATE' };
 
@@ -27,7 +28,7 @@ export function creaSchermo() {
     pulisci() { $('messaggi').replaceChildren(); },
     eventi(m) {
       for (const e of m.eventi) {
-        if (e.tipo === 'colpito') messaggio(NOMI[e.danno], 'male');
+        if (e.tipo === 'colpito') messaggio(NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male');
         else if (e.tipo === 'comunicato') messaggio(e.testo, e.tono);
         else if (e.tipo === 'obiettivo') messaggio(FATTO[e.cosa], 'bene');
         else if (e.tipo === 'quotaBloccata') messaggio(NOMI.quota, 'male');
@@ -56,6 +57,8 @@ export function creaSchermo() {
       if (prima.allerta !== a) { prima.allerta = a; $('allerta').style.width = a + '%'; $('allerta').classList.toggle('alta', a >= 75); }
       scrivi('terra', dopo > m.generazione ? `AL PROSSIMO GIRO: ${GENERAZIONI[dopo].nome}` : 'NESSUN NUOVO ARMAMENTO');
     },
+    avviso(testo) { $('avviso').textContent = testo; },
+    tasti(elenco) { scrivi('tasti', elenco.join(' + ') || 'nessuno'); },
     partita(si) { document.body.classList.toggle('in-partita', si); },
     riquadro(nome) { for (const r of document.querySelectorAll('.riquadro')) r.hidden = r.id !== nome; },
   };

@@ -20,6 +20,7 @@ export function creaComandi() {
   window.addEventListener('blur', () => giu.clear());
 
   return {
+    tenuti: () => [...giu].map((t) => t.replace('Key', '').replace('Arrow', 'freccia ').replace('Space', 'SPAZIO')),
     // Da chiamare una volta per fotogramma.
     leggi() {
       const premuti = appena;

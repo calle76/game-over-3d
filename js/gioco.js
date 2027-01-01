@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.4.0';
+export const VERSIONE = '0.4.1';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -32,6 +32,7 @@ export function avviaGioco() {
     tempo.azzera();
     fuocoBloccato = true;
     toccoQuota = toccoFuoco = toccoBomba = false;
+    schermo.avviso(fase === 'misura' ? 'MISURA IN CORSO: GUIDA IL PILOTA AUTOMATICO, I TUOI TASTI NON CONTANO. ESC PER USCIRE' : '');
     schermo.partita(fase === 'partita' || fase === 'pausa' || fase === 'misura');
     schermo.riquadro({ titolo: 'titolo', pausa: 'pausa', fine: 'fine', esito: 'misura' }[fase] || '');
   }
@@ -121,6 +122,7 @@ export function avviaGioco() {
     // I browser accendono l'audio solo con un tasto o un clic, non col gamepad.
     if (fase === 'partita' && mondo.t > 2.5 && !avvisoAudio) { avvisoAudio = true; if (!suoni.attivo) schermo.messaggio('PREMI UN TASTO PER L\'AUDIO'); }
     suoni.motore(mondo, fase === 'partita' && !mondo.finita);
+    if (fase === 'pausa') schermo.tasti(comandi.tenuti());
     schermo.aggiorna(mondo, dt);
     vista.disegna();
   }

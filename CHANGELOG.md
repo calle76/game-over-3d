@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.4.1 (1 gennaio 2027): comandi
+- Contro il bordo del campo la diagonale non rallenta più: tenendo giù sul fondo, di lato si andava il 30% più piano.
+- Stabilizzatori e motore danneggiati: dal lato guasto si va al 60% (prima 40%) e il messaggio dice quale lato.
+- Durante la misura (T) si legge che guida il pilota automatico. In pausa c'è una prova della tastiera.
+
 ## 0.4.0 (1 gennaio 2027): Ferrara ha una trama
 - Il livello dura tre minuti e segue una scaletta: tre volte si raccolgono le bombe in alto e si scende a usarle.
 - Trasportatore con tre scorte: sei colpi, lascia cinque bombe. Se ne portano dieci. X le sgancia, solo in basso; un cerchio rosso mostra il bersaglio agganciato.

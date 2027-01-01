@@ -53,15 +53,18 @@ export function passo(m, comandi, dt) {
 // ---- UFO ----
 function muoviUfo(m, c, dt) {
   const u = m.ufo;
-  const lungo = Math.hypot(c.dx, c.df);
+  // Contro il bordo quel tasto non conta: altrimenti, tenendo giù sul fondo, di lato si andrebbe più piano.
+  const dx = Math.abs(u.x) >= R.CAMPO.xMax && c.dx * u.x > 0 ? 0 : c.dx;
+  const df = (u.f <= R.CAMPO.fMin && c.df < 0) || (u.f >= R.CAMPO.fMax && c.df > 0) ? 0 : c.df;
+  const lungo = Math.hypot(dx, df);
   const k = lungo > 1 ? 1 / lungo : 1;
   const morbido = 1 - Math.pow(0.82, dt * 60);
-  u.vx += (c.dx * k * R.VELOCITA_UFO - u.vx) * morbido;
-  u.vf += (c.df * k * R.VELOCITA_UFO - u.vf) * morbido;
+  u.vx += (dx * k * R.VELOCITA_UFO - u.vx) * morbido;
+  u.vf += (df * k * R.VELOCITA_UFO - u.vf) * morbido;
   // Danni a stabilizzatori e motore: si va piano da un lato solo.
   const lato = u.danni.dettagli.stabilizzatori, verso = u.danni.dettagli.motore;
-  const fx = lato && Math.sign(u.vx) === lato ? 0.4 : 1;
-  const ff = verso && Math.sign(u.vf) === verso ? 0.4 : 1;
+  const fx = lato && Math.sign(u.vx) === lato ? R.LENTO_SE_ROTTO : 1;
+  const ff = verso && Math.sign(u.vf) === verso ? R.LENTO_SE_ROTTO : 1;
   u.x = Math.max(-R.CAMPO.xMax, Math.min(R.CAMPO.xMax, u.x + u.vx * fx * dt));
   u.f = Math.max(R.CAMPO.fMin, Math.min(R.CAMPO.fMax, u.f + u.vf * ff * dt));
   if (u.invulnerabile > 0) u.invulnerabile -= dt;
@@ -346,7 +349,7 @@ export function colpisciUfo(m) {
     u.invulnerabile = 2.5;
     m.colpiNemici = [];
   }
-  evento(m, 'colpito', { danno });
+  evento(m, 'colpito', { danno, lato: u.danni.dettagli[danno] });
   if (u.vite <= 0) { m.finita = true; m.esito = 'perduta'; evento(m, 'fine'); }
 }
 
