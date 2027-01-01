@@ -12,13 +12,13 @@ const ROTTURE = [
   ['regole.js', 'angolo: 0, danno: 2', 'angolo: 0, danno: 1', 'arma 5 debole'],
   ['mondo.js', "if (R.haDanno(u.danni, 'quota')) evento(m, 'quotaBloccata');\n    else if", 'if', 'Q funziona anche bloccata'],
   ['mondo.js', "if (danno === 'quota' && u.attesa !== null) {", 'if (false) {', 'il danno non annulla la prenotazione'],
-  ['mondo.js', ' && Math.abs(a.y - b.y) < 2;', ';', 'ci si colpisce fra quote diverse'],
+  ['mondo.js', ' && Math.abs(a.y - b.y) < ly;', ';', 'ci si colpisce fra quote diverse'],
   ['mondo.js', 'u.passaggio || u.invulnerabile > 0', 'u.passaggio', 'niente invulnerabilità'],
   ['mondo.js', 'u.arma + u.armaPersa', 'u.arma', 'l\'arma non torna'],
   ['mondo.js', "const quota = quotaDi(m.ufo), g", "const quota = 'alta', g", 'quota bassa vuota'],
   ['mondo.js', 'u.attesa = R.ATTESA_QUOTA;', 'u.attesa = 0;', 'il cambio parte subito'],
   ['mondo.js', '    u.arma++;\n', '', 'il potenziamento non alza l\'arma'],
-  ['mondo.js', 'm.abbattuti % 10 === 0', 'false', 'i potenziamenti non cadono'],
+  ['mondo.js', 'if (m.abbattuti % 10 === 0) m.raccolte', 'if (false) m.raccolte', 'i potenziamenti non cadono'],
   ['mondo.js', 'm.caso() < R.probabilitaRiparazione(m.ufo.danni)', 'false', 'le riparazioni non cadono'],
   ['regole.js', "haDanno(d, 'quota') ? 0.5 : 0.15", '0.15', 'con la quota bloccata le riparazioni non aumentano'],
   ['mondo.js', 'abbatti(m, n, true); colpisciUfo(m);', 'abbatti(m, n, true);', 'lo scontro non fa danno'],
@@ -49,8 +49,13 @@ const ROTTURE = [
   ['regole.js', "bersagli >= 7 ? 'bombe10'", "bersagli >= 8 ? 'bombe10'", 'premio sbagliato'],
   ['livelli.js', "richiesti: 3", "richiesti: 4", 'obiettivi più difficili del detto'],
   ['mondo.js', '(u[asse] <= min && c.df < 0)', 'false', 'sul bordo la diagonale rallenta'],
-  ['mondo.js', 'const corre = m.castello?.dentro && m.castello.f <= R.ASSALTO.ferma ? 0 : dt;', 'const corre = dt;', 'davanti al castello il mondo non si ferma'],
-  ['mondo.js', "if (sotto && c.f <= R.ASSALTO.entra", 'if (c.f <= R.ASSALTO.entra', 'assalto anche dall\'alto'],
+  ['mondo.js', 'const corre = fermo ? 0 :', 'const corre =', 'davanti al castello il mondo non si ferma'],
+  ['mondo.js', '(k.dentro || k.aspetta !== null)', 'k.dentro', 'non aspetta chi è in alto'],
+  ['mondo.js', 'c.aspetta <= 0 && u.attesa === null && !u.passaggio', 'c.aspetta <= 0', 'chi scende all\'ultimo perde il castello'],
+  ['mondo.js', 'for (const q of m.raccolte.splice(0)) if', 'for (const q of []) if', 'i bonus restano in mezzo alla scena'],
+  ['mondo.js', 'c.durata < R.ASSALTO.torri', 'false', 'le torri sparano subito'],
+  ['mondo.js', 'f: c.f - 8, y: 17', 'f: 40, y: 17', 'i difensori compaiono dal nulla'],
+  ['mondo.js', "if (sotto && c.f <= R.ASSALTO.entra)", 'if (c.f <= R.ASSALTO.entra)', 'assalto anche dall\'alto'],
   ['mondo.js', "const p = (torri.length ? torri : c.parti", 'const p = (false ? torri : c.parti', 'il corpo crolla prima delle torri'],
   ['mondo.js', 'if (comandi.quota) { lasciaCastello(m); return; }', '', 'dall\'assalto non si esce con Q'],
   ['mondo.js', 'if (c.resta <= 0) lasciaCastello(m);', '', 'l\'assalto non finisce mai'],
@@ -58,6 +63,8 @@ const ROTTURE = [
   ['mondo.js', '!!seguito.castello?.includes(p.nome)', 'false', 'il castello rinasce'],
   ['mondo.js', 'm.castello.f > 20 && m.castello.f < 90', 'false', 'si scende dentro il castello'],
   ['regole.js', '(castello ? 10 : 0)', '0', 'il castello non mette in allerta la Terra'],
+  ['mondo.js', 'n.f > 70 ? 24 : u.y', 'u.y', 'i difensori si confondono con le mura'],
+  ['mondo.js', 'm.castello?.dentro && m.castello.mira?.rotta ?', 'false ?', 'i colpi passano sotto i difensori'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 
@@ -71,8 +78,10 @@ function collauda(file, da, a) {
     writeFileSync(dove, testo.replace(da, a));
   }
   return new Promise((fatto) => {
-    spawn(process.execPath, ['--test', join(copia, 'tests/')], { env: { ...process.env, SEMI: '5' }, stdio: 'ignore' })
-      .on('close', (codice) => { rmSync(copia, { recursive: true }); fatto(codice === 0 ? 'verde' : 'rosso'); });
+    // una rottura può mandare il gioco in un ciclo senza fine: dopo un minuto si ferma e vale come vista
+    const figlio = spawn(process.execPath, ['--test', join(copia, 'tests/')], { env: { ...process.env, SEMI: '5' }, stdio: 'ignore', detached: true });
+    const limite = setTimeout(() => { try { process.kill(-figlio.pid, 'SIGKILL'); } catch { /* già finito */ } }, 60000);
+    figlio.on('close', (codice) => { clearTimeout(limite); rmSync(copia, { recursive: true }); fatto(codice === 0 ? 'verde' : 'rosso'); });
   });
 }
 

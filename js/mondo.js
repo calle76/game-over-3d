@@ -15,7 +15,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
     caso, immortale, t: 0, scorrimento: 0, prossimoId: id, finita: false, esito: null,
     livello, terra, fatte: new Set(), obiettivi: { radar: 0, deposito: 0, antenna: 0 }, bersagli: 0,
     castello: livello.castello ? {
-      f: 999, dentro: false, fatto: false, annunciato: false, resta: livello.castello.secondi, chiude: null, mira: null,
+      f: 999, dentro: false, fatto: false, annunciato: false, aspetta: null, durata: 0, ondate: 0, resta: livello.castello.secondi, chiude: null, mira: null,
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
     } : null,
     bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
@@ -40,7 +40,8 @@ export function passo(m, comandi, dt) {
   m.eventi.length = 0;
   if (m.finita) return;
   // Davanti al castello il mondo si ferma, e con lui l'orologio della scaletta: il resto del livello non si perde.
-  const corre = m.castello?.dentro && m.castello.f <= R.ASSALTO.ferma ? 0 : dt;
+  const k = m.castello, fermo = k && k.f <= R.ASSALTO.ferma && (k.dentro || k.aspetta !== null);
+  const corre = fermo ? 0 : k?.dentro ? dt * R.ASSALTO.corsa : dt;
   m.t += corre;
   m.scorrimento += R.VELOCITA_TERRENO * corre;
   assalto(m, comandi, dt);
@@ -85,7 +86,7 @@ function gestisciQuota(m, c, dt) {
   const u = m.ufo;
   if (m.castello?.dentro) return;
   if (c.quota && !u.passaggio) {
-    if (u.quota === 'alta' && m.castello && m.castello.f > 20 && m.castello.f < 90) evento(m, 'comunicato', { testo: 'CASTELLO QUI SOTTO: SCENDI FRA POCO', tono: 'male' });
+    if (u.quota === 'alta' && m.castello && (m.castello.fatto || castelloGiu(m)) && m.castello.f > 20 && m.castello.f < 90) evento(m, 'comunicato', { testo: 'CASTELLO QUI SOTTO: SCENDI FRA POCO', tono: 'male' });
     else if (R.haDanno(u.danni, 'quota')) evento(m, 'quotaBloccata');
     else if (u.attesa !== null) { u.attesa = null; evento(m, 'quotaAnnullata'); }
     else { u.attesa = R.ATTESA_QUOTA; evento(m, 'quotaPrenotata'); }
@@ -116,20 +117,33 @@ function assalto(m, comandi, dt) {
   if (!c) return;
   c.f = m.livello.castello.s - m.scorrimento;
   if (c.fatto || castelloGiu(m) && !c.dentro) return;
-  const sotto = u.quota === 'bassa' && !u.passaggio && u.attesa === null;
-  if (!c.annunciato && c.f < 250) {
+  const inBasso = u.quota === 'bassa' && !u.passaggio, sotto = inBasso && u.attesa === null;
+  // in basso lo si dice presto (chi ha finito le bombe non deve risalire), in alto 8 secondi prima della fermata
+  if (!c.annunciato && c.f < (inBasso ? 250 : R.ASSALTO.ferma + 8 * R.VELOCITA_TERRENO)) {
     c.annunciato = true;
-    evento(m, 'comunicato', { testo: u.quota === 'alta' ? 'CASTELLO ESTENSE IN VISTA: SCENDI CON Q' : 'CASTELLO ESTENSE IN VISTA: RESTA BASSO', tono: 'avviso' });
+    evento(m, 'comunicato', { testo: inBasso ? 'CASTELLO ESTENSE IN VISTA: RESTA BASSO' : 'CASTELLO ESTENSE IN VISTA: SCENDI CON Q', tono: 'avviso' });
   }
   if (!c.dentro) {
-    if (sotto && c.f <= R.ASSALTO.entra && c.f >= R.ASSALTO.ferma) { c.dentro = true; c.inizio = m.t; evento(m, 'assalto'); }
+    if (sotto && c.f <= R.ASSALTO.entra) { entraNelCastello(m); return; }
+    if (c.f > R.ASSALTO.ferma) return;
+    // Il mondo si ferma e aspetta chi è ancora in alto. Chi ha già premuto Q finisce di scendere.
+    if (c.aspetta === null) { c.aspetta = R.ASSALTO.pazienza; evento(m, 'comunicato', { testo: 'CASTELLO SOTTO DI TE: SCENDI CON Q', tono: 'avviso' }); }
+    c.aspetta -= dt;
+    if (c.aspetta <= 0 && u.attesa === null && !u.passaggio) { c.aspetta = null; c.fatto = true; evento(m, 'comunicato', { testo: 'CASTELLO SORVOLATO' }); }
     return;
+  }
+  c.durata += dt;
+  if (c.ondate < R.ASSALTO.difesa.length && c.durata > R.ASSALTO.difesa[c.ondate] && c.chiude === null) {
+    c.ondate++;
+    for (const x of [-9, 0, 9]) Object.assign(nasce(m, { x, rotta: 'difesa' }), { f: c.f - 8, y: 17, verso: x + (m.caso() - 0.5) * 6, aspetto: 'elicottero', hp: 2, punti: 200, velocita: 15, pausa: 2.2, spara: 1.4 + m.caso() });
   }
   if (c.chiude !== null) { c.chiude -= dt; if (c.chiude <= 0) lasciaCastello(m); return; }
   if (comandi.quota) { lasciaCastello(m); return; }
+  const nemico = m.nemici.find((n) => n.rotta === 'difesa' && n.f > u.f && Math.abs(n.x - u.x) < 2.8);
   const vivi = c.parti.filter((p) => !p.giu), bersagli = vivi.filter((p) => p.nome !== 'corpo');
   c.mira = (bersagli.length ? bersagli : vivi).find((p) => Math.abs(p.x - u.x) < R.ASSALTO.largo) || null;
-  if (c.f > R.ASSALTO.ferma + 14) return;
+  if (nemico) c.mira = nemico;
+  if (c.f > R.ASSALTO.ferma + 14 || c.durata < R.ASSALTO.torri) return;
   for (const p of vivi) {
     if (p.nome === 'corpo' && bersagli.length) continue;  // il corpo si sveglia quando le torri sono a terra
     p.spara -= dt;
@@ -143,11 +157,21 @@ function assalto(m, comandi, dt) {
   if (c.f <= R.ASSALTO.ferma) { c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
 }
 
+// Comincia la scena: lo schermo si sgombra. I bonus in giro vanno a bordo, chi volava già si allontana.
+function entraNelCastello(m) {
+  const c = m.castello;
+  c.dentro = true; c.aspetta = null; c.durata = 0; c.ondate = 0;
+  m.colpiNemici = [];
+  for (const q of m.raccolte.splice(0)) if (q.tipo !== 'riparazione' || m.ufo.danni.applicati.length) raccogli(m, q);
+  for (const n of m.nemici) { n.rotta = 'via'; n.lato = n.x < 0 ? -1 : 1; n.spara = 1e9; }
+  evento(m, 'assalto');
+}
+
 // Si risale da soli, passando sopra il castello. Vale anche con la quota bloccata.
 function lasciaCastello(m) {
   const c = m.castello, u = m.ufo;
   c.dentro = false; c.fatto = true; c.mira = null;
-  m.colpiNemici = [];
+  m.colpiNemici = []; m.nemici = [];
   u.passaggio = { da: 'bassa', a: 'alta', t: 0, y0: u.y };
   evento(m, 'passaggio', { a: 'alta' });
   evento(m, 'comunicato', castelloGiu(m) ? { testo: 'CASTELLO ESTENSE ELIMINATO', tono: 'bene' } : { testo: 'IL CASTELLO RESISTE: SI RISALE' });
@@ -169,7 +193,7 @@ function colpisciCastello(m) {
     m.punti += p.punti;
     evento(m, 'crollo', { nome: p.nome, x: p.x, f: c.f + p.avanti });
     if (torri.length === 1) evento(m, 'comunicato', { testo: 'TORRI A TERRA: ORA IL CORPO CENTRALE', tono: 'avviso' });
-    if (torri.length === 3) m.raccolte.push({ tipo: 'riparazione', x: p.x, f: 44, y: R.QUOTA_BASSA, t: 0 });
+    if (torri.length === 3 && m.ufo.danni.applicati.length) raccogli(m, { tipo: 'riparazione' });
     if (castelloGiu(m)) { c.chiude = R.ASSALTO.dopo; m.colpiNemici = []; }
   }
 }
@@ -188,10 +212,12 @@ function spara(m, c, dt) {
   u.pausaSparo -= dt;
   if (!c.fuoco || u.pausaSparo > 0) return;
   u.pausaSparo = R.PAUSA_SPARO;
+  // nell'assalto il colpo prende da solo altezza e anticipo sul difensore inquadrato dal mirino
+  const a = m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null, vy = a ? (a.y - u.y) / Math.max(0.15, (a.f - u.f) / (R.VELOCITA_COLPO + a.velocita)) : 0;
   for (const r of R.raffica(u.arma)) {
     m.colpi.push({
-      x: u.x + r.dx, f: u.f + 2.4, y: u.y, danno: r.danno,
-      vx: Math.sin(r.angolo) * R.VELOCITA_COLPO, vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
+      x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: r.danno,
+      vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + (a ? a.vx : 0), vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
     });
   }
   evento(m, 'sparo', { livello: u.arma });
@@ -281,7 +307,7 @@ function bombarda(m, c, dt) {
       m.bombe.push({ x: u.x, f: u.f, y: u.y, x0: u.x, f0: u.f, y0: u.y, su, fuori: u.f + lontano, t: 0, durata: Math.max(0.5, lontano / 38) });
       m.aggancio = cercaAggancio(m);
       evento(m, 'bomba');
-      if (!u.bombe) evento(m, 'comunicato', { testo: m.castello?.annunciato && !m.castello.fatto ? 'BOMBE FINITE: RESTA BASSO PER IL CASTELLO' : 'BOMBE FINITE: RISALI CON Q', tono: 'avviso' });
+      if (!u.bombe) evento(m, 'comunicato', { testo: m.castello && !m.castello.fatto && !castelloGiu(m) && m.castello.f < 250 ? 'BOMBE FINITE: RESTA BASSO PER IL CASTELLO' : 'BOMBE FINITE: RISALI CON Q', tono: 'avviso' });
     }
   }
   for (const b of m.bombe) {
@@ -312,7 +338,11 @@ function muoviNemici(m, dt) {
     if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 1.6) * 7;
     else if (n.rotta === 'taglio') n.x -= n.lato * 15 * dt;
     else if (n.rotta === 'elicottero') n.x -= n.lato * 8 * dt;
-    else if (n.rotta === 'scorta') {
+    else if (n.rotta === 'via') n.x += n.lato * 45 * dt;
+    else if (n.rotta === 'difesa') {  // si alzano sopra le torri, contro il cielo, poi scendono verso la navicella
+      const passo = (da, a, v) => da + Math.max(-v * dt, Math.min(v * dt, a - da));
+      n.x = passo(n.x, n.verso + Math.sin(n.t * 1.3 + n.id) * 4, 5); n.y = passo(n.y, n.f > 70 ? 24 : u.y, 6);
+    } else if (n.rotta === 'scorta') {
       if (n.capo.morto || n.capo.f <= R.CAMPO.fUscita) n.rotta = 'dritta';  // senza capo attaccano da sole
       else n.x = n.capo.x + n.ox;
     }
@@ -320,13 +350,13 @@ function muoviNemici(m, dt) {
     n.vf = { taglio: -12.5, elicottero: -2, scorta: -6.5 }[n.rotta] ?? -n.velocita;
     n.f += n.vf * dt;
     n.spara -= dt;
-    const inCampo = n.f < R.CAMPO.fVisibile && Math.abs(n.x) < 29;
-    if (n.spara <= 0 && inCampo && Math.abs(n.y - u.y) < 2 && n.f > u.f + 4) {
+    const difesa = n.rotta === 'difesa', inCampo = n.f < (difesa ? 90 : R.CAMPO.fVisibile) && Math.abs(n.x) < 29;
+    if (n.spara <= 0 && inCampo && (difesa || Math.abs(n.y - u.y) < 2) && n.f > u.f + 4) {
       n.spara = n.pausa;
       // angolo 0 = dritto verso il giocatore in basso; oltre il cono si spara sul bordo
       const ang = Math.max(-R.MIRA_MAX, Math.min(R.MIRA_MAX, Math.atan2(u.x - n.x, n.f - u.f)));
       m.colpiNemici.push({
-        x: n.x, f: n.f - 2.6, y: n.y,
+        x: n.x, f: n.f - 2.6, y: n.y, vy: difesa ? (u.y - n.y) / Math.max(0.5, (n.f - u.f) / R.VELOCITA_COLPO_NEMICO) : 0,
         vx: Math.sin(ang) * R.VELOCITA_COLPO_NEMICO, vf: -Math.cos(ang) * R.VELOCITA_COLPO_NEMICO,
       });
       evento(m, 'sparoNemico', { x: n.x });
@@ -350,15 +380,16 @@ function muoviRaccolte(m, dt) {
 }
 
 // ---- Urti: contano solo fra cose alla stessa altezza ----
-const vicini = (a, b, lx, lf) =>
-  Math.abs(a.x - b.x) < lx && Math.abs(a.f - b.f) < lf && Math.abs(a.y - b.y) < 2;
+// ly: nell'assalto i nostri colpi perdonano qualche metro di altezza
+const vicini = (a, b, lx, lf, ly = 2) =>
+  Math.abs(a.x - b.x) < lx && Math.abs(a.f - b.f) < lf && Math.abs(a.y - b.y) < ly;
 
 function controllaUrti(m) {
   const u = m.ufo;
   colpisciCastello(m);
   for (const c of m.colpi) {
     if (c.usato) continue;
-    const n = m.nemici.find((k) => !k.morto && k.f < R.CAMPO.fVisibile && vicini(c, k, k.largo || 2.3, k.lungo || 2));
+    const n = m.nemici.find((k) => !k.morto && (k.rotta === 'difesa' ? k.f < 95 && vicini(c, k, 3, 2, 5) : k.f < R.CAMPO.fVisibile && vicini(c, k, k.largo || 2.3, k.lungo || 2)));
     if (!n) continue;
     c.usato = true;
     n.hp -= c.danno;
@@ -401,6 +432,7 @@ function abbatti(m, n, perScontro = false) {
     for (let i = 0; i < R.BOMBE_PER_CONVOGLIO; i++) m.raccolte.push({ tipo: 'bomba', ...qui, x: qui.x + (i - 2) * 1.5, f: n.f + (i % 2) * 2 });
     return;
   }
+  if (m.castello?.dentro) { if (m.abbattuti % 10 === 0) raccogli(m, { tipo: 'arma' }); return; }  // niente casse in mezzo alla scena
   if (m.abbattuti % 10 === 0) m.raccolte.push({ tipo: 'arma', ...qui });
   else if (m.caso() < R.probabilitaRiparazione(m.ufo.danni)) m.raccolte.push({ tipo: 'riparazione', ...qui });
 }

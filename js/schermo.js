@@ -61,7 +61,7 @@ export function creaSchermo(suona) {
       const k = m.castello;
       disturbi(u.danni.applicati.length, dt);
       scrivi('quota', k?.dentro ? 'ASSALTO' : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
-      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
+      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : k && k.aspetta !== null && u.attesa === null && !u.passaggio ? `SCENDI CON Q: ${Math.ceil(k.aspetta)}` : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
       for (const [id] of DANNI) $('d-' + id).classList.toggle('rotto', u.danni.applicati.includes(id));
       for (const [id] of TUTTI) {
         const c = id === 'castello', n = c ? m.castello.parti.filter((p) => p.giu).length : m.obiettivi[id], chiesti = c ? m.castello.parti.length : m.livello.richiesti, testo = '■'.repeat(n) + '□'.repeat(Math.max(0, chiesti - n));

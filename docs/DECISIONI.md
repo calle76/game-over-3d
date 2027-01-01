@@ -25,3 +25,5 @@
 | 1 gen 2027 | Attorno al castello c'è il centro della città, non la campagna | Ale |
 | 1 gen 2027 | Pianta da OpenStreetMap e non da Google Earth, le cui immagini non si possono usare in un progetto pubblico | Claude |
 | 1 gen 2027 | Durante l'assalto l'orologio del livello si ferma; alla fine si risale da soli, anche con la quota bloccata | Claude |
+| 1 gen 2027 | Al castello il mondo si ferma a qualunque quota per 15 secondi, come nel 2D (il codice originale, non la nota in CLAUDE.md, che dice il contrario) | Ale |
+| 1 gen 2027 | Difensori visibili da lontano, niente bonus in mezzo alla scena | Ale |

@@ -25,7 +25,10 @@ export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44 };  // bersaglio agganciato:
 
 // ---- Assalto al castello, visto da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----
 export const ASSALTO = {
-  entra: 100, ferma: 62,            // distanza dal castello: dove comincia la scena e dove ci si ferma
+  entra: 150, ferma: 62,            // distanza dal castello: dove comincia la scena e dove ci si ferma
+  corsa: 1.8,                       // ci si avvicina più in fretta del volo normale
+  pazienza: 15,                     // secondi in cui il mondo aspetta chi è ancora in alto, come nel 2D
+  difesa: [2.5, 5], torri: 8,       // secondi dall'inizio: elicotteri in volo dalle mura, poi il fuoco delle torri
   xMax: 21, yMin: 6.5, yMax: 15, f: 16,
   largo: 3.3,                       // mezza larghezza di una torre per i colpi
   dopo: 3.2,                        // secondi per godersi il crollo finale

@@ -359,16 +359,70 @@ test('contro il bordo la diagonale non rallenta', () => {
 
 // ---- Assalto al castello (0.5.0) ----
 const davantiAlCastello = (seguito) => { const m = creaMondo({ seme: 2, seguito }); m.base = 1e9; portaAlCastello(m); passo(m, FERMO, 1 / 60); m.ufo.invulnerabile = 1e9; return m; };
-const finoAlleMura = (m) => { corri(m, 8); assert.ok(m.castello.f <= R.ASSALTO.ferma); return m; };
+// davanti alle mura, a difensori passati e con tutto il tempo ancora a disposizione
+const finoAlleMura = (m) => {
+  for (let i = 0; i < 1200 && m.castello.f > R.ASSALTO.ferma; i++) passo(m, FERMO, 1 / 60);
+  assert.ok(m.castello.f <= R.ASSALTO.ferma);
+  Object.assign(m.castello, { durata: 99, ondate: 9, resta: FERRARA.castello.secondi }); m.nemici = []; m.colpiNemici = [];
+  return m;
+};
+const finche = (m, vero) => { for (let i = 0; i < 3600; i++) { if (vero()) return; passo(m, FERMO, 1 / 60); } assert.fail('non succede entro un minuto'); };
+const inAlto = () => { const m = creaMondo({ seme: 2 }); portaAlCastello(m); m.base = 1e9; m.castello.annunciato = false; Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 }); return m; };
 const spariSu = (m, p, n = 1) => { for (let i = 0; i < n; i++) { m.colpi.push({ x: p.x, f: m.castello.f + p.avanti, y: 8, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); } };
 
 test('l\'assalto comincia solo in quota bassa', () => {
   assert.equal(davantiAlCastello().castello.dentro, true);
-  const m = creaMondo({ seme: 2 }); portaAlCastello(m);
-  Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 });
-  const ev = corri(m, 8);
+  const m = inAlto(), ev = corri(m, 45);
   assert.ok(!ev.some((e) => e.tipo === 'assalto') && !m.castello.dentro);
-  assert.ok(m.castello.f < R.ASSALTO.ferma, 'chi è in alto lo sorvola e basta');
+  assert.ok(m.castello.f < R.ASSALTO.ferma, 'chi resta in alto alla fine lo sorvola');
+});
+
+test('chi è in alto viene avvisato 8 secondi prima, poi il mondo lo aspetta 15 secondi', () => {
+  const m = inAlto(); let avviso = null, fermata = null, ripresa = null;
+  for (let t = 0; t < 50 && ripresa === null; t += 1 / 60) {
+    const prima = m.scorrimento; passo(m, FERMO, 1 / 60);
+    if (avviso === null && m.eventi.some((e) => e.tipo === 'comunicato' && e.testo.includes('SCENDI CON Q'))) avviso = t;
+    if (fermata === null && m.scorrimento === prima) fermata = t; else if (fermata !== null && m.scorrimento > prima) ripresa = t;
+  }
+  assert.ok(Math.abs(fermata - avviso - 8) < 0.2, `avviso ${avviso}, fermata ${fermata}`);
+  assert.ok(Math.abs(ripresa - fermata - 15) < 0.2, `fermata ${fermata}, ripresa ${ripresa}`);
+});
+
+test('chi preme Q durante l\'attesa, anche all\'ultimo, non perde il castello', () => {
+  for (const quando of [1, 14.5]) {
+    const m = inAlto(); finche(m, () => m.castello.aspetta !== null);
+    corri(m, quando); passo(m, Q, 1 / 60);
+    assert.ok(corri(m, 6).some((e) => e.tipo === 'assalto'), `Q dopo ${quando} secondi`);
+    assert.ok(m.castello.f > R.ASSALTO.ferma - 1);
+  }
+});
+
+test('all\'assalto lo schermo si sgombra: bonus a bordo, niente casse in giro', () => {
+  const m = creaMondo({ seme: 2 }); m.base = 1e9; portaAlCastello(m); m.ufo.invulnerabile = 1e9;
+  m.raccolte.push({ tipo: 'bomba', x: 20, f: 50, y: 8, t: 0 }, { tipo: 'arma', x: -20, f: 50, y: 8, t: 0 }); davanti(m, { x: 15, x0: 15, f: 50, y: 8 });
+  passo(m, FERMO, 1 / 60);
+  assert.deepEqual([m.raccolte.length, m.ufo.bombe, m.ufo.arma], [0, 1, 2]);
+  corri(m, 1); assert.equal(m.nemici.length, 0, 'chi volava già si è allontanato');
+  for (let i = 0; i < 900; i++) { passo(m, { ...FERMO, fuoco: true, dx: Math.sin(i / 20) }, 1 / 60); assert.equal(m.raccolte.length, 0); }
+});
+
+test('i difensori si alzano dal castello e si vedono arrivare; le torri sparano dopo', () => {
+  const m = davantiAlCastello(), visti = new Map(); let torre = null, t = 0;
+  for (; t < 14; t += 1 / 60) {
+    passo(m, FERMO, 1 / 60);
+    for (const n of m.nemici) if (!visti.has(n.id)) visti.set(n.id, [t, n.f - m.ufo.f]);
+    if (torre === null && m.eventi.some((e) => e.tipo === 'sparoNemico' && m.castello.parti.some((p) => p.x === e.x))) torre = t;
+  }
+  assert.equal(visti.size, 6);
+  const w = davantiAlCastello(); corri(w, 5); assert.ok(w.nemici.some((n) => n.y > 22 && n.f > 70), 'si alzano sopra le torri, contro il cielo');
+  const g = davantiAlCastello(); finche(g, () => g.nemici.some((n) => n.rotta === 'difesa' && n.f < 100));
+  for (let i = 0; i < 90; i++) { g.ufo.x = g.nemici[0]?.x ?? 0; g.castello.ondate = 9; passo(g, { ...FERMO, fuoco: true }, 1 / 60); }
+  assert.ok(g.abbattuti >= 1, 'si abbattono anche mentre sono più in alto');
+  for (const [, lontano] of visti.values()) assert.ok(lontano > 50, `nato a ${lontano}: troppo vicino per vederlo arrivare`);
+  assert.ok(torre > 7.5, `torri già a ${torre} secondi`);
+  // anche per chi scende durante l'attesa, già vicino alle mura: prima i difensori, poi le torri
+  const v = inAlto(); finche(v, () => v.castello.aspetta !== null); passo(v, Q, 1 / 60); finche(v, () => v.castello.dentro);
+  assert.ok(!corri(v, 7.5).some((e) => e.tipo === 'sparoNemico' && v.castello.parti.some((p) => p.x === e.x)));
 });
 
 test('davanti alle mura il mondo e l\'orologio si fermano, e su e giù cambiano altezza', () => {
@@ -422,11 +476,8 @@ test('un castello distrutto resta distrutto nel giro dopo, senza altro assalto',
   assert.deepEqual(seguitoDi(m).castello, tutte);
 });
 
-test('sopra il castello Q non fa scendere: ci si finirebbe dentro', () => {
-  const m = creaMondo({ seme: 2 }); portaAlCastello(m); m.base = 1e9;
-  Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 });
-  corri(m, 4); passo(m, Q, 1 / 60);
-  assert.equal(m.ufo.attesa, null);
-  corri(m, 13); passo(m, Q, 1 / 60);
-  assert.notEqual(m.ufo.attesa, null);
+test('ripartiti, sopra il castello Q non fa scendere: ci si finirebbe dentro', () => {
+  const m = inAlto(); finche(m, () => m.castello.fatto);
+  passo(m, Q, 1 / 60); assert.equal(m.ufo.attesa, null);
+  corri(m, 8); passo(m, Q, 1 / 60); assert.notEqual(m.ufo.attesa, null);
 });

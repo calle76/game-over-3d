@@ -190,7 +190,7 @@ export function creaVista(tela, qualita = 'media') {
     const u = m.ufo;
     const nuovo = m !== ultimo;
     if (nuovo) { ultimo = m; effetti.pulisci(); dopo.length = 0; dietro = 0; }
-    else suolo.v = m.scorrimento > scorso ? VELOCITA_TERRENO : 0;
+    else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (m.castello?.dentro ? dt : -dt) / DIETRO.passaggio));
     quanto = dietro * dietro * (3 - 2 * dietro);
@@ -217,6 +217,7 @@ export function creaVista(tela, qualita = 'media') {
     for (const cosa of vivi) {
       const o = oggettoPer(cosa), g = o.gruppo;
       g.position.set(cosa.x, cosa.y, -cosa.f);
+      if (cosa.aspetto === 'elicottero') g.scale.setScalar(cosa.rotta === 'difesa' ? 1.6 : 1);  // da lontano si devono vedere
       // chi è rimasto sopra di noi finirebbe davanti alla telecamera: non si disegna
       g.visible = quanto > 0 || cosa.y < u.y + 6;
       if (o.rovina) {

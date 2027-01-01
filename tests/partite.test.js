@@ -17,7 +17,7 @@ function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
       if (e.tipo === 'colpito') r.colpiti++;
       if (e.tipo === 'arrivoQuota') r.cambi++;
       if (e.tipo === 'sparoNemico') r.spariNemici++;
-      if (e.tipo === 'abbattuto') assert.ok(e.f < CAMPO.fVisibile + 1, `abbattuto fuori dallo schermo, seme ${seme}`);
+      if (e.tipo === 'abbattuto') assert.ok(e.f < (m.castello.dentro ? 96 : CAMPO.fVisibile + 1), `abbattuto fuori dallo schermo, seme ${seme}`);
     }
     const qui = m.nemici.filter((n) => Math.abs(n.y - m.ufo.y) < 2 && n.f < CAMPO.fVisibile + 1).length;
     r.vuoto = qui || m.ufo.passaggio || m.castello.dentro ? 0 : r.vuoto + 1 / 60;

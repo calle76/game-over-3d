@@ -5,8 +5,9 @@ import { VELOCITA_COLPO, haDanno } from './regole.js';
 function assalto(m, pacifista) {
   const u = m.ufo, vivi = m.castello.parti.filter((p) => !p.giu);
   const p = vivi.filter((q) => q.nome !== 'corpo').sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0] || vivi[0];
-  let dx = p && !pacifista ? p.x - u.x : -u.x * 0.2;
-  for (const c of m.colpiNemici) {
+  const n = m.nemici.filter((q) => q.rotta === 'difesa' && q.f > u.f + 4).sort((a, b) => a.f - b.f)[0];
+  let dx = n && !pacifista ? n.x + n.vx * (n.f - u.f) / (VELOCITA_COLPO + 15) - u.x : p && !pacifista ? p.x - u.x : -u.x * 0.2;
+  for (const c of [...m.colpiNemici, ...m.nemici.filter((q) => q.rotta === 'difesa' && q.f - u.f < 9)]) {
     const t = (c.f - u.f) / -c.vf;
     if (t < -0.05 || t > 0.7) continue;
     const sx = u.x - (c.x + c.vx * t);
@@ -46,7 +47,7 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     const taglia = (v) => Math.max(-1, Math.min(1, v));
     // Scende quando ha bombe e un sito vicino, risale quando non ha più niente da fare là sotto.
     const scendere = !inBasso && u.bombe > 0 && aTerra.some((b) => b.f < 85 && b.f > 45);
-    const k = m.castello, castelloVicino = k && !k.fatto && k.f < 240 && k.f > 60 && k.parti.some((p) => !p.giu);
+    const k = m.castello, castelloVicino = k && !k.fatto && k.f < 240 && k.parti.some((p) => !p.giu);
     const risalire = inBasso && (!u.bombe || !aTerra.some((b) => b.f < 100)) && !castelloVicino;
     const quota = quote && !pacifista && (scendere || risalire) && !u.passaggio && u.attesa === null && !haDanno(u.danni, 'quota') && m.t - ultimoCambio > 6;
     if (quota) ultimoCambio = m.t;

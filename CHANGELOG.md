@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.5.1 (1 gennaio 2027): il castello aspetta, e si difende
+- Come nel 2D: avviso 8 secondi prima, poi il mondo si ferma 15 secondi anche per chi è in alto, che può ancora scendere.
+- L'assalto comincia da molto più lontano. Sei elicotteri si alzano sopra le torri e vengono incontro; le torri sparano dopo.
+- All'inizio della scena lo schermo si sgombra: i bonus in giro vanno a bordo, chi volava già si allontana.
+- I colpi si agganciano un po' al difensore inquadrato dal mirino.
+
 ## 0.5.0 (1 gennaio 2027): il Castello Estense
 - Sulla città, in quota bassa, la visuale scende dietro la navicella: assalto al castello. Su e giù cambiano l'altezza. Crollano le quattro torri, una per volta, poi il corpo. 26 secondi, Q per andarsene prima.
 - Chi è in alto lo sorvola. Distrutto, resta distrutto anche nei giri dopo.

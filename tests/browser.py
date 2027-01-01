@@ -161,8 +161,13 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.mondo.t = 102.9; __gioco.mondo.scorrimento = 380"); pagina.evaluate('__gioco.avanza(150, false)'); foto('14-elicotteri')
         for g in (1, 2, 3):
             pagina.evaluate(f'__gioco.inizia(11, {{ generazione: {g}, giro: {g + 1} }})'); avanza(260); foto(f'15-giro-{g + 1}')
+        # Chi è in alto trova il mondo fermo e il conto alla rovescia
+        pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(1020, false)"); foto('17-attesa-in-alto')
+        controlla('SCENDI CON Q' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')
         # Castello: arrivo, assalto, torri a terra, rovine dall'alto
         pagina.evaluate('__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.immortale = true; __gioco.avanza(60, false)'); foto('18-castello-arrivo')
+        pagina.evaluate('__gioco.avanza(225, false)'); foto('18-difensori'); pagina.evaluate('__gioco.avanza(130, false)'); foto('18-difensori-2')
+        controlla(stato("m.nemici.filter((n) => n.rotta === 'difesa').length") >= 3, 'i difensori arrivano dal castello')
         for x, y in ((0, 8), (21, 15), (-21, 6.5)):
             sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; u.x = {x}; u.y = {y}; g.avanza(130, false); u.x = {x}; u.y = {y}; g.avanza(1, false); return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
             controlla(abs(sx) < 0.75 and abs(sy) < 0.9, f'da dietro la navicella sta nello schermo ({sx:.2f}, {sy:.2f})')
