@@ -175,6 +175,8 @@ with sync_playwright() as p:
         controlla(stato('m.castello.dentro') and abs(sx) < 0.5 and abs(sy) < 0.9, 'si percorre viale Cavour')
         print('viale:', pesi)
         controlla(0 < min(pesi) and max(pesi) < 95000, 'peso del viale nei limiti')
+        scarto = pagina.evaluate('''() => { const g = __gioco, m = g.mondo; for (let i = 0; i < 90; i++) { const n = m.nemici.find((q) => q.rotta === 'difesa' && q.f < 90 && q.f > 40); if (n) m.ufo.x = n.x; g.avanza(6, false); if (m.castello.mira?.rotta && n === m.castello.mira) { m.ufo.x = n.x; g.avanza(20, false); const q = m.castello.mira; if (q?.rotta) return Math.hypot(g.vista.mirino.x - q.x, g.vista.mirino.y - q.y, g.vista.mirino.z + q.f); } } return 99; }''')
+        foto('26-mirino'); controlla(scarto < 1, f'il mirino sta sul nemico agganciato (scarto {scarto:.2f})')
         # Castello: arrivo, assalto, torri a terra, rovine dall'alto
         pagina.evaluate('__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.immortale = true; __gioco.avanza(60, false)'); foto('18-castello-arrivo')
         pagina.evaluate('__gioco.avanza(225, false)'); foto('18-difensori'); pagina.evaluate('__gioco.avanza(130, false)'); foto('18-difensori-2')
@@ -221,8 +223,9 @@ with sync_playwright() as p:
         controlla(i['geometrie'] <= memoria[0] + 4 and i['immagini'] <= memoria[1] + 1, f"la memoria video non cresce ({memoria} -> {i['geometrie']}, {i['immagini']})")
         controlla(c < 120, f'dopo livelli interi il disegno non cresce ({c} chiamate)')
         pagina.evaluate('__gioco.ferma(false); __gioco.inizia(1); __gioco.mondo.ufo.vite = 0; __gioco.mondo.finita = true')
-        pagina.wait_for_function("__gioco.fase === 'fine'", timeout=60000)
-        pagina.keyboard.press('Space'); pagina.wait_for_timeout(300)  # subito, prima della foto che è lenta
+        # SPAZIO premuto da dentro la pagina appena compare il rapporto: da fuori, a PC carico, arriverebbe dopo il secondo di protezione
+        pagina.evaluate('''() => new Promise((fatto) => { const tasto = (t) => window.dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ', bubbles: true }));
+            const guarda = () => { if (__gioco.fase !== 'fine') return requestAnimationFrame(guarda); tasto('keydown'); window.__premuto = true; setTimeout(() => { tasto('keyup'); fatto(); }, 300); }; guarda(); })''')
         controlla(stato('g.fase') == 'fine', 'il rapporto finale non si salta subito')
         foto('11-fine')
         pagina.wait_for_timeout(1200); pagina.keyboard.press('Space'); pagina.wait_for_timeout(500)

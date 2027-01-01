@@ -90,6 +90,8 @@ const ROTTURE = [
   ['mondo.js', 'if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }', '', 'davanti alle rovine ci si ferma'],
   ['regole.js', 'difesa: [305, 255, 205, 150, 100]', 'difesa: [150, 100]', 'viale Cavour deserto'],
   ['livelli.js', "s: 960 + 290", "s: 960 + 25", 'l\'antenna sta in mezzo alla città'],
+  ['mondo.js', '.sort((a, b) => a.f - b.f)[0];\n  const vivi', '[0];\n  const vivi', 'si aggancia un nemico a caso'],
+  ['mondo.js', 'n.f < 95 && Math.abs(n.x - u.x) < 2.8', 'Math.abs(n.x - u.x) < 2.8', 'il mirino aggancia chi è fuori tiro'],
   ['rovine.js', 'if (v.prima || y > v.h ||', 'if (v.prima ||', 'una casa crolla per un aereo che le passa sopra'],
   ['rovine.js', 'rete.geometry.attributes.position.array.set(v.prima.p, v.da * 3);', '', 'le macerie restano per sempre'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],

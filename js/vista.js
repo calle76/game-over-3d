@@ -60,11 +60,10 @@ export function creaVista(tela, qualita = 'media') {
   orizzonte.add(new THREE.Mesh(volta, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })), pianura);
   orizzonte.visible = false;
   scena.add(orizzonte);
-  // mirino all'altezza delle mura
-  const mirino = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.8, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
-  mirino.add(new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), mirino.material));
-  mirino.renderOrder = 20; mirino.visible = false;
-  scena.add(mirino);
+  // Mirino in due pezzi: il puntino sta davanti al muso, il cerchio salta sul bersaglio agganciato, dove vanno i colpi
+  const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
+  const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), puntino = segnale(new THREE.CircleGeometry(0.5, 16), 0x7fe0ff), meta = new THREE.Vector3();
+  let agganciato = null, salto = 0;
   const ufo = creaUfo();
   scena.add(ufo.gruppo);
 
@@ -127,13 +126,13 @@ export function creaVista(tela, qualita = 'media') {
   const pezzi = ['elica', 'pazzo', 'asso'].flatMap((a) => ['destra', 'sinistra', 'muso', 'coda', 'senza-destra', 'senza-sinistra'].map((q) => creaPezzi(a, q)));
   for (const o of pezzi) { o.gruppo.position.set(0, 0, -40); scena.add(o.gruppo); }
   function scalda() {
-    terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
+    terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = puntino.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
     for (const o of pezzi) scena.remove(o.gruppo);
-    orizzonte.visible = mirino.visible = false;
+    orizzonte.visible = mirino.visible = puntino.visible = false;
   }
 
   let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0, vxPrima = 0, yPrima = 0;
@@ -219,9 +218,17 @@ export function creaVista(tela, qualita = 'media') {
       castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
       castello.gruppo.position.z = -f;
       castello.aggiorna(m.castello.parti, dt, nuovo);
-      mirino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
-      mirino.position.set(u.x, u.y, -Math.min(f - 20, 60));
-      mirino.material.color.setHex(m.castello.mira ? 0xff3b1f : 0x7fe0ff);
+      mirino.visible = puntino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
+      const q = m.castello.mira, lontano = Math.min(f - 20, 60);
+      puntino.position.set(u.x, u.y, -lontano);
+      // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo), oppure davanti al muso
+      if (!q) meta.copy(puntino.position); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
+      // il salto si vede, ma dura un decimo di secondo; poi resta incollato
+      if (q !== agganciato) { agganciato = q; salto = 1; }
+      salto = Math.max(0, salto - dt * 8);
+      mirino.position.lerp(meta, 1 - salto * 0.8);
+      mirino.scale.setScalar((q ? Math.max(1.7, (-meta.z - u.f) / 32) : 1) * (1 + salto * 0.8));
+      mirino.material.color.setHex(q ? 0xff3b1f : 0x7fe0ff);
     }
     nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA) * (1 - quanto), quanto > 0);
     disegnaUfo(m, dt);
@@ -313,6 +320,7 @@ export function creaVista(tela, qualita = 'media') {
 
   return {
     aggiorna, effetti,
+    get mirino() { return mirino.position; },
     // dove cade un punto sullo schermo: da -1 a 1 (per i collaudi)
     sulloSchermo(x, y, f) { camera.updateMatrixWorld(); punto.set(x, y, -f).project(camera); return [punto.x, punto.y]; },
     disegna() { renderer.render(scena, camera); },

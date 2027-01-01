@@ -176,9 +176,11 @@ function assalto(m, comandi, dt) {
   if (c.chiude !== null) { c.chiude -= dt; if (c.chiude <= 0) lasciaCastello(m); return; }
   if (comandi.quota) { lasciaCastello(m); return; }
   if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }  // già distrutto: lo si sorvola e basta
-  const nemico = m.nemici.find((n) => n.rotta === 'difesa' && n.f > u.f && Math.abs(n.x - u.x) < 2.8);
+  // il più vicino fra quelli davanti e a tiro: il mirino gli va sopra, i colpi pure
+  const nemico = m.nemici.filter((n) => n.rotta === 'difesa' && n.f > u.f + 2 && n.f < 95 && Math.abs(n.x - u.x) < 2.8).sort((a, b) => a.f - b.f)[0];
   const vivi = c.parti.filter((p) => !p.giu), bersagli = vivi.filter((p) => p.nome !== 'corpo');
   c.mira = (bersagli.length ? bersagli : vivi).find((p) => Math.abs(p.x - u.x) < R.ASSALTO.largo) || null;
+  if (c.f > R.ASSALTO.ferma + 30) c.mira = null;  // mura ancora fuori tiro
   if (nemico) c.mira = nemico;
   if (c.f > R.ASSALTO.ferma + 14 || c.durata < R.ASSALTO.torri) return;
   for (const p of vivi) {

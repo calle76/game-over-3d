@@ -527,6 +527,17 @@ test('lungo il viale c\'è sempre qualcuno: cinque gruppi di difensori prima del
   assert.ok(visti.size >= 11, `${visti.size} difensori`); assert.ok(max < 3, `buco di ${max}`);
 });
 
+test('si aggancia il difensore più vicino fra quelli davanti e a tiro, e i colpi gli arrivano', () => {
+  const m = davantiAlCastello(); m.castello.ondate = 9; m.nemici = []; m.ufo.x = 0;
+  const metti = (x, f) => { davanti(m, { x, x0: x, f, y: 20, rotta: 'difesa', verso: x, aspetto: 'elicottero', velocita: 0, hp: 9 }); return m.nemici.at(-1); };
+  const lontano = metti(1, 80), vicino = metti(-1, 60), fuori = metti(9, 40), oltre = metti(0, 120);
+  passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, vicino);
+  for (let i = 0; i < 80; i++) { m.ufo.x = vicino.x; passo(m, { ...FERMO, fuoco: true }, 1 / 60); }
+  assert.ok(vicino.hp < 9 && fuori.hp === 9);
+  m.nemici = [oltre]; m.ufo.x = 0; passo(m, FERMO, 1 / 60); assert.equal(m.castello.mira, null, 'fuori tiro non si aggancia');
+  assert.ok(lontano);
+});
+
 test('i siti stanno in campagna, nelle radure, mai dentro la città', () => {
   for (const q of FERRARA.siti) {
     assert.ok(q.s + 20 < CITTA.da || q.s - 20 > CITTA.a, q.tipo);
