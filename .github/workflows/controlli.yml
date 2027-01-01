@@ -1,4 +1,4 @@
-# A ogni push: regole, partite, rotture e prova nel browser. I tre lavori girano insieme.
+# A ogni push: regole, partite, rotture e prova nel browser. I lavori girano insieme; le rotture sono divise in tre gruppi.
 name: Controlli
 on:
   push:
@@ -16,12 +16,15 @@ jobs:
       - run: npm test
   rotture:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { gruppo: ['1/3', '2/3', '3/3'] }
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node tests/rotture.mjs
+      - run: node tests/rotture.mjs ${{ matrix.gruppo }}
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10

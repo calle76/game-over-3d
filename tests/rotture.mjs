@@ -1,5 +1,6 @@
 // Rompe il gioco apposta, una cosa alla volta, in una copia: i collaudi devono accorgersene tutti.
 // Uso: node tests/rotture.mjs [parola: solo le rotture che la contengono nella descrizione]
+//      node tests/rotture.mjs 2/3  (solo il secondo di tre gruppi: su GitHub girano insieme)
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -150,7 +151,8 @@ function collauda(file, da, a) {
 if ((await collauda()) !== 'verde') { console.log('I collaudi sono rossi già a gioco sano: rotture non provate'); process.exit(1); }
 
 let sfuggite = 0;
-const coda = ROTTURE.filter((r) => r[3].includes(process.argv[2] || ''));
+const scelta = process.argv[2] || '', gruppo = scelta.match(/^([1-9])\/([1-9])$/);
+const coda = ROTTURE.filter((r, i) => (gruppo ? i % gruppo[2] === gruppo[1] - 1 : r[3].includes(scelta))), provate = coda.length;
 async function operaio() {
   for (let r; (r = coda.shift());) {
     const esito = await collauda(...r);
@@ -159,5 +161,5 @@ async function operaio() {
   }
 }
 await Promise.all([operaio(), operaio(), operaio()]);
-console.log(`${ROTTURE.length} rotture, ${sfuggite} sfuggite`);
+console.log(`${provate} rotture provate su ${ROTTURE.length}, ${sfuggite} sfuggite`);
 process.exit(sfuggite ? 1 : 0);
