@@ -55,7 +55,7 @@ export function creaSuoni() {
     s.start(t, Math.random()); s.stop(t + durata + 0.02);
   }
 
-  // Ronzio dell'UFO: due note quasi uguali che battono fra loro.
+  // Motori della navicella: due note quasi uguali che battono fra loro, più il soffio del getto.
   function accendiMotore() {
     const g = ctx.createGain(), f = ctx.createBiquadFilter();
     g.gain.value = 0;
@@ -67,6 +67,9 @@ export function creaSuoni() {
       o.connect(f); o.start();
       return { o, hz };
     });
+    const soffiante = ctx.createBufferSource(), fs = ctx.createBiquadFilter(), gs = ctx.createGain();
+    soffiante.buffer = rumore; soffiante.loop = true; fs.type = 'bandpass'; fs.frequency.value = 700; fs.Q.value = 0.6; gs.gain.value = 0.55;
+    soffiante.connect(fs).connect(gs).connect(g); soffiante.start();
     f.connect(g).connect(uscita);
     motore = { g, f, note };
   }
@@ -104,6 +107,8 @@ export function creaSuoni() {
       soffio({ filtro: 'bandpass', da: giu ? 2200 : 350, a: giu ? 260 : 2400, durata: 1.8, forza: 0.5, attacco: 0.5 });
       nota({ da: giu ? 380 : 90, a: giu ? 80 : 420, durata: 1.7, forza: 0.16, attacco: 0.3 });
     },
+    ammaccato: () => { if (pronto('ammaccato', 0.06)) { soffio({ filtro: 'bandpass', da: 3400, a: 1500, durata: 0.07, forza: 0.2, q: 3 }); nota({ tipo: 'triangle', da: 1700, a: 900, durata: 0.06, forza: 0.05 }); } },
+    evoluzione: () => { for (let i = 0; i < 2; i++) nota({ tipo: 'sawtooth', da: 220, a: 440, durata: 0.5, forza: 0.07, attacco: 0.1, ritardo: i * 0.6 }); },
     fine: () => { [392, 330, 262, 196].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.55, forza: 0.2, ritardo: 0.5 + i * 0.35 })); },
   };
 
@@ -116,7 +121,7 @@ export function creaSuoni() {
     // Il ronzio sale con la velocità; zero quando non si gioca.
     motore(m, acceso) {
       if (!motore || ctx.state !== 'running') return;
-      const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 20);
+      const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 28);
       motore.g.gain.setTargetAtTime(acceso ? 0.045 + v * 0.03 : 0, t, 0.1);
       for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + v * 0.35 + (m.ufo.passaggio ? 0.3 : 0)), t, 0.12);
     },

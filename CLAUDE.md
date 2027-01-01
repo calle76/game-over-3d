@@ -1,6 +1,6 @@
 # GAME OVER 3D: istruzioni per Claude Code
 
-Sparatutto 3D nel browser: il giocatore è l'UFO invasore sopra Ferrara. Riscrittura da zero del gioco 2D in Godot. Three.js, nessuna compilazione: la pagina si apre così com'è.
+Sparatutto 3D nel browser: il giocatore guida la navicella degli invasori sopra Ferrara (nel codice si chiama `ufo`, ma è un caccia, non un disco). Riscrittura da zero del gioco 2D in Godot. Three.js, nessuna compilazione: la pagina si apre così com'è.
 Ale decide gusto e priorità e non è un programmatore: italiano semplice, rapporti brevi, errori e risultati sgraditi detti per primi. Le scelte tecniche le fa Claude e le dichiara.
 
 ## Da leggere all'inizio
@@ -15,6 +15,7 @@ Ale decide gusto e priorità e non è un programmatore: italiano semplice, rappo
 | `js/pilota.js` | giocatore automatico (collaudi, titolo, Misura) |
 | `js/vista.js` | disegno, telecamera, luci; legge lo stato, non decide nulla |
 | `js/modelli.js`, `terreno.js`, `effetti.js` | forme, campagna e nuvole, esplosioni |
+| `js/pitture.js` | tutte le immagini (livree, campi, tetti, nuvole), calcolate all'avvio |
 | `js/suoni.js` | suoni sintetizzati, una voce sola per raffica |
 | `js/gioco.js` | fasi, ciclo, tasti. `VERSIONE` sta qui |
 | `lib/` | three.js r188, non si apre e non si modifica |
@@ -26,7 +27,8 @@ Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con l
 - `node tests/rotture.mjs`: rompe il gioco apposta; una regola nuova porta la sua rottura.
 - `tests/browser.py`: tasti veri e foto in `tests/uscite/`. Le foto **si guardano**.
 - Il giro lungo (200 semi) sta su GitHub: `gh workflow run collaudi.yml`.
-- La fluidità si misura solo col tasto T sul PC di Ale (Quadro FX 4800 del 2008, Chrome): mediana sotto 17,5 ms, 95% sotto 25. Limite: 90.000 triangoli.
+- `tests/scheda.py 1360 650`: costo di un fotogramma sulla scheda vera (1 gen 2027: mediana 9,4 ms). Si rifà quando cambia la grafica.
+- La prova finale della fluidità è il tasto T sul PC di Ale (Quadro FX 4800 del 2008, Chrome): mediana sotto 17,5 ms, 95% sotto 25. Limite: 90.000 triangoli.
 - Il PC scalda: un collaudo del browser per volta.
 - Revisore indipendente a fine passo e sul codice delicato; non per testi e colori.
 

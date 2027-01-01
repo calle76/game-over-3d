@@ -8,7 +8,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.1.0';
+export const VERSIONE = '0.2.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {

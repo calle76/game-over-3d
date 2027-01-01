@@ -1,19 +1,7 @@
 // EFFETTI: fuoco, fumo, scintille, onde d'urto, rottami che cadono e si schiantano a terra.
 import * as THREE from 'three';
 import { creaCaccia } from './modelli.js';
-
-function macchia(duro) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(duro, 'rgba(255,255,255,0.75)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
+import { batuffolo, immagine } from './pitture.js';
 
 // Un mucchio di particelle disegnate tutte insieme.
 class Particelle {
@@ -21,17 +9,19 @@ class Particelle {
     this.n = quante; this.prossima = 0;
     this.p = Array.from({ length: quante }, () => ({ vita: 0 }));
     const g = this.g = new THREE.BufferGeometry();
-    this.pos = new Float32Array(quante * 3); this.col = new Float32Array(quante * 4); this.mis = new Float32Array(quante);
+    this.pos = new Float32Array(quante * 3); this.col = new Float32Array(quante * 4); this.mis = new Float32Array(quante); this.gir = new Float32Array(quante);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('tinta', new THREE.BufferAttribute(this.col, 4));
     g.setAttribute('misura', new THREE.BufferAttribute(this.mis, 1));
+    g.setAttribute('giro', new THREE.BufferAttribute(this.gir, 1));
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { macchia: { value: macchia(somma ? 0.3 : 0.55) }, scala: { value: 800 } },
-      vertexShader: `attribute vec4 tinta; attribute float misura; uniform float scala; varying vec4 vTinta;
-        void main() { vTinta = tinta; vec4 p = modelViewMatrix * vec4(position, 1.0);
+      uniforms: { macchia: { value: somma ? sbuffo.fuoco : sbuffo.fumo }, scala: { value: 800 } },
+      vertexShader: `attribute vec4 tinta; attribute float misura; attribute float giro; uniform float scala; varying vec4 vTinta; varying vec2 vGiro;
+        void main() { vTinta = tinta; vGiro = vec2(cos(giro), sin(giro)); vec4 p = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * p; gl_PointSize = misura * scala / -p.z; }`,
-      fragmentShader: `uniform sampler2D macchia; varying vec4 vTinta;
-        void main() { gl_FragColor = vTinta * texture2D(macchia, gl_PointCoord);
+      fragmentShader: `uniform sampler2D macchia; varying vec4 vTinta; varying vec2 vGiro;
+        void main() { vec2 p = gl_PointCoord - 0.5;
+          gl_FragColor = vTinta * texture2D(macchia, vec2(p.x * vGiro.x - p.y * vGiro.y, p.x * vGiro.y + p.y * vGiro.x) + 0.5);
           #include <colorspace_fragment>
         }`,
       transparent: true, depthWrite: false, blending: somma ? THREE.AdditiveBlending : THREE.NormalBlending,
@@ -47,6 +37,8 @@ class Particelle {
     Object.assign(q, { vx: 0, vy: 0, vz: 0, forza: 1, peso: 0 }, d);
     q.tutta = q.vita;
     q.c = new THREE.Color(d.colore);
+    q.fine = d.fine === undefined ? null : new THREE.Color(d.fine);
+    q.giro = Math.random() * 6.3; q.ruota = (Math.random() - 0.5) * 1.6;
   }
   aggiorna(dt) {
     for (let i = 0; i < this.n; i++) {
@@ -57,15 +49,20 @@ class Particelle {
       q.vx *= freno; q.vy = q.vy * freno - q.peso * dt; q.vz *= freno;
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
       this.pos.set([q.x, q.y, q.z], i * 3);
+      if (q.fine) q.c.lerp(q.fine, Math.min(1, dt * 3.2 / q.tutta));
+      this.gir[i] = q.giro += q.ruota * dt;
       this.col.set([q.c.r, q.c.g, q.c.b, q.forza * Math.min(1, k * 1.7)], i * 4);
       this.mis[i] = q.da + (q.a - q.da) * (1 - k);
     }
-    for (const nome of ['position', 'tinta', 'misura']) this.g.attributes[nome].needsUpdate = true;
+    for (const nome of ['position', 'tinta', 'misura', 'giro']) this.g.attributes[nome].needsUpdate = true;
   }
 }
 
+const sbuffo = {};
 export function creaEffetti(scena) {
-  const fumo = new Particelle(scena, 260, false), fuoco = new Particelle(scena, 420, true);
+  sbuffo.fumo = immagine(batuffolo(128, 61, 1.5));
+  sbuffo.fuoco = immagine(batuffolo(128, 71, 1.9));
+  const fumo = new Particelle(scena, 360, false), fuoco = new Particelle(scena, 480, true);
   const caso = (a) => (Math.random() * 2 - 1) * a;
   const onde = Array.from({ length: 6 }, () => {
     const o = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2),
@@ -75,21 +72,22 @@ export function creaEffetti(scena) {
     return o;
   });
   let prossimaOnda = 0;
-  const rottami = [], magazzino = [];
+  const rottami = [], magazzino = {};
   const suoni = [];  // schianti a terra, letti da chi gestisce i suoni
 
   function esplosione(x, y, z, grande = 1) {
-    fuoco.nuova({ x, y, z, vita: 0.14, da: 9 * grande, a: 5 * grande, colore: 0xfff3cf, forza: 1 });
-    for (let i = 0; i < 9 * grande; i++) {
-      fuoco.nuova({ x: x + caso(0.5), y: y + caso(0.5), z: z + caso(0.5), vx: caso(7 * grande), vy: caso(6), vz: caso(7 * grande),
-        vita: 0.3 + Math.random() * 0.35, da: 2.6 * grande, a: 0.7, colore: i % 3 ? 0xff7a1c : 0xffc04a, forza: 0.9 });
+    fuoco.nuova({ x, y, z, vita: 0.12, da: 9 * grande, a: 6 * grande, colore: 0xffe9b8, forza: 0.9 });
+    // palle di fuoco: nascono gialle, diventano rosso scuro
+    for (let i = 0; i < 11 * grande; i++) {
+      fuoco.nuova({ x: x + caso(0.5), y: y + caso(0.5), z: z + caso(0.5), vx: caso(6 * grande), vy: caso(5), vz: caso(6 * grande),
+        vita: 0.35 + Math.random() * 0.45, da: 1.5 * grande, a: 3.4 * grande, colore: i % 3 ? 0xff9a30 : 0xffd27a, fine: 0x6a1403, forza: 0.85 });
     }
-    for (let i = 0; i < 12; i++) {
-      fuoco.nuova({ x, y, z, vx: caso(24), vy: caso(16), vz: caso(24), vita: 0.35 + Math.random() * 0.4, da: 0.55, a: 0.15, colore: 0xffe08a, peso: 14 });
+    for (let i = 0; i < 14; i++) {
+      fuoco.nuova({ x, y, z, vx: caso(28), vy: caso(18), vz: caso(28), vita: 0.35 + Math.random() * 0.5, da: 0.5, a: 0.12, colore: 0xffd9a0, fine: 0xff5a10, peso: 14 });
     }
-    for (let i = 0; i < 5; i++) {
-      fumo.nuova({ x: x + caso(0.8), y, z: z + caso(0.8), vx: caso(2.5), vy: 1.5, vz: caso(2.5) + 2, vita: 0.9 + Math.random() * 0.6,
-        da: 1.6 * grande, a: 4.2 * grande, colore: 0x4a4542, forza: 0.55 });
+    for (let i = 0; i < 9; i++) {
+      fumo.nuova({ x: x + caso(0.9), y, z: z + caso(0.9), vx: caso(3.4), vy: 1.5, vz: caso(3.4) + 2, vita: 1 + Math.random() * 0.9,
+        da: 1.8 * grande, a: 5.2 * grande, colore: 0x2c2723, fine: 0x77716b, forza: 0.6 });
     }
     const o = onde[prossimaOnda++ % onde.length];
     o.position.set(x, y, z); o.userData = { vita: 0.4, grande }; o.visible = true;
@@ -108,7 +106,8 @@ export function creaEffetti(scena) {
     scia(x, y, z) { fumo.nuova({ x: x + caso(0.5), y, z, vz: 6, vy: 1, vita: 0.8, da: 0.7, a: 2.2, colore: 0x3a3634, forza: 0.5 }); },
     // Un aereo abbattuto precipita girando, fuma, e si schianta sul terreno.
     precipita(e) {
-      const r = magazzino.pop() || creaCaccia();
+      const aspetto = e.aspetto || 'elica', lista = (magazzino[aspetto] ||= []);
+      const r = lista.pop() || creaCaccia(aspetto);
       r.brucia(true);
       r.gruppo.position.set(e.x, e.y, -e.f);
       r.gruppo.rotation.set(0, 0, 0);
@@ -127,13 +126,13 @@ export function creaEffetti(scena) {
         r.pausa -= dt;
         if (r.pausa <= 0) {
           r.pausa = 0.05;
-          fumo.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.9, da: 1.0, a: 2.8, colore: 0x35302d, forza: 0.6 });
-          fuoco.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.25, da: 1.5, a: 0.5, colore: 0xff8a2a, forza: 0.8 });
+          fumo.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.9, da: 1.1, a: 3.4, colore: 0x241f1c, fine: 0x6b6560, forza: 0.65 });
+          fuoco.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.3, da: 1.7, a: 0.8, colore: 0xffa040, fine: 0xb02a05, forza: 0.9 });
         }
         if (p.y < 0.6) {
           esplosione(p.x, 1, p.z, 1.3);
           suoni.push('schianto');
-          scena.remove(r.gruppo); magazzino.push(r); rottami.splice(i, 1);
+          scena.remove(r.gruppo); magazzino[r.aspetto].push(r); rottami.splice(i, 1);
         }
       }
       for (const o of onde) {
@@ -141,7 +140,7 @@ export function creaEffetti(scena) {
         o.userData.vita -= dt;
         const k = 1 - o.userData.vita / 0.4;
         o.scale.setScalar(0.5 + k * 5.5 * o.userData.grande);
-        o.material.opacity = Math.max(0, 0.7 * (1 - k));
+        o.material.opacity = Math.max(0, 0.28 * (1 - k));
         if (o.userData.vita <= 0) o.visible = false;
       }
       fumo.aggiorna(dt); fuoco.aggiorna(dt);

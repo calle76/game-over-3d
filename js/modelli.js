@@ -1,23 +1,29 @@
-// MODELLI: UFO, aerei, oggetti da raccogliere. Tutti costruiti con forme semplici, nessun file esterno.
+// MODELLI: navicella, jet nemici, oggetti da raccogliere. Costruiti qui, sui disegni del gioco 2D.
 import * as THREE from 'three';
+import { Livrea } from './pitture.js';
 
-// Unisce tante forme colorate in una sola: meno lavoro per la scheda video.
+// Unisce tante forme in una sola: meno lavoro per la scheda video.
 export class Unione {
-  constructor() { this.pos = []; this.col = []; }
-  // forma: geometria; colore: esadecimale; posto: {x,y,z, rx,ry,rz, sx,sy,sz}
-  aggiungi(forma, colore, posto = {}) {
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.uv = []; }
+  // forma: geometria; colore: esadecimale; posto: {x,y,z, rx,ry,rz, sx,sy,sz};
+  // pelle: come si stende l'immagine. (x, y, z, u, v) -> [u, v]
+  aggiungi(forma, colore = 0xffffff, posto = {}, pelle = null) {
     const { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = posto;
     const matrice = new THREE.Matrix4().compose(
       new THREE.Vector3(x, y, z),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
       new THREE.Vector3(sx, sy, sz));
     const g = forma.index ? forma.toNonIndexed() : forma.clone();
+    if (!g.attributes.normal) g.computeVertexNormals();
     g.applyMatrix4(matrice);
-    const p = g.attributes.position.array;
-    const c = new THREE.Color(colore);
-    for (let i = 0; i < p.length; i += 3) {
+    const p = g.attributes.position.array, n = g.attributes.normal.array, t = g.attributes.uv?.array;
+    const sfuma = g.attributes.color?.array, c = new THREE.Color(colore);
+    for (let i = 0, k = 0; i < p.length; i += 3, k += 2) {
+      const s = sfuma ? sfuma[i] : 1, u = t ? t[k] : 0.5, v = t ? t[k + 1] : 0.5;
       this.pos.push(p[i], p[i + 1], p[i + 2]);
-      this.col.push(c.r, c.g, c.b);
+      this.nor.push(n[i], n[i + 1], n[i + 2]);
+      this.col.push(c.r * s, c.g * s, c.b * s);
+      this.uv.push(...(pelle ? pelle(p[i], p[i + 1], p[i + 2], u, v) : [u, v]));
     }
     g.dispose();
     return this;
@@ -25,138 +31,291 @@ export class Unione {
   geometria() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.computeVertexNormals();
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     return g;
   }
 }
 
-// Ala vista dall'alto: sagoma con spessore. punti = [[x, z], ...]
-function lastra(punti, spessore) {
-  const s = new THREE.Shape(punti.map(([x, z]) => new THREE.Vector2(x, z)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: spessore, bevelEnabled: false });
-  g.rotateX(Math.PI / 2);
-  g.translate(0, spessore / 2, 0);
+function maglia(righe, colonne, punto, gira = false) {
+  const pos = [], ind = [];
+  for (let i = 0; i < righe; i++) for (let j = 0; j < colonne; j++) pos.push(...punto(i, j));
+  for (let i = 0; i < righe - 1; i++) for (let j = 0; j < colonne; j++) {
+    const k = (j + 1) % colonne, a = i * colonne + j, b = i * colonne + k, c = a + colonne, d = b + colonne;
+    ind.push(...(gira ? [a, b, c, b, d, c] : [a, c, b, b, c, d]));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(ind);
+  g.computeVertexNormals();
   return g;
 }
 
-function specchia(punti) { return punti.map(([x, z]) => [-x, z]).reverse(); }
+// Corpo affusolato: anelli [z, larghezza, altezza, y, x] dal muso (z negativo) alla coda. tondo 2 = ellisse, di più = squadrato
+function fusoliera(anelli, lati = 18, tondo = 2.3) {
+  return maglia(anelli.length, lati, (i, j) => {
+    const [z, l, h, y = 0, x = 0] = anelli[i], a = (j / lati) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    return [x + Math.sign(c) * Math.pow(Math.abs(c), 2 / tondo) * l, y + Math.sign(s) * Math.pow(Math.abs(s), 2 / tondo) * h, z];
+  });
+}
 
-// ---- UFO del giocatore ----
+// Ala con profilo vero: sezioni [x, z davanti, z dietro, spessore, y] dalla radice alla punta. lato 1 destra, -1 sinistra
+const FILO = [[0, 0], [0.04, 0.55], [0.18, 1], [0.5, 0.85], [0.8, 0.4], [1, 0.04], [0.8, -0.25], [0.5, -0.5], [0.18, -0.6], [0.04, -0.4]];
+function ala(sezioni, lato) {
+  const s = sezioni.concat([[...sezioni.at(-1)]]);
+  s[s.length - 1][3] = 0.001;  // chiude la punta
+  return maglia(s.length, FILO.length, (i, j) => {
+    const [x, z0, z1, spesso, y = 0] = s[i], [t, h] = FILO[j];
+    return [x * lato, y + h * spesso, z0 + (z1 - z0) * t];
+  }, lato < 0);
+}
+
+// Fiamma del motore: chiara all'ugello, svanisce in punta (si somma alla luce)
+function fiamma(dentro, fuori) {
+  const u = new Unione();
+  for (const [r, lungo, tinta] of [[0.2, 1.0, dentro], [0.34, 1.9, fuori]]) {
+    const g = maglia(5, 10, (i, j) => {
+      const t = i / 4, a = (j / 10) * Math.PI * 2, q = r * (1 - t * t) * (i ? 1.05 : 0.85);
+      return [Math.cos(a) * q, Math.sin(a) * q, t * lungo];
+    });
+    const c = [];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 10; j++) c.push(...Array(3).fill(Math.pow(1 - i / 4, 1.6)));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    u.aggiungi(g, tinta);
+  }
+  return u.geometria();
+}
+const materialeFiamma = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+
+const dallAlto = (L) => (x, y, z) => [(x + L) / (2 * L), 1 - (z + L) / (2 * L)];
+const tintaFissa = (L, x, z) => () => dallAlto(L)(x, 0, z);
+
+// ---- La navicella del giocatore: bianca, striscia rossa, ali a freccia, due motori a fiamma blu ----
 export function creaUfo() {
-  const gruppo = new THREE.Group();
-  const corpo = new THREE.Group();
-  gruppo.add(corpo);
+  const L = 3, pelle = dallAlto(L), ROSSO = '#b3161a', BIANCO = '#d9dcdf', GRIGIO = '#8a9097', SCURO = '#2b2f35';
+  const v = new Livrea(1024, L, BIANCO, 5);
+  // parti scure sotto e giunti
+  v.area([[0.5, -0.95], [1.25, -0.95], [1.3, 0.1], [0.5, 0.1]], SCURO, { metallo: 0.7, ruvido: 0.5, specchia: true });
+  // gondole dei motori: bianche davanti, metallo dietro, anello rosso, ugello
+  v.area([[0.5, -0.25], [1.26, -0.25], [1.26, 0.62], [0.5, 0.62]], BIANCO, { specchia: true });
+  v.area([[0.5, -0.3], [1.0, -0.3], [0.5, 0.12]], ROSSO, { ruvido: 0.3, specchia: true });
+  v.area([[0.48, 0.62], [1.27, 0.62], [1.27, 1.25], [0.48, 1.25]], '#6c7178', { metallo: 0.85, ruvido: 0.38, specchia: true });
+  v.area([[0.48, 1.25], [1.27, 1.25], [1.27, 1.52], [0.48, 1.52]], ROSSO, { ruvido: 0.3, specchia: true });
+  v.area([[0.48, 1.52], [1.27, 1.52], [1.27, 2.1], [0.48, 2.1]], '#33322f', { metallo: 0.9, ruvido: 0.45, specchia: true });
+  // ali: bordo d'attacco e punta rossi, flap grigi
+  v.area([[1.3, 0.72], [2.5, 1.0], [2.5, 1.6], [1.3, 1.22]], '#b4b9be', { specchia: true });
+  v.area([[1.3, -0.25], [2.62, 0.62], [2.62, 0.86], [1.3, 0.02]], ROSSO, { ruvido: 0.3, specchia: true });
+  v.area([[2.42, 0.45], [2.85, 0.6], [2.85, 1.7], [2.42, 1.7]], ROSSO, { ruvido: 0.3, specchia: true });
+  // pinne in avanti
+  v.area([[1.2, -1.4], [1.62, -1.4], [1.62, -0.45], [1.2, -0.35]], ROSSO, { ruvido: 0.3, specchia: true });
+  // fusoliera: striscia rossa e croce
+  v.area([[-0.5, -3], [0.5, -3], [0.5, -2.35], [-0.5, -2.35]], '#3a3e44', { ruvido: 0.5 });
+  v.area([[-0.13, -2.35], [0.13, -2.35], [0.15, -1.75], [-0.15, -1.75]], ROSSO, { ruvido: 0.3 });
+  v.area([[-0.14, -0.2], [0.14, -0.2], [0.14, 2.3], [-0.14, 2.3]], ROSSO, { ruvido: 0.3 });
+  v.area([[-0.34, 0.66], [0.34, 0.66], [0.34, 0.9], [-0.34, 0.9]], ROSSO, { ruvido: 0.3 });
+  v.area([[-0.34, 1.95], [0.34, 1.95], [0.34, 2.4], [-0.34, 2.4]], '#4b2224', { metallo: 0.6, ruvido: 0.5 });
+  // abitacolo
+  v.area([[-0.36, -1.72], [0.36, -1.72], [0.4, -0.25], [-0.4, -0.25]], SCURO, { metallo: 0.5, ruvido: 0.5 });
+  v.area([[-0.2, -1.66], [0.2, -1.66], [0.34, -1.3], [0.34, -0.72], [0.28, -0.52], [-0.28, -0.52], [-0.34, -0.72], [-0.34, -1.3]], '#0b62b4', { metallo: 0.75, ruvido: 0.07 });
+  v.righe([[0, -1.12, 0.36, -1.1], [0, -0.78, 0.36, -0.76]], { colore: SCURO, largo: 0.045 });
+  // pannelli
+  v.righe([[0.14, -1.85, 0.5, -1.8], [0.14, 0.1, 0.62, 0.1], [0.14, 0.5, 0.6, 0.5], [0.14, 1.2, 0.5, 1.2], [0.14, 1.6, 0.45, 1.6],
+    [0.3, 0.1, 0.3, 1.9], [0.48, -1.4, 0.48, 0.1], [1.7, 0.3, 1.7, 1.32], [2.1, 0.55, 2.1, 1.45], [1.3, 0.72, 2.42, 1.0], [1.3, 0.36, 2.4, 0.88],
+    [0.5, 0.2, 1.26, 0.2], [0.5, 0.62, 1.26, 0.62], [0.5, 0.93, 1.26, 0.93], [0.88, -0.25, 0.88, 0.62]]);
+  v.rivetti([[0.17, 0.14, 0.58, 0.14], [0.34, 0.14, 0.34, 1.85], [1.74, 0.36, 1.74, 1.3], [1.34, 0.4, 2.38, 0.92], [0.52, 0.24, 1.22, 0.24]]);
+  v.usura(0.55, [[0.88, 1.75, 0.5, 0.7], [-0.88, 1.75, 0.5, 0.7], [1.6, 1.3, 0.3, 0.3], [-1.6, 1.3, 0.3, 0.3]]);
 
-  const profilo = [[0, -0.62], [0.55, -0.6], [0.95, -0.42], [1.75, -0.16], [2.05, 0.0], [1.95, 0.1],
-    [1.5, 0.24], [1.05, 0.42], [0.95, 0.5], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y));
-  const scafo = new THREE.Mesh(
-    new THREE.LatheGeometry(profilo, 28),
-    new THREE.MeshPhongMaterial({ color: 0x8b93a8, specular: 0xbfd4ff, shininess: 50, emissive: 0x10141f, flatShading: true }));
+  const u = new Unione();
+  u.aggiungi(fusoliera([[-2.6, 0.02, 0.02, -0.02], [-2.5, 0.1, 0.07, -0.02], [-2.2, 0.21, 0.15, 0], [-1.75, 0.35, 0.25, 0.02], [-1.3, 0.5, 0.32, 0.03],
+    [-0.7, 0.62, 0.37, 0.04], [0, 0.64, 0.38, 0.05], [0.7, 0.54, 0.35, 0.05], [1.4, 0.4, 0.29, 0.04], [2.0, 0.3, 0.2, 0.03], [2.25, 0.2, 0.12, 0.03]], 22, 2.5), 0xffffff, {}, pelle);
+  u.aggiungi(fusoliera([[-1.74, 0.02, 0.02, 0.25], [-1.62, 0.16, 0.1, 0.28], [-1.3, 0.3, 0.24, 0.34], [-0.95, 0.35, 0.3, 0.38], [-0.6, 0.32, 0.25, 0.38], [-0.2, 0.22, 0.14, 0.38], [0.6, 0.06, 0.04, 0.4]], 16, 2), 0xffffff, {}, pelle);
+  for (const lato of [1, -1]) {
+    // raccordo fra fusoliera e ala, con la presa d'aria
+    u.aggiungi(ala([[0.3, -1.1, 1.5, 0.16, 0.02], [0.9, -0.75, 1.4, 0.15, 0.02], [1.35, -0.35, 1.25, 0.12, 0.0]], lato), 0xffffff, {}, pelle);
+    u.aggiungi(ala([[1.3, -0.3, 1.24, 0.12, 0], [1.9, 0.12, 1.42, 0.085, -0.03], [2.5, 0.52, 1.6, 0.055, -0.07], [2.66, 0.72, 1.66, 0.04, -0.08]], lato), 0xffffff, {}, pelle);
+    // pinna in avanti
+    u.aggiungi(ala([[1.22, -0.5, 0.3, 0.1, 0.05], [1.36, -1.0, 0.1, 0.08, 0.1], [1.5, -1.36, -0.25, 0.04, 0.16]], lato), 0xffffff, {}, pelle);
+    u.aggiungi(fusoliera([[-0.34, 0.27, 0.2, 0.08, lato * 0.88], [-0.28, 0.33, 0.27, 0.08, lato * 0.88], [0.2, 0.37, 0.33, 0.08, lato * 0.88], [0.9, 0.36, 0.33, 0.08, lato * 0.88],
+      [1.25, 0.34, 0.32, 0.08, lato * 0.88], [1.28, 0.38, 0.36, 0.08, lato * 0.88], [1.5, 0.38, 0.36, 0.08, lato * 0.88], [1.53, 0.33, 0.31, 0.08, lato * 0.88], [1.85, 0.25, 0.24, 0.08, lato * 0.88]], 18, 2), 0xffffff, {}, pelle);
+    u.aggiungi(new THREE.CircleGeometry(0.27, 14), 0xffffff, { x: lato * 0.88, y: 0.08, z: -0.335, ry: Math.PI }, tintaFissa(L, 0.9, -0.6));
+    // deriva inclinata sulla gondola e cannoncino d'ala
+    u.aggiungi(ala([[0, 0.45, 1.35, 0.05], [0.62, 1.0, 1.55, 0.025]], 1), 0xffffff, { x: lato * 0.98, y: 0.36, rz: Math.PI / 2 - lato * 0.42 }, tintaFissa(L, 2.6, 0.9));
+    u.aggiungi(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 8), 0xffffff, { x: lato * 1.95, y: -0.06, z: 0.05, rx: Math.PI / 2 }, tintaFissa(L, 0.9, 0.9));
+  }
+
+  const gruppo = new THREE.Group(), corpo = new THREE.Group();
+  gruppo.add(corpo);
+  const scafo = new THREE.Mesh(u.geometria(), v.materiale());
   scafo.castShadow = true;
   corpo.add(scafo);
-
-  const fascia = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.07, 6, 28),
-    new THREE.MeshBasicMaterial({ color: 0x55ffc8 }));
-  fascia.rotation.x = Math.PI / 2;
-  fascia.position.y = 0.46;
-  corpo.add(fascia);
-
-  // Il pilota, sotto la cupola
-  const alieno = new THREE.Mesh(new Unione()
-    .aggiungi(new THREE.SphereGeometry(0.36, 10, 8), 0x7ad957, { y: 0.86, sy: 1.15 })
-    .aggiungi(new THREE.SphereGeometry(0.13, 8, 6), 0x0a0a12, { x: -0.16, y: 0.98, z: -0.28, rz: 0.5, sy: 1.5 })
-    .aggiungi(new THREE.SphereGeometry(0.13, 8, 6), 0x0a0a12, { x: 0.16, y: 0.98, z: -0.28, rz: -0.5, sy: 1.5 })
-    .geometria(), new THREE.MeshLambertMaterial({ vertexColors: true }));
-  corpo.add(alieno);
-  const cupola = new THREE.Mesh(new THREE.SphereGeometry(0.92, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshPhongMaterial({ color: 0x8fe8ff, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.38, depthWrite: false }));
-  cupola.position.y = 0.46;
-  cupola.scale.y = 0.95;
-  corpo.add(cupola);
-
-  // Luci che girano sul bordo
-  const luci = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial(), 12);
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    luci.setMatrixAt(i, m.makeTranslation(Math.cos(a) * 1.72, 0.2, Math.sin(a) * 1.72));
-    luci.setColorAt(i, new THREE.Color(0xffffff));
-  }
-  corpo.add(luci);
-
-  const scudo = new THREE.Mesh(new THREE.SphereGeometry(2.5, 20, 12),
-    new THREE.MeshBasicMaterial({ color: 0x66d9ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-  scudo.scale.y = 0.6;
-  gruppo.add(scudo);
-  return { gruppo, corpo, scafo, luci, scudo, fascia };
-}
-
-// ---- Caccia a elica (prima generazione umana). Il muso guarda verso il giocatore (+z). ----
-let formeCaccia = null;
-function preparaCaccia() {
-  const u = new Unione();
-  const verde = 0x5d6b3c, chiaro = 0x77874c, grigio = 0xa9b0a4, rosso = 0xc23b2a, giallo = 0xf0b92d;
-  const fusoliera = new THREE.LatheGeometry(
-    [[0, -2.1], [0.14, -2.05], [0.3, -1.1], [0.46, 0.1], [0.5, 0.9], [0.44, 1.35], [0, 1.4]]
-      .map(([x, y]) => new THREE.Vector2(x, y)), 10);
-  u.aggiungi(fusoliera, verde, { rx: Math.PI / 2 });
-  u.aggiungi(new THREE.CylinderGeometry(0.47, 0.5, 0.3, 10), giallo, { z: 1.2, rx: Math.PI / 2 });
-  u.aggiungi(new THREE.ConeGeometry(0.2, 0.5, 8), rosso, { z: 1.62, rx: Math.PI / 2 });
-  const ala = [[0.2, 0.95], [1.3, 0.85], [2.3, 0.55], [2.62, 0.2], [2.3, -0.1], [1.3, -0.35], [0.2, -0.45]];
-  const fasciaAla = [[1.55, 0.79], [1.85, 0.69], [1.85, -0.22], [1.55, -0.3]];
+  const forma = fiamma(0xe8fbff, 0x1f6dff), fiamme = [];
   for (const lato of [1, -1]) {
-    u.aggiungi(lastra(lato > 0 ? ala : specchia(ala), 0.12), chiaro, { rz: lato * 0.06 });
-    u.aggiungi(lastra(lato > 0 ? fasciaAla : specchia(fasciaAla), 0.15), 0xf1ead6, { rz: lato * 0.06 });
-    u.aggiungi(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 5), 0x22252a, { x: lato * 1.1, z: 1.05, y: 0.04, rx: Math.PI / 2 });
+    const f = new THREE.Mesh(forma, materialeFiamma());
+    f.position.set(lato * 0.88, 0.08, 1.75);
+    corpo.add(f); fiamme.push(f);
   }
-  const coda = [[0, -1.35], [0.95, -1.6], [0.95, -1.95], [0, -2.0]];
-  u.aggiungi(lastra(coda, 0.08), chiaro).aggiungi(lastra(specchia(coda), 0.08), chiaro);
-  const deriva = new THREE.Shape([[1.3, 0.2], [1.75, 0.95], [2.05, 0.95], [2.05, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)));
-  const gDeriva = new THREE.ExtrudeGeometry(deriva, { depth: 0.08, bevelEnabled: false });
-  u.aggiungi(gDeriva, rosso, { ry: Math.PI / 2, x: -0.04 });
-  u.aggiungi(new THREE.SphereGeometry(0.33, 8, 6), 0x9fd6e8, { y: 0.42, z: 0.15, sz: 1.9, sy: 0.9 });
-  u.aggiungi(new THREE.BoxGeometry(0.05, 0.3, 0.05), grigio, { y: 0.62, z: 0.25 });
-  const elica = new Unione()
-    .aggiungi(new THREE.BoxGeometry(2.0, 0.16, 0.05), 0x2a2a2a)
-    .aggiungi(new THREE.BoxGeometry(0.16, 2.0, 0.05), 0x2a2a2a).geometria();
-  formeCaccia = {
-    corpo: u.geometria(), elica, disco: new THREE.CircleGeometry(1.0, 16),
-    materiale: new THREE.MeshLambertMaterial({ vertexColors: true }),
-    bruciato: new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xa09488 }),
-    materialeDisco: new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
-  };
+  const scudo = new THREE.Mesh(new THREE.SphereGeometry(3.1, 24, 14),
+    new THREE.MeshBasicMaterial({ color: 0x66c9ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scudo.scale.y = 0.45;
+  scudo.visible = false;
+  gruppo.add(scudo);
+  return { gruppo, corpo, scafo, fiamme, scudo };
 }
 
-export function creaCaccia() {
-  if (!formeCaccia) preparaCaccia();
-  const gruppo = new THREE.Group();
-  const corpo = new THREE.Mesh(formeCaccia.corpo, formeCaccia.materiale);
+// ---- Jet nemici. Costruiti col muso a z negativo e poi girati verso il giocatore ----
+const SCURO = '#2a2e34', METALLO = { metallo: 0.85, ruvido: 0.4 };
+
+// Grigio con i segni rossi, ala a delta, due motori sul dorso (la pattuglia del 2D)
+function pattuglia() {
+  const L = 2.9, p = dallAlto(L), R = '#b01518', v = new Livrea(512, L, '#8f979e', 11), u = new Unione();
+  v.area([[0.85, -0.35], [2.6, 1.35], [2.6, 1.72], [0.85, 0.05]], R, { ruvido: 0.35, specchia: true });
+  v.area([[0.9, 0.2], [1.35, 0.62], [1.35, 1.45], [1.0, 1.45]], R, { ruvido: 0.35, specchia: true });
+  v.area([[2.2, 1.2], [2.9, 1.4], [2.9, 2.0], [2.2, 1.9]], R, { ruvido: 0.35, specchia: true });
+  v.area([[0.2, 0.55], [0.72, 0.55], [0.72, 2.1], [0.2, 2.1]], '#b9bfc4', { ...METALLO, specchia: true });
+  for (const z of [0.9, 1.65]) v.area([[0.2, z], [0.74, z], [0.74, z + 0.09], [0.2, z + 0.09]], R, { specchia: true });
+  v.area([[0.2, 2.08], [0.74, 2.08], [0.74, 2.7], [0.2, 2.7]], '#3a3835', { ...METALLO, specchia: true });
+  v.area([[-0.26, -1.75], [0.26, -1.75], [0.3, -0.5], [-0.3, -0.5]], R, { ruvido: 0.35 });
+  v.area([[-0.12, -1.65], [0.12, -1.65], [0.2, -1.2], [0.18, -0.65], [-0.18, -0.65], [-0.2, -1.2]], '#0c5c34', { metallo: 0.75, ruvido: 0.08 });
+  v.righe([[0, -1.9, 0.4, -1.9], [0.3, -0.3, 0.85, -0.3], [0.45, -0.6, 0.45, 0.5], [0.8, 0.4, 0.8, 1.85], [1.6, 0.8, 1.6, 1.8], [0.8, 1.5, 2.5, 1.62], [0.3, 0.2, 0.9, 0.2]]);
+  v.usura(0.8, [[0.47, 2.2, 0.35, 0.6], [-0.47, 2.2, 0.35, 0.6]]);
+  u.aggiungi(fusoliera([[-2.85, 0.02, 0.02], [-2.5, 0.12, 0.1], [-1.9, 0.24, 0.2], [-1.2, 0.33, 0.28], [-0.4, 0.38, 0.3], [0.6, 0.32, 0.27], [1.6, 0.2, 0.2], [2.2, 0.08, 0.1]], 14), 0xffffff, {}, p);
+  u.aggiungi(fusoliera([[-1.75, 0.02, 0.02, 0.18], [-1.4, 0.17, 0.16, 0.22], [-1.0, 0.2, 0.2, 0.25], [-0.5, 0.15, 0.1, 0.26], [0, 0.04, 0.02, 0.27]], 10, 2), 0xffffff, {}, p);
+  for (const l of [1, -1]) {
+    u.aggiungi(ala([[0.15, -0.9, 1.95, 0.17], [0.8, -0.45, 1.9, 0.12], [2.45, 1.25, 1.68, 0.05, -0.05], [2.6, 1.42, 1.66, 0.03, -0.05]], l), 0xffffff, {}, p);
+    u.aggiungi(fusoliera([[0.35, 0.02, 0.02, 0.2, l * 0.47], [0.75, 0.2, 0.18, 0.2, l * 0.47], [1.2, 0.25, 0.25, 0.2, l * 0.47], [2.05, 0.25, 0.25, 0.2, l * 0.47], [2.45, 0.19, 0.19, 0.2, l * 0.47]], 12, 2), 0xffffff, {}, p);
+    u.aggiungi(ala([[0, 0.9, 2.1, 0.05], [0.75, 1.75, 2.45, 0.025]], 1), 0xffffff, { x: l * 0.78, y: 0.1, rz: Math.PI / 2 - l * 0.3 }, tintaFissa(L, 2.6, 1.7));
+  }
+  return { geo: u.geometria(), mat: v, fuochi: [[0.47, 0.2, 2.35], [-0.47, 0.2, 2.35]], luce: [0xfff0d8, 0xff7a28], scala: 0.95 };
+}
+
+// Azzurro col bordo giallo, ali a freccia, un motore (la scorta del 2D)
+function scorta() {
+  const L = 2.8, p = dallAlto(L), G = '#c9a21c', v = new Livrea(512, L, '#1c7f9d', 12), u = new Unione();
+  v.area([[0, -2.8], [0.5, -2.8], [0.5, -1.9], [0, -1.9]], '#7fb4c2', { specchia: true });
+  v.area([[0.45, -0.25], [2.4, 1.02], [2.4, 1.18], [0.45, -0.05]], G, { specchia: true });
+  v.area([[1.3, 0.62], [2.2, 1.2], [2.2, 1.34], [1.0, 1.1]], '#9cc3cc', { specchia: true });
+  v.area([[2.18, 0.8], [2.8, 0.9], [2.8, 1.7], [2.18, 1.6]], G, { specchia: true });
+  v.area([[0.9, 1.72], [1.35, 1.72], [1.35, 2.4], [0.9, 2.4]], G, { specchia: true });
+  v.area([[-0.32, 2.0], [0.32, 2.0], [0.32, 2.7], [-0.32, 2.7]], '#45413c', METALLO);
+  v.area([[-0.24, -1.4], [0.24, -1.4], [0.26, 0.05], [-0.26, 0.05]], '#8a6d16');
+  v.area([[-0.1, -1.3], [0.1, -1.3], [0.19, -0.9], [0.17, -0.25], [-0.17, -0.25], [-0.19, -0.9]], '#0c1c38', { metallo: 0.8, ruvido: 0.07 });
+  v.righe([[0, -1.7, 0.35, -1.7], [0.26, 0.2, 0.55, 0.2], [0.1, 0.8, 0.5, 0.8], [0.3, 0, 0.3, 1.9], [0.5, 1.02, 2.2, 1.34], [1.3, 0.6, 1.3, 1.2], [0.1, 1.5, 0.5, 1.5]]);
+  v.usura(0.7, [[0, 2.2, 0.5, 0.6]]);
+  u.aggiungi(fusoliera([[-2.75, 0.02, 0.02], [-2.3, 0.14, 0.12], [-1.6, 0.26, 0.22], [-0.8, 0.36, 0.3], [0, 0.46, 0.32], [0.9, 0.48, 0.31], [1.7, 0.36, 0.28], [2.1, 0.28, 0.26], [2.4, 0.22, 0.22]], 16), 0xffffff, {}, p);
+  u.aggiungi(fusoliera([[-1.4, 0.02, 0.02, 0.2], [-1.05, 0.16, 0.16, 0.25], [-0.6, 0.19, 0.19, 0.28], [-0.1, 0.13, 0.1, 0.3], [0.6, 0.03, 0.02, 0.32]], 10, 2), 0xffffff, {}, p);
+  for (const l of [1, -1]) {
+    u.aggiungi(ala([[0.25, -0.55, 1.2, 0.14], [0.5, -0.2, 1.18, 0.11], [2.25, 0.95, 1.5, 0.045, -0.06], [2.38, 1.08, 1.5, 0.03, -0.06]], l), 0xffffff, {}, p);
+    u.aggiungi(ala([[0.25, 1.5, 2.1, 0.07], [1.15, 1.95, 2.3, 0.03, 0.02]], l), 0xffffff, {}, p);
+  }
+  u.aggiungi(ala([[0, 0.9, 2.05, 0.06], [0.95, 1.85, 2.4, 0.025]], 1), 0xffffff, { y: 0.24, rz: Math.PI / 2 }, tintaFissa(L, 2.5, 1.2));
+  return { geo: u.geometria(), mat: v, fuochi: [[0, 0, 2.3]], luce: [0xfff4e0, 0xff8a30], scala: 1 };
+}
+
+// Nero con le strisce gialle, piccolo e cattivo (il kamikaze del 2D)
+function kamikaze() {
+  const L = 2.7, p = dallAlto(L), G = '#b98a1a', A = '#94481c', v = new Livrea(512, L, '#2c343e', 13), u = new Unione();
+  v.area([[0.45, -0.6], [0.85, -0.3], [0.8, -0.12], [0.4, -0.4]], G, { specchia: true });
+  v.area([[0.45, -0.25], [0.95, 0.1], [0.9, 0.26], [0.42, -0.06]], G, { specchia: true });
+  v.area([[2.0, 0.5], [2.7, 0.6], [2.7, 1.6], [2.0, 1.5]], G, { specchia: true });
+  v.area([[1.15, 0.5], [1.32, 0.55], [1.32, 1.3], [1.15, 1.3]], A, { specchia: true });
+  v.area([[0.2, -1.5], [0.34, -1.5], [0.44, -0.3], [0.3, -0.3]], A, { specchia: true });
+  v.area([[0.95, 1.95], [1.5, 1.95], [1.5, 2.6], [0.95, 2.6]], G, { specchia: true });
+  v.area([[-0.35, 1.95], [0.35, 1.95], [0.35, 2.6], [-0.35, 2.6]], '#4a3a30', METALLO);
+  v.area([[-0.1, -1.55], [0.1, -1.55], [0.2, -1.1], [0.18, -0.4], [-0.18, -0.4], [-0.2, -1.1]], '#5d7f95', { metallo: 0.85, ruvido: 0.07 });
+  v.righe([[0, -1.8, 0.35, -1.8], [0.2, 0.3, 0.6, 0.3], [0.2, 1.1, 0.6, 1.1], [0.55, -0.2, 0.55, 1.6], [0.6, 1.3, 2.2, 1.35], [1.6, 0.5, 1.6, 1.35]], { colore: 'rgba(0,0,0,0.7)' });
+  v.usura(0.9, [[0, 2.1, 0.5, 0.6]]);
+  u.aggiungi(fusoliera([[-2.6, 0.02, 0.02], [-2.2, 0.13, 0.11], [-1.5, 0.27, 0.22], [-0.7, 0.42, 0.3], [0.2, 0.52, 0.33], [1.1, 0.46, 0.31], [1.8, 0.34, 0.28], [2.3, 0.24, 0.22]], 14, 3), 0xffffff, {}, p);
+  u.aggiungi(fusoliera([[-1.6, 0.02, 0.02, 0.18], [-1.2, 0.17, 0.16, 0.24], [-0.7, 0.19, 0.18, 0.28], [-0.2, 0.12, 0.08, 0.3], [0.4, 0.03, 0.02, 0.32]], 10, 2), 0xffffff, {}, p);
+  for (const l of [1, -1]) {
+    u.aggiungi(ala([[0.3, -0.75, 1.5, 0.15], [0.9, -0.1, 1.48, 0.1], [2.2, 0.72, 1.35, 0.045, -0.05], [2.32, 0.85, 1.32, 0.03, -0.05]], l), 0xffffff, {}, p);
+    u.aggiungi(ala([[0.3, 1.5, 2.1, 0.07], [1.35, 2.05, 2.42, 0.03, 0.2]], l), 0xffffff, {}, p);
+    u.aggiungi(fusoliera([[0.1, 0.02, 0.02, 0.05, l * 0.72], [0.35, 0.11, 0.13, 0.05, l * 0.72], [1.4, 0.11, 0.13, 0.05, l * 0.72], [1.6, 0.05, 0.05, 0.05, l * 0.72]], 8, 2), 0xffffff, {}, tintaFissa(L, 0.5, 0.8));
+  }
+  return { geo: u.geometria(), mat: v, fuochi: [[0, 0, 2.2]], luce: [0xfff0c8, 0xff4a12], scala: 0.98 };
+}
+
+// Prima generazione: caccia a elica, verde oliva consumato
+function elica() {
+  const L = 2.8, p = dallAlto(L), v = new Livrea(512, L, '#5d6340', 14), u = new Unione(), G = '#c9951d';
+  v.area([[0.4, -1.1], [2.8, -0.9], [2.8, 0.6], [0.4, 0.5]], '#666c48', { specchia: true });
+  v.area([[0.8, -1.1], [1.5, -1.05], [1.2, 0.5], [0.6, 0.5]], '#4c5436', { specchia: true });
+  v.area([[1.9, -1.1], [2.15, -1.1], [2.15, 0.6], [1.9, 0.6]], '#d8d4c4', { specchia: true });
+  v.area([[2.5, -1.1], [2.8, -1.1], [2.8, 0.6], [2.5, 0.6]], G, { specchia: true });
+  v.area([[-0.6, -2.15], [0.6, -2.15], [0.6, -1.85], [-0.6, -1.85]], G);
+  v.area([[-0.6, -2.8], [0.6, -2.8], [0.6, -2.15], [-0.6, -2.15]], '#8e2a1c', { ruvido: 0.35 });
+  v.area([[-0.17, -0.75], [0.17, -0.75], [0.17, 0.35], [-0.17, 0.35]], '#54707c', { metallo: 0.7, ruvido: 0.08 });
+  v.righe([[0, -0.75, 0.2, -0.75], [0, -0.4, 0.2, -0.4], [0, 0, 0.2, 0]], { colore: '#3a3f2a', largo: 0.04 });
+  v.righe([[0, -1.5, 0.5, -1.5], [0, -1.0, 0.5, -1.0], [0.7, -1, 0.7, 0.4], [1.3, -0.9, 1.3, 0.3], [0.5, 0.22, 2.4, 0.16], [0, 0.9, 0.4, 0.9], [0, 1.4, 0.3, 1.4]]);
+  v.usura(1, [[0.42, -1.1, 0.14, 0.7], [-0.42, -1.1, 0.14, 0.7]]);
+  u.aggiungi(fusoliera([[-2.5, 0.02, 0.02], [-2.36, 0.12, 0.12], [-2.12, 0.2, 0.2], [-2.1, 0.42, 0.42], [-1.8, 0.47, 0.47], [-1.1, 0.45, 0.47], [-0.2, 0.4, 0.44], [0.8, 0.26, 0.3], [1.9, 0.1, 0.14], [2.15, 0.02, 0.06]], 16, 2), 0xffffff, {}, p);
+  u.aggiungi(fusoliera([[-0.85, 0.02, 0.02, 0.36], [-0.6, 0.17, 0.2, 0.42], [-0.1, 0.19, 0.24, 0.42], [0.35, 0.1, 0.12, 0.36], [0.6, 0.02, 0.02, 0.3]], 10, 2), 0xffffff, {}, p);
+  for (const l of [1, -1]) {
+    u.aggiungi(ala([[0.25, -1.1, 0.5, 0.17, -0.12], [1.4, -1.0, 0.42, 0.13, -0.04], [2.3, -0.82, 0.24, 0.08, 0.04], [2.62, -0.6, 0.02, 0.04, 0.06]], l), 0xffffff, {}, p);
+    u.aggiungi(ala([[0.05, 1.3, 1.95, 0.06, 0.06], [0.85, 1.42, 1.9, 0.04, 0.06], [1.0, 1.56, 1.8, 0.02, 0.06]], l), 0xffffff, {}, p);
+    for (const x of [1.0, 1.25]) u.aggiungi(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), 0xffffff, { x: l * x, y: -0.06, z: -1.2, rx: Math.PI / 2 }, tintaFissa(L, 0.17, -0.75));
+  }
+  u.aggiungi(ala([[0, 1.15, 2.0, 0.06], [0.7, 1.5, 2.1, 0.04], [0.85, 1.7, 2.05, 0.02]], 1), 0xffffff, { y: 0.1, rz: Math.PI / 2 }, p);
+  return { geo: u.geometria(), mat: v, fuochi: [], luce: [0xffffff, 0xffffff], scala: 1.02 };
+}
+
+const COSTRUTTORI = { elica, pattuglia, scorta, kamikaze };
+function pale() {
+  const g = new THREE.Group(), u = new Unione();
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; u.aggiungi(new THREE.BoxGeometry(0.13, 1.2, 0.03), 0x24221f, { x: -Math.sin(a) * 0.6, y: Math.cos(a) * 0.6, rz: a }); }
+  const giro = new THREE.Mesh(u.geometria(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }));
+  g.add(giro, new THREE.Mesh(new THREE.CircleGeometry(1.2, 28), new THREE.MeshBasicMaterial({ color: 0xd8dcda, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })));
+  g.position.z = -2.28;
+  return g;
+}
+const pronti = {};
+function preparaCaccia(aspetto) {
+  const c = COSTRUTTORI[aspetto]();
+  const materiale = c.mat.materiale();
+  const bruciato = materiale.clone();
+  bruciato.color.set(0x4a423c);
+  const f = fiamma(...c.luce), fuochi = new Unione();
+  for (const [x, y, z] of c.fuochi) fuochi.aggiungi(f, 0xffffff, { x, y, z, sx: 0.72, sy: 0.72, sz: 0.62 });
+  // la fiamma porta già i suoi colori: si copiano, perché Unione tiene solo la sfumatura
+  const tinte = [...Array(c.fuochi.length)].flatMap(() => Array.from(f.attributes.color.array));
+  const gFuochi = fuochi.geometria();
+  gFuochi.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3));
+  pronti[aspetto] = { geo: c.geo, materiale, bruciato, fuochi: gFuochi, materialeFuochi: materialeFiamma(), scala: c.scala };
+}
+
+export function creaCaccia(aspetto = 'pattuglia') {
+  if (!pronti[aspetto]) preparaCaccia(aspetto);
+  const p = pronti[aspetto];
+  const gruppo = new THREE.Group(), girato = new THREE.Group();
+  const corpo = new THREE.Mesh(p.geo, p.materiale), fuochi = new THREE.Mesh(p.fuochi, p.materialeFuochi);
   corpo.castShadow = true;
-  const elica = new THREE.Mesh(formeCaccia.elica, formeCaccia.materiale);
-  const disco = new THREE.Mesh(formeCaccia.disco, formeCaccia.materialeDisco);
-  elica.position.z = disco.position.z = 1.55;
-  gruppo.add(corpo, elica, disco);
-  gruppo.scale.setScalar(1.08);
+  girato.rotation.y = Math.PI;
+  girato.add(corpo);
+  const ruota = aspetto === 'elica' ? pale() : null;
+  girato.add(ruota || fuochi);
+  gruppo.add(girato);
+  gruppo.scale.setScalar(p.scala);
   return {
-    gruppo, elica,
-    brucia(si) { corpo.material = elica.material = si ? formeCaccia.bruciato : formeCaccia.materiale; disco.visible = !si; },
+    gruppo, fuochi, ruota, aspetto,
+    brucia(si) { corpo.material = si ? p.bruciato : p.materiale; fuochi.visible = !si; if (ruota) ruota.visible = !si; },
   };
 }
+export const ASPETTI = Object.keys(COSTRUTTORI);
 
-// ---- Oggetti da raccogliere ----
+// ---- Oggetti da raccogliere: casse di metallo col segno luminoso ----
 export function creaRaccolta(tipo) {
-  const gruppo = new THREE.Group();
+  const gruppo = new THREE.Group(), cura = tipo === 'riparazione', colore = cura ? 0x2bff86 : 0xffb300;
   const u = new Unione();
-  if (tipo === 'riparazione') {
-    u.aggiungi(new THREE.BoxGeometry(1.7, 0.5, 0.56), 0xffffff).aggiungi(new THREE.BoxGeometry(0.56, 0.5, 1.7), 0xffffff);
-  } else {
-    u.aggiungi(new THREE.OctahedronGeometry(0.95), 0xffd23c, { sy: 1.2 });
-  }
-  const colore = tipo === 'riparazione' ? 0x3dff8b : 0xffb300;
-  const pezzo = new THREE.Mesh(u.geometria(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: colore, emissiveIntensity: 0.35 }));
-  const anello = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 6, 24), new THREE.MeshBasicMaterial({ color: colore }));
-  anello.rotation.x = Math.PI / 2;
+  u.aggiungi(new THREE.CylinderGeometry(1.15, 1.3, 0.5, 8), 0x3c434b).aggiungi(new THREE.CylinderGeometry(1.0, 1.15, 0.18, 8), 0x8d969e, { y: 0.32 });
+  const pezzo = new THREE.Group();
+  const cassa = new THREE.Mesh(u.geometria(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.8, roughness: 0.35 }));
+  cassa.castShadow = true;
+  const s = new Unione();
+  if (cura) s.aggiungi(new THREE.BoxGeometry(1.3, 0.2, 0.42), 0xffffff, { y: 0.45 }).aggiungi(new THREE.BoxGeometry(0.42, 0.2, 1.3), 0xffffff, { y: 0.45 });
+  else for (const z of [-0.3, 0.25]) for (const l of [1, -1]) s.aggiungi(new THREE.BoxGeometry(0.72, 0.2, 0.24), 0xffffff, { x: l * 0.24, y: 0.45, z, ry: -l * 0.75 });
+  pezzo.add(cassa, new THREE.Mesh(s.geometria(), new THREE.MeshBasicMaterial({ color: colore })));
+  const anello = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.75, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
   gruppo.add(pezzo, anello);
   return { gruppo, pezzo, anello };
 }

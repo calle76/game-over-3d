@@ -1,0 +1,221 @@
+// PITTURE: le immagini che ricoprono aerei, campi, case, alberi, nuvole e fumo.
+// Sono tutte calcolate qui all'avvio: nessun file esterno.
+import * as THREE from 'three';
+import { creaCaso } from './regole.js';
+
+export function foglio(l, a = l) {
+  const c = document.createElement('canvas');
+  c.width = l; c.height = a;
+  return c;
+}
+
+// Rumore morbido che si ripete senza giunte: n x n valori fra 0 e 1.
+export function rumore(n, maglia, strati, seme) {
+  const r = creaCaso(seme), tot = new Float32Array(n * n);
+  let forza = 1, somma = 0;
+  for (let s = 0; s < strati && maglia <= n; s++, maglia *= 2, forza *= 0.52) {
+    const g = Float32Array.from({ length: maglia * maglia }, () => r());
+    for (let y = 0; y < n; y++) {
+      const v = (y / n) * maglia, j = Math.floor(v), tv = v - j, sv = tv * tv * (3 - 2 * tv);
+      const a = j * maglia, b = ((j + 1) % maglia) * maglia;
+      for (let x = 0; x < n; x++) {
+        const u = (x / n) * maglia, i = Math.floor(u), tu = u - i, su = tu * tu * (3 - 2 * tu), i2 = (i + 1) % maglia;
+        const alto = g[a + i] + (g[a + i2] - g[a + i]) * su, basso = g[b + i] + (g[b + i2] - g[b + i]) * su;
+        tot[y * n + x] += (alto + (basso - alto) * sv) * forza;
+      }
+    }
+    somma += forza;
+  }
+  let min = 9, max = 0;
+  for (let i = 0; i < tot.length; i++) { tot[i] /= somma; min = Math.min(min, tot[i]); max = Math.max(max, tot[i]); }
+  for (let i = 0; i < tot.length; i++) tot[i] = (tot[i] - min) / (max - min);
+  return tot;
+}
+
+// Dipinge punto per punto: f(x, y, indice) restituisce [rosso, verde, blu, opacità].
+export function punti(l, a, f) {
+  const c = foglio(l, a), x = c.getContext('2d'), d = x.createImageData(l, a);
+  for (let j = 0, i = 0; j < a; j++) for (let k = 0; k < l; k++, i++) {
+    const p = f(k, j, i);
+    d.data[i * 4] = p[0]; d.data[i * 4 + 1] = p[1]; d.data[i * 4 + 2] = p[2]; d.data[i * 4 + 3] = p[3] ?? 255;
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+
+export function immagine(c, { colore = true, ripeti = false, aniso = 4 } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  if (colore) t.colorSpace = THREE.SRGBColorSpace;
+  if (ripeti) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = aniso;
+  return t;
+}
+
+const misto = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+// ---- Colture viste dall'alto: 256 punti = 20 unità di terreno ----
+export function colture() {
+  const n = 256, fine = rumore(n, 64, 3, 11), largo = rumore(n, 4, 5, 12), grana = rumore(n, 128, 2, 13);
+  const campo = (scuro, chiaro, righe, peso, sporco = 0.5) => punti(n, n, (x, y, i) => {
+    const onda = righe ? 0.5 + 0.5 * Math.sin(((x + (largo[i] - 0.5) * 5) / n) * righe * Math.PI * 2) : 0.5;
+    const t = onda * peso + fine[i] * (1 - peso) * 0.6 + grana[i] * (1 - peso) * 0.4;
+    const c = misto(scuro, chiaro, t), k = 1 + (largo[i] - 0.5) * sporco * 0.5;
+    return [c[0] * k, c[1] * k, c[2] * k];
+  });
+  return {
+    grano: campo([158, 128, 70], [212, 184, 118], 32, 0.2),
+    stoppie: campo([146, 118, 76], [206, 182, 132], 20, 0.45),
+    mais: campo([50, 62, 36], [98, 112, 62], 24, 0.5),
+    prato: campo([84, 94, 56], [132, 140, 88], 0, 0, 0.9),
+    medica: campo([70, 86, 48], [106, 122, 70], 12, 0.15, 0.7),
+    arato: campo([78, 57, 42], [128, 98, 72], 26, 0.45, 0.8),
+    terra: campo([122, 98, 72], [164, 138, 104], 14, 0.2, 0.9),
+    vigna: campo([136, 118, 80], [62, 84, 38], 14, 0.75),
+    bosco: punti(n, n, (x, y, i) => { const t = fine[i] * 0.6 + grana[i] * 0.4; const c = misto([22, 34, 16], [84, 102, 48], t * t * 1.4); return c; }),
+  };
+}
+
+// Macchie larghe, chiare e scure, da stendere sui campi perché non sembrino piastrelle.
+export function macchie() {
+  const n = 256, a = rumore(n, 3, 6, 21);
+  return punti(n, n, (x, y, i) => { const v = (a[i] - 0.5) * 2; return v > 0 ? [255, 236, 190, v * 62] : [26, 24, 8, -v * 105]; });
+}
+
+// Grana fitta del terreno: moltiplica il colore da vicino.
+export function dettaglio() {
+  const n = 256, a = rumore(n, 32, 4, 31), b = rumore(n, 8, 3, 32);
+  return immagine(punti(n, n, (x, y, i) => { const v = 128 + (a[i] - 0.5) * 120 + (b[i] - 0.5) * 50; return [v, v, v]; }), { colore: false, ripeti: true });
+}
+
+// ---- Quattro riquadri in un'immagine sola: 0 foglie, 1 tegole, 2 muro con finestre, 3 intonaco liscio ----
+export function rivestimenti() {
+  const c = foglio(1024), x = c.getContext('2d'), n = 512;
+  const a = rumore(n, 24, 4, 41), b = rumore(n, 90, 2, 42), d = rumore(n, 5, 5, 43);
+  x.drawImage(punti(n, n, (i, j, k) => { const v = 90 + 165 * Math.pow(a[k] * 0.62 + b[k] * 0.38, 1.25) * 1.25; return [v, v, v * 0.9]; }), 0, 0);
+  x.drawImage(punti(n, n, (i, j, k) => {
+    const coppo = Math.abs(Math.sin((i / n) * Math.PI * 22)), fila = (j % 24) / 24;
+    const v = (130 + 90 * coppo) * (0.72 + 0.28 * fila) * (0.72 + d[k] * 0.5) * (0.85 + b[k] * 0.3);
+    return [v, v, v];
+  }), n, 0);
+  const muro = (i, j, k) => { const v = 205 + (d[k] - 0.5) * 70 + (b[k] - 0.5) * 30 - Math.max(0, j - 440) * 0.6; return [v, v, v]; };
+  const liscio = punti(n, n, muro);
+  x.drawImage(liscio, 0, n); x.drawImage(liscio, n, n);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+    const px = 42 + i * 120, py = n + 80 + j * 210;
+    x.fillStyle = '#6d6a60'; x.fillRect(px - 6, py - 6, 68, 112);
+    x.fillStyle = '#20262c'; x.fillRect(px, py, 56, 100);
+    x.fillStyle = '#4d6650'; x.fillRect(px - 24, py, 20, 100); x.fillRect(px + 60, py, 20, 100);
+  }
+  return immagine(c);
+}
+
+// ---- Livree: la pelle degli aerei dipinta dall'alto, come su un modellino ----
+// Ogni livrea copre da -L a +L in larghezza e lunghezza, col muso in alto (z negativo).
+export class Livrea {
+  constructor(lato, L, fondo, seme = 1) {
+    this.n = lato; this.L = L; this.r = creaCaso(seme);
+    this.c = foglio(lato); this.m = foglio(lato);        // colore; lucentezza (verde = ruvido, blu = metallo)
+    this.x = this.c.getContext('2d'); this.y = this.m.getContext('2d');
+    for (const t of [this.x, this.y]) { const k = lato / (2 * L); t.setTransform(k, 0, 0, k, lato / 2, lato / 2); t.lineJoin = 'round'; }
+    this.area([[-L, -L], [L, -L], [L, L], [-L, L]], fondo);
+  }
+  // ruvido e metallo fra 0 e 1. specchia: ripete dall'altro lato
+  area(p, colore, { ruvido = 0.42, metallo = 0.15, specchia = false } = {}) {
+    for (const lato of specchia ? [1, -1] : [1]) for (const [t, tinta] of [[this.x, colore], [this.y, `rgb(0,${ruvido * 255 | 0},${metallo * 255 | 0})`]]) {
+      t.fillStyle = tinta; t.beginPath();
+      p.forEach(([a, b], i) => (i ? t.lineTo(a * lato, b) : t.moveTo(a * lato, b)));
+      t.closePath(); t.fill();
+    }
+    return this;
+  }
+  righe(lista, { colore = 'rgba(20,24,30,0.55)', largo = 0.018, specchia = true } = {}) {
+    const t = this.x;
+    for (const lato of specchia ? [1, -1] : [1]) for (const [x1, z1, x2, z2] of lista) {
+      for (const [scarto, tinta] of [[0, colore], [largo, 'rgba(255,255,255,0.22)']]) {
+        t.strokeStyle = tinta; t.lineWidth = largo;
+        t.beginPath(); t.moveTo(x1 * lato, z1 + scarto); t.lineTo(x2 * lato, z2 + scarto); t.stroke();
+      }
+    }
+    return this;
+  }
+  rivetti(lista) {
+    this.x.fillStyle = 'rgba(25,28,34,0.5)';
+    for (const lato of [1, -1]) for (const [x1, z1, x2, z2] of lista) {
+      const n = Math.floor(Math.hypot(x2 - x1, z2 - z1) / 0.07);
+      for (let i = 0; i <= n; i++) this.x.fillRect((x1 + (x2 - x1) * i / n) * lato - 0.007, z1 + (z2 - z1) * i / n, 0.014, 0.014);
+    }
+    return this;
+  }
+  // colpi, fuliggine e vernice consumata
+  usura(forza, fuliggine = []) {
+    const { x, n, L, r } = this;
+    for (const [fx, fz, largo, lungo] of fuliggine) {
+      const g = x.createRadialGradient(fx, fz, 0, fx, fz, lungo);
+      g.addColorStop(0, 'rgba(18,15,13,0.75)'); g.addColorStop(1, 'rgba(18,15,13,0)');
+      x.save(); x.translate(fx, 0); x.scale(largo / lungo, 1); x.translate(-fx, 0);
+      x.fillStyle = g; x.fillRect(fx - lungo, fz - lungo, lungo * 2, lungo * 2); x.restore();
+    }
+    const a = rumore(256, 6, 6, 51), velo = punti(256, 256, (i, j, k) => [34, 28, 20, Math.max(0, a[k] - 0.45) * 210 * forza]);
+    x.drawImage(velo, -L, -L, 2 * L, 2 * L);
+    for (let i = 0; i < 260 * forza; i++) {
+      x.fillStyle = r() < 0.5 ? 'rgba(210,214,220,0.5)' : 'rgba(30,28,26,0.35)';
+      x.fillRect((r() * 2 - 1) * L, (r() * 2 - 1) * L, 0.012 + r() * 0.02, 0.03 + r() * 0.12);
+    }
+    return this;
+  }
+  materiale(extra = {}) {
+    const lucido = immagine(this.m, { colore: false });
+    return new THREE.MeshStandardMaterial({ map: immagine(this.c), roughnessMap: lucido, metalnessMap: lucido, roughness: 1, metalness: 1, envMapIntensity: 1, ...extra });
+  }
+}
+
+// ---- Cielo riflesso sul metallo ----
+export function cieloRiflesso(renderer) {
+  const c = foglio(64, 128), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
+  for (const [k, t] of [[0, '#4f86c6'], [0.3, '#8fb9e0'], [0.48, '#f3f1e6'], [0.52, '#a3a27e'], [1, '#55593a']]) g.addColorStop(k, t);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 128);
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: immagine(c), side: THREE.BackSide })));
+  const sole = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(14, 12, 9) }));
+  sole.position.set(-26, 30, -8);
+  s.add(sole);
+  const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, 0.02).texture;
+  p.dispose();
+  return t;
+}
+
+// ---- Nuvole e fumo ----
+// Un batuffolo: bordi sfrangiati, lato del sole chiaro e pancia in ombra.
+export function batuffolo(n, seme, morbido, minimo = 0.45) {
+  const a = rumore(n, 4, 6, seme), b = rumore(n, 3, 3, seme + 1);
+  const alto = (x, y) => {
+    x = Math.max(0, Math.min(n - 1, x | 0)); y = Math.max(0, Math.min(n - 1, y | 0));
+    const u = (x / n - 0.5) * 2, v = (y / n - 0.5) * 2, k = y * n + x;
+    return Math.max(0, 1 - Math.hypot(u, v) * 1.12 + (a[k] - 0.5) * 1.25 + (b[k] - 0.5) * 0.5) * Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 5);
+  };
+  return punti(n, n, (x, y) => {
+    const h = alto(x, y);
+    if (h <= 0) return [255, 255, 255, 0];
+    const p = n / 40, luce = (alto(x + p, y + p * 0.6) - alto(x - p, y - p * 0.6)) * 1.5;
+    const v = Math.max(minimo, Math.min(1, 0.8 + (1 - minimo) * 0.2 + luce * (1.45 - minimo) + h * 0.12));
+    return [255 * v, 255 * Math.min(1, v * 1.01), 255 * Math.min(1, v * 1.045), 255 * Math.min(1, h * morbido)];
+  });
+}
+
+// Scia luminosa dei colpi: nucleo bianco e alone colorato.
+export function traccia(colore) {
+  const k = new THREE.Color(colore).convertLinearToSRGB();
+  return immagine(punti(32, 128, (x, y) => {
+    const u = Math.abs(x / 31 - 0.5) * 2, v = y / 127, lungo = Math.min(1, v * 9) * Math.pow(1 - v, 0.7);
+    const nucleo = Math.max(0, 1 - u * 3.2) * lungo, alone = Math.pow(Math.max(0, 1 - u), 2) * lungo;
+    return [255 * Math.min(1, k.r * alone + nucleo), 255 * Math.min(1, k.g * alone + nucleo), 255 * Math.min(1, k.b * alone + nucleo)];
+  }));
+}
+export function globo() {
+  return immagine(punti(64, 64, (x, y) => {
+    const d = Math.hypot(x / 31.5 - 1, y / 31.5 - 1);
+    if (d < 0.34) return [255, 250, 215, 255];
+    if (d < 0.52) { const t = (d - 0.34) / 0.18; return [255, 250 - 130 * t, 215 - 190 * t, 255]; }
+    return [255, 84, 18, 255 * Math.pow(Math.max(0, 1 - (d - 0.52) / 0.48), 1.8) * 0.85];
+  }));
+}

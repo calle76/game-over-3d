@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { creaMondo, passo } from '../js/mondo.js';
+import { CAMPO } from '../js/regole.js';
 import { creaPilota } from '../js/pilota.js';
 
-const SEMI = Number(process.env.SEMI || 20), SECONDI = 120;
+const SEMI = Number(process.env.SEMI || 20), SECONDI = 150;
 
 function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
   const m = creaMondo({ seme, ...mondoOpzioni }), pilota = creaPilota(opzioni);
@@ -16,16 +17,16 @@ function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
       if (e.tipo === 'colpito') r.colpiti++;
       if (e.tipo === 'arrivoQuota') r.cambi++;
       if (e.tipo === 'sparoNemico') r.spariNemici++;
-      if (e.tipo === 'abbattuto') assert.ok(e.f < 38.4, `abbattuto fuori dallo schermo, seme ${seme}`);
+      if (e.tipo === 'abbattuto') assert.ok(e.f < CAMPO.fVisibile + 1, `abbattuto fuori dallo schermo, seme ${seme}`);
     }
-    const qui = m.nemici.filter((n) => Math.abs(n.y - m.ufo.y) < 2 && n.f < 38.4).length;
+    const qui = m.nemici.filter((n) => Math.abs(n.y - m.ufo.y) < 2 && n.f < CAMPO.fVisibile + 1).length;
     r.vuoto = qui || m.ufo.passaggio ? 0 : r.vuoto + 1 / 60;
     r.vuotoMax = Math.max(r.vuotoMax, r.vuoto);
     r.folla = Math.max(r.folla, m.nemici.length);
     r.colpiMax = Math.max(r.colpiMax, m.colpi.length, m.colpiNemici.length);
     if (m.ufo.quota === 'bassa') r.inBasso += 1 / 60;
     for (const v of [m.ufo.x, m.ufo.f, m.ufo.y]) assert.ok(Number.isFinite(v), `numero rotto, seme ${seme}`);
-    assert.ok(Math.abs(m.ufo.x) <= 19 && m.ufo.f >= 9.5 && m.ufo.f <= 30, 'UFO fuori dal campo');
+    assert.ok(Math.abs(m.ufo.x) <= CAMPO.xMax && m.ufo.f >= CAMPO.fMin && m.ufo.f <= CAMPO.fMax, 'UFO fuori dal campo');
   }
   return r;
 }
@@ -57,10 +58,10 @@ test('chi sta fermo viene colpito', () => {
   const colpiti = [];
   for (let s = 1; s <= SEMI; s++) {
     const m = creaMondo({ seme: s }); let n = 0;
-    for (let i = 0; i < 7200 && !m.finita; i++) { passo(m, { dx: 0, df: 0, fuoco: false, quota: false }, 1 / 60); n += m.eventi.filter((e) => e.tipo === 'colpito').length; }
+    for (let i = 0; i < 9000 && !m.finita; i++) { passo(m, { dx: 0, df: 0, fuoco: false, quota: false }, 1 / 60); n += m.eventi.filter((e) => e.tipo === 'colpito').length; }
     colpiti.push(n);
   }
-  console.log('fermo, colpi presi in 120 s:', media(colpiti).toFixed(1));
+  console.log('fermo, colpi presi in 150 s:', media(colpiti).toFixed(1));
   assert.ok(colpiti.every((n) => n >= 3));
 });
 

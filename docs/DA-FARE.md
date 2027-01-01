@@ -1,6 +1,6 @@
 # Da fare, in ordine
 
-## Passo 1: prova di volo
+## Passo 1: prova di volo (rifatta nella 0.2.0)
 1. Ale gioca e dice: velocità, quota (i 3 secondi di attesa vanno bene?), suoni, visibilità dei proiettili.
 2. Ale preme T e manda l'esito della misura.
 
@@ -14,7 +14,7 @@
 9. Musica.
 
 ## Passo 3: il resto
-10. La Terra impara; livelli con nebbia, pioggia, notte e fulmini.
+10. La Terra impara anche fra un livello e l'altro (dentro il livello c'è già); livelli con nebbia, pioggia, notte e fulmini.
 11. Boss di seconda e terza generazione.
 12. Negozio fra un livello e l'altro.
 13. Finale pacifista.

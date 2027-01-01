@@ -6,7 +6,7 @@ Sparatutto 3D che si gioca nel browser. Tu sei l'invasore.
 
 | Tasto | Azione |
 |---|---|
-| I J K L, W A S D o frecce | muovi l'UFO |
+| I J K L, W A S D o frecce | muovi la navicella |
 | Spazio | spara |
 | Q | cambia quota |
 | P / M | pausa / audio |

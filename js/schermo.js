@@ -18,6 +18,7 @@ export function creaSchermo() {
       for (const e of m.eventi) {
         if (e.tipo === 'colpito') messaggio(NOMI[e.danno], 'male');
         else if (e.tipo === 'quotaBloccata') messaggio(NOMI.quota, 'male');
+        else if (e.tipo === 'evoluzione') messaggio('LA TERRA IMPARA: ' + e.nome, 'male');
         else if (e.tipo === 'quotaAnnullata') messaggio('CAMBIO QUOTA ANNULLATO');
         else if (e.tipo === 'raccolta') messaggio({ arma: 'ARMA POTENZIATA', riparazione: 'RIPARATO', medaglia: 'ENCOMIO +300' }[e.cosa], 'bene');
       }

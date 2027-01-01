@@ -26,11 +26,13 @@ const ROTTURE = [
   ['mondo.js', 'Math.sign(u.vx) === lato ? 0.4 : 1', 'false ? 0.4 : 1', 'stabilizzatori senza effetto'],
   ['mondo.js', 'Math.sign(u.vf) === verso ? 0.4 : 1', 'false ? 0.4 : 1', 'motore senza effetto'],
   ['mondo.js', 'Math.atan2(u.x - n.x, n.f - u.f)', '0', 'i nemici non mirano'],
-  ['mondo.js', 'm.punti += 100;', '', 'nessun punto per gli abbattimenti'],
+  ['mondo.js', 'm.punti += n.punti;', '', 'nessun punto per gli abbattimenti'],
   ['mondo.js', 'm.punti += 300;', '', 'la medaglia non dà punti'],
   ['mondo.js', 'u.armaPersa = 0;  //', 'u.arma += u.armaPersa; u.armaPersa = 0;  //', 'perdere la vita ridà l\'arma'],
   ['tempo.js', 'resto -= PASSO; n++;', 'resto = 0; n++;', 'velocità diversa su schermi diversi'],
   ['mondo.js', 'k.f < R.CAMPO.fVisibile &&', '', 'si abbatte fuori dallo schermo'],
+  ['regole.js', 'Math.floor(t / DURATA_GENERAZIONE)', '0', 'i nemici non si evolvono'],
+  ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 
 // Copia il gioco, lo rompe (se richiesto) e lancia i collaudi. Restituisce true se sono verdi.

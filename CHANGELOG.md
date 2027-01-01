@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.2.0 (1 gennaio 2027): la navicella vera
+- La navicella è quella del gioco 2D: bianca con la striscia rossa, ali a freccia, due motori a fiamma blu. Non è più un disco volante.
+- Visuale molto più lontana; campo di gioco più largo e più profondo, velocità adeguate.
+- Grafica realistica: aerei con pannelli, usura e riflessi; campagna dipinta come una foto aerea; Po che riflette; case, boschi, nuvole, fuoco e fumo rifatti.
+- I nemici si evolvono nel tempo: elica, poi ogni 40 secondi i jet del 2D (grigio e rosso, azzurro, nero), più veloci; gli ultimi due reggono un colpo.
+
 ## 0.1.0 (1 gennaio 2027): prova di volo
 - UFO con inerzia, due quote vere con discesa e salita, cinque livelli d'arma, sequenza dei danni, riparazioni.
 - Un nemico, il caccia a elica, con cinque modi di arrivare; abbattuto, precipita e si schianta.

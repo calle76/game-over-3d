@@ -1,14 +1,14 @@
 // REGOLE: numeri e regole pure del gioco (danni, armi, quota). Niente grafica, niente suoni.
-// Unità: campo largo 40 (x da -20 a 20); "f" è la distanza in avanti, "y" l'altezza dal suolo.
+// Unità: campo largo 58 (x da -29 a 29); "f" è la distanza in avanti, "y" l'altezza dal suolo.
 
-export const CAMPO = { xMax: 19, fMin: 9.5, fMax: 30, fNascita: 46, fUscita: 2, fVisibile: 37.5 };  // fVisibile: bordo alto dello schermo
+export const CAMPO = { xMax: 28, fMin: 12, fMax: 42, fNascita: 66, fUscita: 3, fVisibile: 57 };  // fVisibile: bordo alto dello schermo
 export const QUOTA_ALTA = 34;
 export const QUOTA_BASSA = 8;
 export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza del cambio
 export const DURATA_PASSAGGIO = 1.8;  // secondi per scendere o salire
-export const VELOCITA_UFO = 20;
-export const VELOCITA_TERRENO = 11;
-export const VELOCITA_COLPO = 46;
+export const VELOCITA_UFO = 28;
+export const VELOCITA_TERRENO = 15;
+export const VELOCITA_COLPO = 68;
 export const VELOCITA_COLPO_NEMICO = 15;
 export const PAUSA_SPARO = 0.2;
 export const INVULNERABILE = 1.5;
@@ -16,6 +16,16 @@ export const VITE = 3;
 export const LIVELLO_ARMA_MAX = 5;
 export const MIRA_MAX = Math.PI / 3;  // i nemici sparano solo in un cono di 60 gradi verso il basso
 export const INTERMEDI = ['stabilizzatori', 'motore', 'arma'];
+
+// La Terra impara: ogni 40 secondi entra in servizio una generazione di aerei più moderna.
+export const DURATA_GENERAZIONE = 40;
+export const GENERAZIONI = [
+  { aspetto: 'elica', velocita: 14, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
+  { aspetto: 'pattuglia', velocita: 17, pausa: 1.8, hp: 1, punti: 150, nome: 'PRIMI JET' },
+  { aspetto: 'scorta', velocita: 19, pausa: 1.6, hp: 2, punti: 200, nome: 'JET A FRECCIA' },
+  { aspetto: 'kamikaze', velocita: 22, pausa: 1.5, hp: 2, punti: 250, nome: 'CACCIA NERI' },
+];
+export function generazione(t) { return Math.min(GENERAZIONI.length - 1, Math.floor(t / DURATA_GENERAZIONE)); }
 
 // Numeri a caso ripetibili: stesso seme, stessa partita.
 export function creaCaso(seme) {

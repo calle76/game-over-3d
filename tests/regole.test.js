@@ -121,7 +121,7 @@ test('chi è a un\'altra quota non si tocca', () => {
 
 // ---- Aggiunti dopo la revisione indipendente del 1 gennaio 2027 ----
 const davanti = (m, dati = {}) => m.nemici.push({ id: 1, tipo: 'caccia', x: m.ufo.x, x0: m.ufo.x, f: m.ufo.f + 8, y: m.ufo.y,
-  vx: 0, vf: -11.5, hp: 1, rotta: 'dritta', lato: 1, t: 0, spara: 99, morto: false, ...dati });
+  vx: 0, vf: -14, velocita: 14, pausa: 2, punti: 100, aspetto: 'elica', hp: 1, rotta: 'dritta', lato: 1, t: 0, spara: 99, morto: false, ...dati });
 const raccogli = (m, tipo) => { m.raccolte.push({ tipo, x: m.ufo.x, f: m.ufo.f, y: m.ufo.y, t: 0 }); passo(m, FERMO, 1 / 60); };
 
 test('potenziamento: alza l\'arma fino a 5, poi 300 punti se integro', () => {
@@ -172,7 +172,7 @@ test('stabilizzatori e motore danneggiati: si va piano da un lato solo', () => {
   for (const [nome, asse, comando] of [['stabilizzatori', 'x', 'dx'], ['motore', 'f', 'df']]) {
     for (const lato of [-1, 1]) {
       const strada = (verso, rotto) => {
-        const m = vuoto(); m.ufo.f = 20;
+        const m = vuoto(); m.ufo.f = 25;
         if (rotto) { m.ufo.danni.applicati.push(nome); m.ufo.danni.dettagli[nome] = lato; }
         const prima = m.ufo[asse]; corri(m, 0.3, { ...FERMO, [comando]: verso });
         return Math.abs(m.ufo[asse] - prima);
@@ -185,12 +185,12 @@ test('stabilizzatori e motore danneggiati: si va piano da un lato solo', () => {
 
 test('mira: i proiettili vanno verso il giocatore, mai oltre 60 gradi', () => {
   const m = vuoto();
-  m.ufo.x = 8; davanti(m, { x: -4, x0: -4, f: 34, spara: 0 });
+  m.ufo.x = 8; davanti(m, { x: -4, x0: -4, f: 44, spara: 0 });
   passo(m, FERMO, 1 / 60);
   const c = m.colpiNemici[0], t = (c.f - m.ufo.f) / -c.vf;
   assert.ok(Math.abs(c.x + c.vx * t - m.ufo.x) < 1.5, 'deve arrivare vicino all\'UFO');
   const k = vuoto();
-  k.ufo.x = 19; davanti(k, { x: -19, x0: -19, f: 20, spara: 0 });
+  k.ufo.x = 24; davanti(k, { x: -24, x0: -24, f: 25, spara: 0 });
   passo(k, FERMO, 1 / 60);
   assert.ok(Math.abs(Math.atan2(k.colpiNemici[0].vx, -k.colpiNemici[0].vf) - R.MIRA_MAX) < 1e-9);
 });
@@ -211,4 +211,30 @@ test('stessa velocità su ogni schermo', () => {
   const t = creaTempo(), caso = R.creaCaso(1);
   let prima = 0;
   for (let i = 1; i < 3600; i++) { const ora = i / 60 + (caso() - 0.5) * 0.004; assert.equal(t.passi(ora - prima), 1); prima = ora; }
+});
+
+test('la Terra impara: ogni 40 secondi aerei più moderni, annunciati una volta sola', () => {
+  const m = creaMondo({ seme: 5, immortale: true }), visti = [new Set(), new Set(), new Set(), new Set(), new Set()], annunci = [];
+  let id = 0;
+  for (let i = 0; i < 200 * 60; i++) {
+    passo(m, FERMO, 1 / 60);
+    for (const e of m.eventi) if (e.tipo === 'evoluzione') annunci.push(Math.round(m.t));
+    for (const n of m.nemici) if (n.id > id) { id = n.id; visti[Math.floor(m.t / 40)]?.add(n.aspetto); }
+  }
+  assert.deepEqual(annunci, [40, 80, 120]);
+  assert.deepEqual([...visti[0]], ['elica']);
+  R.GENERAZIONI.forEach((g, i) => assert.ok(visti[i].has(g.aspetto), `manca ${g.aspetto}`));
+  assert.ok(!visti[3].has('elica') && !visti[3].has('pattuglia'));
+  for (let i = 1; i < 4; i++) assert.ok(R.GENERAZIONI[i].velocita > R.GENERAZIONI[i - 1].velocita && R.GENERAZIONI[i].hp >= R.GENERAZIONI[i - 1].hp);
+});
+
+test('un jet corazzato regge il primo colpo e cade al secondo', () => {
+  const m = vuoto();
+  davanti(m, { hp: 2, punti: 200 });
+  const colpo = () => { m.colpi.push({ x: m.nemici[0].x, f: m.nemici[0].f, y: m.ufo.y, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); };
+  colpo();
+  assert.deepEqual([m.nemici.length, m.punti], [1, 0]);
+  assert.ok(m.eventi.some((e) => e.tipo === 'ammaccato'));
+  colpo();
+  assert.deepEqual([m.nemici.length, m.punti], [0, 200]);
 });
