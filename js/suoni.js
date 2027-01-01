@@ -98,8 +98,10 @@ export function creaSuoni() {
     picchiata: () => { if (pronto('picchiata', 0.3)) { nota({ tipo: 'sawtooth', da: 330, a: 980, durata: 1.1, forza: 0.09, attacco: 0.12 }); nota({ tipo: 'sawtooth', da: 337, a: 995, durata: 1.1, forza: 0.06, attacco: 0.12 }); nota({ da: 980, a: 300, durata: 0.5, forza: 0.05, ritardo: 1.1 }); } },
     macerie: () => { if (pronto('macerie', 0.12)) { soffio({ da: 1300, a: 90, durata: 0.9, forza: 0.35 }); for (let i = 0; i < 4; i++) soffio({ filtro: 'bandpass', da: 500 + Math.random() * 700, a: 200, durata: 0.12, forza: 0.22, ritardo: 0.1 + i * 0.13, q: 3 }); } },
     schianto: () => { if (pronto('schianto', 0.08)) { soffio({ da: 700, a: 60, durata: 0.9, forza: 0.38 }); nota({ da: 80, a: 26, durata: 0.7, forza: 0.42 }); } },
+    // tamponamento in strada: lamiera e vetri
+    botta: () => { if (pronto('botta', 0.4)) { soffio({ filtro: 'bandpass', da: 900, a: 300, durata: 0.18, forza: 0.4, q: 1.5 }); soffio({ filtro: 'highpass', da: 5200, a: 3800, durata: 0.3, forza: 0.1, ritardo: 0.06 }); } },
     // uno stormo che si alza: tanti battiti d'ala fitti che si allontanano
-    ali: () => { if (pronto('ali', 1)) for (let i = 0; i < 14; i++) soffio({ filtro: 'bandpass', da: 1500 + Math.random() * 900, a: 700, durata: 0.07, forza: 0.16 * (1 - i / 16), ritardo: i * 0.075 + Math.random() * 0.03, q: 1.2 }); },
+    ali: () => { if (pronto('ali', 1)) for (let i = 0; i < 14; i++) soffio({ filtro: 'bandpass', da: 1500 + Math.random() * 900, a: 700, durata: 0.07, forza: 0.42 * (1 - i / 16), ritardo: i * 0.075 + Math.random() * 0.03, q: 1.2 }); },
     // la protezione para un urto: un rintocco sordo, niente di rotto
     parato: () => { if (pronto('parato', 0.3)) nota({ tipo: 'triangle', da: 620, a: 410, durata: 0.3, forza: 0.14 }); },
     colpito: (e) => {
@@ -156,7 +158,7 @@ export function creaSuoni() {
       if (!motore || ctx.state !== 'running') return;
       const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 28);
       const spinta = v * 0.4 + Math.max(0, m.ufo.gas) * 0.3 + Math.abs(m.ufo.ala) * 0.15 + (m.ufo.passaggio ? 0.45 : 0);
-      motore.g.gain.setTargetAtTime(acceso ? 0.14 + spinta * 0.08 : 0, t, 0.1);
+      motore.g.gain.setTargetAtTime(acceso ? 0.085 + spinta * 0.06 : 0, t, 0.1);
       for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + spinta * 0.3), t, 0.35);
       motore.filtri[1].f.frequency.setTargetAtTime(motore.filtri[1].hz * (1 + spinta * 1.2), t, 0.3);
     },

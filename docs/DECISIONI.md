@@ -39,3 +39,4 @@
 | 1 gen 2027 | Revisore indipendente prima del boss, all'inizio della prossima sessione; suoni e musica in una terza | Ale; momento scelto da Claude |
 | 1 gen 2027 | Zona d'urto fra aerei un po' più larga: con le ali ben sovrapposte il danno c'è | Ale; la misura (3,6) l'ha scelta Claude |
 | 1 gen 2027 | Prima del boss: mezzi sulle strade, piccioni, alberi del viale. Palloni col boss; treno e dirigibile nei livelli dopo | Ale |
+| 1 gen 2027 | I mezzi non sbandano: accostano male o si tamponano, le bici vanno dritte. Motore più basso. Il secondo schema sarà un'altra città | Ale |

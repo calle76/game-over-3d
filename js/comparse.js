@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { cubo } from './terreno.js';
 
-const MAX = 24, PICCIONI = 90;
+const MAX = 40, PICCIONI = 90;
 // Muso verso il fondo (z negativo). Il bianco prende la tinta del mezzo.
 function forme() {
   const ruote = (u, posti, largo, alto) => { for (const z of posti) u.aggiungi(cubo, 0x1b1a19, { z, sx: largo, sy: alto, sz: alto }); return u; };

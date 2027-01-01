@@ -17,13 +17,13 @@ const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
 const DIETRO = { fov: 62, alto: 5.5, indietro: 15, passaggio: 2 };  // visuale da dietro la navicella, per il castello
 export const FORMATO = 2 / 3;  // finestra verticale: si vedono circa 7 decimi del campo, come nel gioco 2D
 const LATO_MAX = 12;     // la telecamera segue la navicella di lato e si ferma qui, al bordo del campo
-const FITTO = { bassa: 1, media: 1.35, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
+const FITTO = { bassa: 1, media: 1.27, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
 const OMBRA_LUNGA = 144, OMBRA_LARGA = 128;  // zona con le ombre: lungo la rotta e di traverso
 export const QUALITA = ['bassa', 'media', 'alta'];
 
 export function creaVista(tela, qualita = 'media') {
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: qualita !== 'bassa', powerPreference: 'high-performance' });
-  const mappa = qualita === 'alta' ? 4096 : 2048;
+  const mappa = { alta: 4096, media: 1536 }[qualita] || 1024;  // 1536 invece di 2048: 0,8 ms in meno sulla scheda di Ale
   renderer.setPixelRatio(FITTO[qualita]);
   renderer.shadowMap.enabled = qualita !== 'bassa';
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -294,6 +294,7 @@ export function creaVista(tela, qualita = 'media') {
     leggiEventi(m);
     terreno.aggiorna(m.scorrimento, tempo, quanto > 0 ? 300 : 122);
     effetti.suoni.push(...vita.aggiorna(m.scorrimento, { f: u.f, bassa: u.quota === 'bassa' && !u.passaggio }, dt));
+    for (const b of vita.botte.splice(0)) { effetti.scintille(b.x, b.y + 0.5, m.scorrimento - b.s, 0xffc27a); effetti.frammenti(b.x, b.y + 0.5, m.scorrimento - b.s, 5, [0x3a3a3a, 0xb8b4a8], { spinta: 4, su: 4, grandi: 0.22, vz: suolo.v }); }
     comparse.aggiorna(vita, m.scorrimento, quanto > 0 ? 300 : 125);
     if (m.castello) {
       const f = m.castello.f;

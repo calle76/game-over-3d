@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.16.1 (1 gennaio 2027): traffico più credibile, motore più basso
+- I mezzi non sbandano più. Quando arriva la navicella bassa c'è chi scappa, chi accosta e resta parcheggiato storto, e chi inchioda e viene tamponato da quello dietro. Le biciclette vanno dritte.
+- Motore della navicella più basso, battito d'ali dei piccioni più forte, rumore di lamiera per i tamponamenti.
+- Più fluido in qualità media: ombre e disegno un po' meno fitti.
+
 ## 0.16.0 (1 gennaio 2027): qualcosa si muove
 - Camion, automobili e biciclette sulla strada di campagna e su viale Cavour. Quando la navicella arriva bassa scappano sbandando; una bomba o un aereo che cade li fa saltare, e resta la carcassa che brucia.
 - Piccioni: posati nelle piazze, in mezzo al viale e davanti al castello. Si alzano tutti insieme e girano fra le torri.

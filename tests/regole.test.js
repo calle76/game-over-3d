@@ -825,18 +825,37 @@ test('mezzi: pochi, fuori dalla città quelli di campagna, mai uno dentro l\'alt
     const scorri = i / 60 * 5.5; v.aggiorna(scorri, { f: 22, bassa: i % 3000 > 1500 }, 1 / 60);
     if (i % 20) continue;
     const campagna = v.mezzi.filter((m) => m.via === 'campagna'); visti = Math.max(visti, campagna.length);
-    assert.ok(campagna.length <= 9 && v.mezzi.length < 60);
+    assert.ok(campagna.length <= 10 && v.mezzi.length < 80);
+    for (const t of ['auto', 'camion', 'bici']) assert.ok(v.mezzi.filter((m) => m.tipo === t && m.s > scorri - 6 && m.s < scorri + 300).length <= 40, `${t}: se ne disegnano 40`);
     for (const m of v.mezzi) assert.ok(Number.isFinite(m.x + m.s + m.y + m.gira));
     for (const m of campagna) assert.ok(m.s < CITTA.da - 4 || m.s > CITTA.a + 4, `campagna a ${m.s}`);
-    for (const a of v.mezzi) for (const b of v.mezzi) if (a !== b && a.via === b.via && a.verso === b.verso && !a.fermo && !b.fermo) assert.ok(Math.abs(a.s - b.s) > 2.5, `${a.tipo} e ${b.tipo} a ${Math.abs(a.s - b.s)}`);
+    for (const a of v.mezzi) for (const b of v.mezzi) if (a !== b && a.via === b.via && a.verso === b.verso && Math.abs(a.x - b.x) < 0.8) assert.ok(Math.abs(a.s - b.s) > 1.7, `${a.tipo} e ${b.tipo} a ${Math.abs(a.s - b.s)}`);
   }
   assert.ok(visti >= 7, 'la strada non è deserta');
   const fine = 257 * 5.5; assert.ok(v.mezzi.filter((m) => m.via === 'campagna' && m.s > fine && m.s < fine + 260).length >= 5, 'c\'è traffico anche alla fine');
 });
 
-test('la navicella bassa fa scappare i mezzi; chi è colpito salta una volta sola e resta lì', () => {
-  const corsa = (bassa) => { const v = strade(); v.aggiorna(0, { f: 22, bassa: false }, 1 / 60); const m = v.mezzi.find((q) => q.via === 'campagna' && q.s > 24 && q.s < 64), da = m.s; for (let i = 0; i < 30; i++) v.aggiorna(0, { f: 22, bassa }, 1 / 60); return Math.abs(m.s - da); };
-  assert.ok(corsa(true) > corsa(false) * 1.2, `${corsa(true)} contro ${corsa(false)}`);
+test('arriva la navicella bassa: chi scappa, chi accosta storto, chi viene tamponato; nessuno sbanda e le bici vanno dritte', () => {
+  const visto = new Set(); let botte = 0, calme = 0;
+  for (let seme = 1; seme <= 6; seme++) {
+    const v = creaVita({ strada: () => 23, quotaStrada: () => 0, viale: () => 0, citta: CITTA, tratto: { da: 752, a: 1143 }, stormi: [] }, seme), largo = new Map();
+    for (let i = 0; i < 60 * 60; i++) {
+      const scorri = i < 2000 ? i * 0.09 : 700 + (i - 2000) * 0.16; v.aggiorna(scorri, { f: 22, bassa: true }, 1 / 60); botte += v.botte.splice(0).length;
+      for (const m of v.mezzi) {
+        if (m.fa) visto.add(m.fa);
+        const lato = m.x * m.verso - (m.via === 'viale' ? 0 : 23 * m.verso), prima = largo.get(m) ?? lato; largo.set(m, lato);
+        assert.ok(lato >= prima - 1e-9 && lato - prima < 0.08, `${m.tipo}: di lato ${lato - prima}`);  // si va solo verso il ciglio, e piano
+        if (m.tipo === 'bici') assert.ok(m.storto === 0 && m.fuori === 0);
+        if (m.fa === 'accosta' && m.v < 0.05 && m.da > 4) { assert.ok(m.storto > 0.25 && m.fuori > 0.3, 'parcheggiato male'); calme++; }
+      }
+    }
+  }
+  assert.deepEqual([...visto].sort(), ['accosta', 'fugge', 'inchioda', 'niente']);
+  assert.ok(botte >= 6 && botte < 60 && calme > 0, `${botte} tamponamenti`);
+  const c = strade(); for (let i = 0; i < 3600; i++) c.aggiorna(i * 0.09, { f: 22, bassa: false }, 1 / 60); assert.ok(c.botte.length === 0 && c.mezzi.every((m) => !m.fa), 'da lassù nessuno si spaventa');
+});
+
+test('un mezzo colpito salta una volta sola e resta lì', () => {
   const v = strade(); v.aggiorna(0, { f: 22, bassa: false }, 1 / 60);
   const m = v.mezzi[0]; assert.equal(v.colpisci(m.x, m.s, 1), m); assert.notEqual(v.colpisci(m.x, m.s, 1), m);
   const s = m.s; v.aggiorna(s - 50, { f: 22, bassa: true }, 1 / 60); assert.ok(m.rotto > 0 && m.s === s);
