@@ -126,29 +126,79 @@ export function creaUfo() {
   v.rivetti([[0.17, 0.14, 0.58, 0.14], [0.34, 0.14, 0.34, 1.85], [1.74, 0.36, 1.74, 1.3], [1.34, 0.4, 2.38, 0.92], [0.52, 0.24, 1.22, 0.24]]);
   v.usura(0.55, [[0.88, 1.75, 0.5, 0.7], [-0.88, 1.75, 0.5, 0.7], [1.6, 1.3, 0.3, 0.3], [-1.6, 1.3, 0.3, 0.3]]);
 
-  const u = new Unione();
-  u.aggiungi(fusoliera([[-2.6, 0.02, 0.02, -0.02], [-2.5, 0.1, 0.07, -0.02], [-2.2, 0.21, 0.15, 0], [-1.75, 0.35, 0.25, 0.02], [-1.3, 0.5, 0.32, 0.03],
-    [-0.7, 0.62, 0.37, 0.04], [0, 0.64, 0.38, 0.05], [0.7, 0.54, 0.35, 0.05], [1.4, 0.4, 0.29, 0.04], [2.0, 0.3, 0.2, 0.03], [2.25, 0.2, 0.12, 0.03]], 22, 2.5), 0xffffff, {}, pelle);
+  // Una forma sola, ma si sa dove comincia e finisce ogni pezzo: i danni spostano e anneriscono quelli, senza oggetti in più.
+  const u = new Unione(), tratti = {}, tratto = (nome, fai) => { const da = u.pos.length / 3; fai(); tratti[nome] = [da, u.pos.length / 3]; };
+  tratto('fusoliera', () => u.aggiungi(fusoliera([[-2.6, 0.02, 0.02, -0.02], [-2.5, 0.1, 0.07, -0.02], [-2.2, 0.21, 0.15, 0], [-1.75, 0.35, 0.25, 0.02], [-1.3, 0.5, 0.32, 0.03],
+    [-0.7, 0.62, 0.37, 0.04], [0, 0.64, 0.38, 0.05], [0.7, 0.54, 0.35, 0.05], [1.4, 0.4, 0.29, 0.04], [2.0, 0.3, 0.2, 0.03], [2.25, 0.2, 0.12, 0.03]], 22, 2.5), 0xffffff, {}, pelle));
   u.aggiungi(fusoliera([[-1.74, 0.02, 0.02, 0.25], [-1.62, 0.16, 0.1, 0.28], [-1.3, 0.3, 0.24, 0.34], [-0.95, 0.35, 0.3, 0.38], [-0.6, 0.32, 0.25, 0.38], [-0.2, 0.22, 0.14, 0.38], [0.6, 0.06, 0.04, 0.4]], 16, 2), 0xffffff, {}, pelle);
   for (const lato of [1, -1]) {
     // raccordo fra fusoliera e ala, con la presa d'aria
     u.aggiungi(ala([[0.3, -1.1, 1.5, 0.16, 0.02], [0.9, -0.75, 1.4, 0.15, 0.02], [1.35, -0.35, 1.25, 0.12, 0.0]], lato), 0xffffff, {}, pelle);
-    u.aggiungi(ala([[1.3, -0.3, 1.24, 0.12, 0], [1.9, 0.12, 1.42, 0.085, -0.03], [2.5, 0.52, 1.6, 0.055, -0.07], [2.66, 0.72, 1.66, 0.04, -0.08]], lato), 0xffffff, {}, pelle);
+    tratto('ala' + lato, () => u.aggiungi(ala([[1.3, -0.3, 1.24, 0.12, 0], [1.9, 0.12, 1.42, 0.085, -0.03], [2.5, 0.52, 1.6, 0.055, -0.07], [2.66, 0.72, 1.66, 0.04, -0.08]], lato), 0xffffff, {}, pelle));
+    // la stessa ala spezzata a metà, con i longheroni e le lamiere strappate: si vede solo se rotta
+    tratto('moncone' + lato, () => {
+      u.aggiungi(ala([[1.3, -0.3, 1.24, 0.12, 0], [1.72, 0.0, 1.36, 0.095, -0.02]], lato), 0xffffff, {}, pelle);
+      for (const [z, lungo, largo] of [[0.16, 0.3, 0.12], [0.45, 0.5, 0.14], [0.78, 0.26, 0.16], [1.08, 0.42, 0.13], [1.28, 0.2, 0.09]])
+        u.aggiungi(new THREE.ConeGeometry(largo, lungo, 4), 0xffffff, { x: lato * (1.7 + lungo / 2), y: -0.02, z, rz: -lato * Math.PI / 2, sx: 0.3 }, pelle);
+      for (const z of [0.34, 0.95]) u.aggiungi(new THREE.BoxGeometry(0.62, 0.05, 0.05), 0xffffff, { x: lato * 1.95, y: -0.02, z, ry: lato * 0.25 }, tintaFissa(L, 0.9, 0.9));
+    });
     // pinna in avanti
     u.aggiungi(ala([[1.22, -0.5, 0.3, 0.1, 0.05], [1.36, -1.0, 0.1, 0.08, 0.1], [1.5, -1.36, -0.25, 0.04, 0.16]], lato), 0xffffff, {}, pelle);
-    u.aggiungi(fusoliera([[-0.34, 0.27, 0.2, 0.08, lato * 0.88], [-0.28, 0.33, 0.27, 0.08, lato * 0.88], [0.2, 0.37, 0.33, 0.08, lato * 0.88], [0.9, 0.36, 0.33, 0.08, lato * 0.88],
-      [1.25, 0.34, 0.32, 0.08, lato * 0.88], [1.28, 0.38, 0.36, 0.08, lato * 0.88], [1.5, 0.38, 0.36, 0.08, lato * 0.88], [1.53, 0.33, 0.31, 0.08, lato * 0.88], [1.85, 0.25, 0.24, 0.08, lato * 0.88]], 18, 2), 0xffffff, {}, pelle);
+    tratto('motore' + lato, () => u.aggiungi(fusoliera([[-0.34, 0.27, 0.2, 0.08, lato * 0.88], [-0.28, 0.33, 0.27, 0.08, lato * 0.88], [0.2, 0.37, 0.33, 0.08, lato * 0.88], [0.9, 0.36, 0.33, 0.08, lato * 0.88],
+      [1.25, 0.34, 0.32, 0.08, lato * 0.88], [1.28, 0.38, 0.36, 0.08, lato * 0.88], [1.5, 0.38, 0.36, 0.08, lato * 0.88], [1.53, 0.33, 0.31, 0.08, lato * 0.88], [1.85, 0.25, 0.24, 0.08, lato * 0.88]], 18, 2), 0xffffff, {}, pelle));
     u.aggiungi(new THREE.CircleGeometry(0.27, 14), 0xffffff, { x: lato * 0.88, y: 0.08, z: -0.335, ry: Math.PI }, tintaFissa(L, 0.9, -0.6));
     // deriva inclinata sulla gondola e cannoncino d'ala
     u.aggiungi(ala([[0, 0.45, 1.35, 0.05], [0.62, 1.0, 1.55, 0.025]], 1), 0xffffff, { x: lato * 0.98, y: 0.36, rz: Math.PI / 2 - lato * 0.42 }, tintaFissa(L, 2.6, 0.9));
-    u.aggiungi(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 8), 0xffffff, { x: lato * 1.95, y: -0.06, z: 0.05, rx: Math.PI / 2 }, tintaFissa(L, 0.9, 0.9));
+    tratto('cannone' + lato, () => u.aggiungi(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 8), 0xffffff, { x: lato * 1.95, y: -0.06, z: 0.05, rx: Math.PI / 2 }, tintaFissa(L, 0.9, 0.9)));
   }
+  // squarcio sul dorso, dietro l'abitacolo: buco nero e lamiere aperte verso l'alto
+  tratto('squarcio', () => {
+    u.aggiungi(new THREE.SphereGeometry(0.36, 12, 8), 0x0a0908, { y: 0.34, z: 0.95, sy: 0.3, sz: 1.7 }, tintaFissa(L, 0.9, -0.6));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a);
+      u.aggiungi(new THREE.ConeGeometry(0.13, 0.3 + (i % 3) * 0.1, 3), 0xffffff, { x: c * 0.36, y: 0.44, z: 0.95 + q * 0.62, rx: q * 0.6, rz: -c * 0.6, sx: 0.6, sz: 0.6 }, tintaFissa(L, 1.1, 0.4));
+    }
+  });
 
   const gruppo = new THREE.Group(), corpo = new THREE.Group();
   gruppo.add(corpo);
-  const scafo = new THREE.Mesh(u.geometria(), v.materiale());
+  const scafo = new THREE.Mesh(u.geometria(), v.materiale({ vertexColors: true }));
   scafo.castShadow = true;
   corpo.add(scafo);
+
+  // Mostra i danni. ala, motore, arma: -1 o 1 dice il lato, 0 sano; quota: vero o falso. Si chiama solo quando qualcosa cambia.
+  const posti = scafo.geometry.attributes.position, tinte = scafo.geometry.attributes.color, sano = posti.array.slice(), vernice = tinte.array.slice();
+  function danneggia({ ala: spezzata = 0, motore = 0, arma = 0, quota = false } = {}) {
+    const p = posti.array, c = tinte.array;
+    p.set(sano); c.set(vernice);
+    const nascondi = (nome) => { const [da, a] = tratti[nome]; for (let i = da; i < a; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = sano[da * 3 + k]; };
+    // fai(x, y, z) restituisce quanto è bruciato quel punto (0-1) e, se si è piegato, dove va a finire
+    const rovina = (nome, fai) => {
+      const [da, a] = tratti[nome];
+      for (let i = da * 3; i < a * 3; i += 3) {
+        const x = sano[i], y = sano[i + 1], z = sano[i + 2], [nero, dove] = fai(x, y, z);
+        const k = 1 - 0.95 * Math.max(0, Math.min(1, nero * (0.85 + 0.3 * Math.sin(x * 17 + z * 23))));
+        for (let j = 0; j < 3; j++) c[i + j] *= k;
+        if (dove) p.set(dove, i);
+      }
+    };
+    for (const lato of [1, -1]) {
+      if (spezzata === lato) { nascondi('ala' + lato); nascondi('cannone' + lato); rovina('moncone' + lato, (x) => [(Math.abs(x) - 1.35) * 2.2]); } else nascondi('moncone' + lato);
+      // motore bruciato: gondola nera, ugello ammaccato che pende
+      if (motore === lato) rovina('motore' + lato, (x, y, z) => {
+        const t = Math.max(0, z - 1.1), cx = lato * 0.88, storto = 1 - t * (0.35 + 0.3 * Math.sin(Math.atan2(y - 0.08, x - cx) * 3));
+        return [(z + 0.35) * 1.3, [cx + (x - cx) * storto + lato * t * 0.18, 0.08 + (y - 0.08) * storto - t * 0.25, z]];
+      });
+    }
+    // arma: il muso, da cui partono i colpi, è nero e piegato
+    if (arma) {
+      rovina('fusoliera', (x, y, z) => { const t = Math.max(0, (-1.5 - z) / 1.1); return [t * 2.2, [x + arma * 0.55 * t * t, y - 0.1 * t, z + 0.3 * t * t]]; });
+      if (spezzata !== arma) rovina('cannone' + arma, (x, y, z) => [1, z < 0 ? [x + arma * 0.3, y + 0.25, z] : null]);
+    }
+    if (!quota) nascondi('squarcio');
+    posti.needsUpdate = tinte.needsUpdate = true;
+  }
+  danneggia();
   const forma = fiamma(0xe8fbff, 0x1f6dff), fiamme = [];
   for (const lato of [1, -1]) {
     const f = new THREE.Mesh(forma, materialeFiamma());
@@ -160,7 +210,7 @@ export function creaUfo() {
   scudo.scale.y = 0.45;
   scudo.visible = false;
   gruppo.add(scudo);
-  return { gruppo, corpo, scafo, fiamme, scudo };
+  return { gruppo, corpo, scafo, fiamme, scudo, danneggia };
 }
 
 // ---- Jet nemici. Costruiti col muso a z negativo e poi girati verso il giocatore ----

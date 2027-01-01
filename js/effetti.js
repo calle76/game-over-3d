@@ -195,6 +195,13 @@ export function creaEffetti(scena) {
     vampa(x, y, z, colore) { fuoco.nuova({ x, y, z, vita: 0.07, da: 2.2, a: 1.2, colore, forza: 0.7 }); },
     condensa(x, y, z, forza) { fumo.nuova({ x, y, z, vz: 16, vita: 0.45, da: 0.22, a: 0.6, colore: 0xffffff, forza: 0.5 * forza }); },
     scia(x, y, z) { fumo.nuova({ x: x + caso(0.5), y, z, vz: 6, vy: 1, vita: 0.8, da: 0.7, a: 2.2, colore: 0x3a3634, forza: 0.5 }); },
+    // i guasti della navicella: fumo nero del motore, fiammate, scariche elettriche
+    fumoNero(x, y, z, g = 1) { fumo.nuova({ x: x + caso(0.1), y, z, vz: 11, vy: 0.8, vita: 0.9, da: 0.6 * g, a: 2.3 * g, colore: 0x161311, fine: 0x4a4541, forza: 0.7 }); },
+    fiammata(x, y, z) { fuoco.nuova({ x: x + caso(0.12), y, z, vz: 9, vita: 0.22, da: 0.9, a: 0.25, colore: 0xffa040, fine: 0xa02404 }); },
+    scarica(x, y, z, colore, quante = 4) {
+      fuoco.nuova({ x, y, z, vita: 0.09, da: 1.5, a: 0.8, colore, forza: 0.9 });
+      for (let i = 0; i < quante; i++) fuoco.nuova({ x, y, z, vx: caso(9), vy: 2 + Math.random() * 5, vz: 4 + caso(8), peso: 12, vita: 0.3, da: 0.4, a: 0.1, colore });
+    },
     // Un aereo abbattuto precipita girando, fuma, e si schianta sul terreno.
     precipita(e) {
       const aspetto = e.aspetto || 'elica', grosso = aspetto === 'trasportatore', colori = LAMIERE[aspetto] || [0x6a7078, 0x2a2825, 0x9aa0a6];

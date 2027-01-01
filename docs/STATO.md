@@ -2,10 +2,10 @@
 
 *Una pagina, riscritta a ogni fine lavoro. 1 gennaio 2027.*
 
-**Versione 0.9.1, Ferrara con la planata su viale Cavour fra i grattacieli, senza ancora il boss:** https://calle76.github.io/game-over-3d/
+**Versione 0.10.0, Ferrara con la planata su viale Cavour fra i grattacieli, senza ancora il boss:** https://calle76.github.io/game-over-3d/
 
 - Giocabile: livello di circa quattro minuti e mezzo più l'assalto, tre cicli «raccogli in alto, spendi in basso», castello visto da dietro in mezzo alla città vera, rapporto finale, giri successivi più duri se si distrugge molto. Abitacolo coi monitor ai lati.
-- Collaudi: 69 di regole e partite, 97 rotture, 60 controlli nel browser.
+- Collaudi: 69 di regole e partite, 97 rotture, 62 controlli nel browser.
 - Ale ha giocato la 0.6.0, anche con la grafica alta, che gli sembra fluida: esplosioni a mattoncini, avviso del castello non visto, scorte e pazzo abbattuti prima di agire, motore che pareva un'elica. Tutto rivisto nella 0.7.0, da riprovare. Idea sua: entrare da viale Cavour fra i due grattacieli (vista la prova, ha detto sì: fatta nella 0.8.0, da provare).
 - Ale ha visto il castello (0.5.0): bello, mancavano i difensori e la fermata per chi è in alto; corretti nella 0.5.1, da riprovare. Monitor: bene per ora, da sistemare.
 - Ale ha giocato la 0.4.1: avvisi visti, obiettivi colpiti, comandi a posto con le lettere (frecce non provate).

@@ -57,12 +57,14 @@ with sync_playwright() as p:
     stato = lambda e: pagina.evaluate('(() => { const g = __gioco, m = g.mondo, u = m.ufo; return ' + e + '; })()')
 
     if PARTE in ('tutto', 'comandi'):
-        # Tasti veri
+        # Tasti veri. Si aspetta in secondi di gioco, non d'orologio: su un PC carico il gioco rallenta
+        def passa(secondi):
+            pagina.wait_for_function(f'__gioco.mondo.t > {stato("m.t") + secondi}', timeout=20000)
         pagina.keyboard.press('Space')
         pagina.evaluate('__gioco.inizia(3)')
         for tasto, asse, verso in (('KeyL', 'u.x', 1), ('KeyJ', 'u.x', -1), ('KeyW', 'u.f', 1), ('ArrowDown', 'u.f', -1)):
-            prima = stato(asse)
-            pagina.keyboard.down(tasto); pagina.wait_for_timeout(500); pagina.keyboard.up(tasto)
+            pagina.evaluate('Object.assign(__gioco.mondo.ufo, { vx: 0, vf: 0, ala: 0 })'); prima = stato(asse)
+            pagina.keyboard.down(tasto); passa(0.5); pagina.keyboard.up(tasto)
             controlla((stato(asse) - prima) * verso > 0.3, f'il tasto {tasto} muove l\'UFO')
         pagina.keyboard.down('Space'); pagina.wait_for_timeout(500)
         controlla(stato('m.colpi.length') > 0, 'SPAZIO spara')
@@ -70,10 +72,10 @@ with sync_playwright() as p:
         voli = []
         for _ in range(3):
             pagina.keyboard.press('KeyV'); pagina.wait_for_timeout(200); voli.append(stato('m.volo'))
-        controlla(voli == [1, 2, 0] and pagina.locator('#volo').text_content() == '1 PRONTO', f'V cambia il modo di volare {voli}')
+        controlla(voli == [0, 1, 2] and pagina.locator('#volo').text_content() == '3 SIMULAZIONE', f'V cambia il modo di volare {voli}')
         # diagonali, mentre si spara
         for v, o, sv, so in (('KeyK', 'KeyJ', -1, -1), ('KeyI', 'KeyL', 1, 1), ('ArrowDown', 'ArrowLeft', -1, -1), ('KeyS', 'KeyA', -1, -1)):
-            pagina.evaluate('__gioco.mondo.ufo.f = 35; __gioco.mondo.ufo.x = 0'); pagina.keyboard.down(v); pagina.wait_for_timeout(150); pagina.keyboard.down(o); pagina.wait_for_timeout(300)
+            pagina.evaluate('Object.assign(__gioco.mondo.ufo, { f: 35, x: 0, vx: 0, vf: 0, ala: 0 })'); pagina.keyboard.down(v); passa(0.15); pagina.keyboard.down(o); passa(0.35)
             controlla(stato('u.vf') * sv > 5 and stato('u.vx') * so > 5, f'{v} e poi {o}: si va in diagonale')
             pagina.keyboard.up(v); pagina.keyboard.up(o)
         pagina.keyboard.up('Space')
@@ -137,7 +139,7 @@ with sync_playwright() as p:
         avanza = lambda n: pagina.evaluate(f'__gioco.avanza({n})')
         avanza(330); foto('2-quota-alta')
         for cosa, x, f in (('navicella nell\'angolo basso', 27, 13), ('navicella in alto', -27, 57), ('nemico appena colpibile', 0, 72)):
-            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = [u.x, u.f]; u.x = {x}; u.f = Math.min({f}, 57); g.avanza(1, false); const r = g.vista.sulloSchermo({x}, u.y, {f}); [u.x, u.f] = p; return r; }})()')
+            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = [u.x, u.f]; for (let k = 0; k < 40; k++) {{ u.x = {x}; u.f = Math.min({f}, 57); g.avanza(1, false, undefined, false, k < 39); }} const r = g.vista.sulloSchermo({x}, u.y, {f}); [u.x, u.f] = p; return r; }})()')
             controlla(abs(sx) < 0.95 and abs(sy) < 1, f'{cosa} sta nello schermo ({sx:.2f}, {sy:.2f})')
         passi = 0
         while stato('m.abbattuti') < 3 and passi < 2400:
@@ -166,6 +168,13 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.mondo.t = 102.9; __gioco.mondo.scorrimento = 380"); pagina.evaluate('__gioco.avanza(150, false)'); foto('14-elicotteri')
         for g in (1, 2, 3):
             pagina.evaluate(f'__gioco.inizia(11, {{ generazione: {g}, giro: {g + 1} }})'); avanza(260); foto(f'15-giro-{g + 1}')
+        # Ogni danno del pannello cambia la navicella, e riparando torna identica
+        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; window.__impronta = () => { const g = __gioco.vista.ufo.scafo.geometry.attributes; let h = 0; for (const a of [g.position.array, g.color.array]) for (let i = 0; i < a.length; i++) h = (h * 31 + Math.round(a[i] * 1000)) | 0; return h; }; window.__danni = (a) => { const d = __gioco.mondo.ufo.danni; d.applicati = a; d.dettagli = Object.fromEntries(a.map((n) => [n, 1])); __gioco.avanza(2, false); return __impronta(); }; 0")
+        danni = lambda *a: pagina.evaluate('(a) => __danni(a)', list(a))
+        sana, rotte = danni(), {n: danni('scudo', n) for n in ('stabilizzatori', 'motore', 'arma', 'quota')}
+        controlla(len({sana, *rotte.values()}) == 5, 'ogni danno del pannello si vede sulla navicella')
+        danni('scudo', 'stabilizzatori', 'motore', 'arma', 'quota'); pagina.evaluate('__gioco.avanza(40, false); __gioco.mondo.ufo.invulnerabile = 0; __gioco.avanza(1, false)'); foto('27-danni')
+        controlla(danni() == sana, 'riparata, la navicella torna come nuova')
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Q' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')
@@ -187,13 +196,14 @@ with sync_playwright() as p:
         pagina.evaluate('__gioco.avanza(225, false)'); foto('18-difensori'); pagina.evaluate('__gioco.avanza(130, false)'); foto('18-difensori-2')
         controlla(stato("m.nemici.filter((n) => n.rotta === 'difesa').length") >= 3, 'i difensori arrivano dal castello')
         for x, y in ((0, 8), (21, 15), (-21, 6.5)):
-            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; u.x = {x}; u.y = {y}; g.avanza(130, false); u.x = {x}; u.y = {y}; g.avanza(1, false); return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
+            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; g.avanza(90, false); for (let k = 0; k < 40; k++) {{ u.x = {x}; u.y = {y}; g.avanza(1, false, undefined, false, k < 39); }} return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
             controlla(abs(sx) < 0.75 and abs(sy) < 0.9, f'da dietro la navicella sta nello schermo ({sx:.2f}, {sy:.2f})')
         pagina.evaluate('__gioco.mondo.ufo.x = 0; __gioco.avanza(200)'); foto('19-castello')
         castello = stato('g.vista.info()')
         print('castello:', castello['triangoli'], 'triangoli,', castello['chiamate'], 'chiamate')
         controlla(castello['triangoli'] < 95000 and castello['chiamate'] < 90, 'peso del castello nei limiti')
-        pagina.evaluate('for (let i = 0; i < 200 && __gioco.mondo.castello.chiude === null; i++) __gioco.avanza(12)'); pagina.evaluate('__gioco.avanza(60)'); foto('20-castello-crollo')
+        # le prove di prima hanno consumato parte del tempo dell'assalto: lo si ridà intero
+        pagina.evaluate('__gioco.mondo.castello.resta = 26; for (let i = 0; i < 200 && __gioco.mondo.castello.chiude === null; i++) __gioco.avanza(12)'); pagina.evaluate('__gioco.avanza(60)'); foto('20-castello-crollo')
         controlla(stato('m.castello.parti.every((p) => p.giu)') and pagina.locator('#o-castello').get_attribute('class') == 'fatto', 'il castello crolla e l\'obiettivo si accende')
         pagina.evaluate('__gioco.avanza(420)'); foto('21-rovine')
         controlla(stato('u.quota') == 'alta' and abs(pagina.evaluate('__gioco.vista.sulloSchermo(0, 34, 72)')[1]) < 1, 'dopo il castello la visuale torna dall\'alto')
@@ -210,7 +220,7 @@ with sync_playwright() as p:
         pagina.evaluate('__gioco.avanza(70, false)'); foto('16-acqua')
         i = stato('g.vista.info()')
         print('disegno:', i)
-        lato = lambda x: pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = u.x; u.x = {x}; u.vx = 0; g.avanza(1, false); const r = g.vista.sulloSchermo(u.x, u.y, u.f)[0]; u.x = p; return r; }})()')
+        lato = lambda x: pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = u.x; for (let k = 0; k < 40; k++) {{ u.x = {x}; u.vx = 0; g.avanza(1, false, undefined, false, k < 39); }} const r = g.vista.sulloSchermo(u.x, u.y, u.f)[0]; u.x = p; return r; }})()')
         controlla(all(abs(lato(x)) < 0.05 for x in (-8, 0, 8)), 'di lato la visuale segue la navicella')
         controlla(lato(27) > 0.5 and lato(-27) < -0.5, 'e si ferma ai bordi del campo')
         pesi = pagina.evaluate("Array.from({ length: 24 }, (_, k) => { __gioco.mondo.scorrimento = k * 20; __gioco.avanza(1, false); return __gioco.vista.info().triangoli; })")

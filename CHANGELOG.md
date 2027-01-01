@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.10.0 (1 gennaio 2027): i danni si vedono
+- Ogni voce rotta sul pannello si vede sulla navicella: scudo che sfrigola, ala spezzata dal lato dove si va piano, motore nero che fuma e brucia, muso piegato (arma), squarcio sul dorso con le scariche (quota). Riparando, il pezzo torna sano.
+- Il pezzo colpito scoppia dov'è e perde lamiere.
+- Si parte con la guida SIMULAZIONE; V la cambia ancora.
+
 ## 0.9.1 (1 gennaio 2027): da dietro non vibra più
 - Nei modi di volare 2 e 3, sul viale e al castello, la navicella ondeggia piano invece di vibrare. Davanti al castello l'aria non la spinge più sempre dallo stesso lato.
 

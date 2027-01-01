@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.9.1';
+export const VERSIONE = '0.10.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -17,7 +17,7 @@ function leggiQualita() {
 }
 
 function leggiVolo() {
-  try { return VOLI[localStorage.getItem('go3d-volo')] ? Number(localStorage.getItem('go3d-volo')) : 0; } catch { return 0; }
+  try { return VOLI[localStorage.getItem('go3d-modo-volo')] ? Number(localStorage.getItem('go3d-modo-volo')) : 2; } catch { return 2; }  // di partenza la SIMULAZIONE, scelta da Ale
 }
 
 export function avviaGioco() {
@@ -38,7 +38,7 @@ export function avviaGioco() {
   // V: il modo di volare cambia subito, anche a metà partita, e resta scelto
   function cambiaVolo() {
     volo = (volo + 1) % VOLI.length;
-    try { localStorage.setItem('go3d-volo', volo); } catch { /* memoria del browser non disponibile */ }
+    try { localStorage.setItem('go3d-modo-volo', volo); } catch { /* memoria del browser non disponibile */ }
     scriviVolo();
     if (fase === 'titolo') return;
     mondo.volo = volo;
@@ -185,9 +185,10 @@ export function avviaGioco() {
       get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito, portaAlCastello: (f) => portaAlCastello(mondo, f),
       ferma(si) { fermo = si; prima = null; },
       // manda avanti la partita di n passi senza aspettare il tempo vero, e disegna
-      avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false }, quote = false) {
+      avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false }, quote = false, muto = false) {
         const p = creaPilota({ quote });
         for (let i = 0; i < n; i++) unPasso(conPilota ? p(mondo) : comando);
+        if (muto) return;  // solo i passi, senza disegnare
         schermo.aggiorna(mondo, 0);
         vista.disegna();
       },
