@@ -12,3 +12,4 @@ Una riga a ogni errore che costa tempo, con il cambio applicato subito.
 | 1 gen 2027 | Credevo che la fluidità si potesse misurare solo col tasto T | `tests/scheda.py` misura sulla Quadro vera, senza finestre; T resta la prova finale |
 | 1 gen 2027 | Ombre dei nemici ferme, viste da Ale: aerei e terreno scorrevano quasi alla stessa velocità. Nelle foto ferme non si vede | Collaudo sulla differenza di velocità; il movimento si controlla con più foto in sequenza, non con una |
 | 1 gen 2027 | L'aria calda era perfetta nel browser dei collaudi, che ha una scheda simulata, e da Ale non esisteva (`gl_FragCoord` sbagliato sulla sua scheda) | Un effetto grafico si guarda anche sulla scheda vera: `tests/scheda.py` conta i punti cambiati |
+| 1 gen 2027 | Con gli alberi troppo fitti sulla scheda di Ale comparivano righe nere attraverso i campi, sparite alleggerendoli (probabile limite di 65 mila vertici per pezzo) | Collaudo sul pezzo più grande: meno di 60 mila vertici |

@@ -34,23 +34,54 @@ export const falda = (() => {  // tetto a due falde con la gronda sporgente, col
   g.computeVertexNormals();
   return g;
 })();
-export function chioma(seme, dettagli) {  // palla di foglie irregolare, scura sotto
-  const r = rumore(32, 5, 2, seme), g = new THREE.IcosahedronGeometry(1, dettagli);
-  // la parte di sotto non si vede mai: via, pesa un terzo
-  const q = g.attributes.position.array, tieni = [];
-  for (let i = 0; i < q.length; i += 9) if (q[i + 1] + q[i + 4] + q[i + 7] > -1.1) tieni.push(...q.slice(i, i + 9));
-  g.deleteAttribute('uv'); g.setAttribute('position', new THREE.Float32BufferAttribute(tieni, 3));
-  const p = g.attributes.position, c = [], n = [];
-  for (let i = 0; i < p.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize();
-    const u = (Math.atan2(v.z, v.x) / (Math.PI * 2) + 1) % 1, w = (v.y + 1) / 2;
-    const k = 0.74 + 0.5 * r[Math.min(31, w * 31 | 0) * 32 + Math.min(31, u * 31 | 0)];
-    p.setXYZ(i, v.x * k, v.y * k * 0.85, v.z * k);
-    n.push(v.x, v.y + 0.3, v.z);
-    c.push(...Array(3).fill(0.42 + 0.62 * w));
+// Un albero: più ciuffi di foglie addossati, rametti che spezzano il contorno, tronco. Sta fra -1 e 1 circa; il suolo è a -0.9.
+// grandezza: 0 cespuglio (niente tronco), 1 albero, 2 albero grande.
+export function chioma(seme, grandezza) {
+  const r = creaCaso(seme * 131 + 7), pos = [], nor = [], col = [], uv = [], V3 = THREE.Vector3;
+  const triangolo = (punti, normali, luci) => {
+    // ogni faccia prende un suo pezzo dell'immagine, girato a caso: così le foglie non si stirano e non si ripetono
+    const a = r() * 6.3, m = 0.17, cu = 0.2 + r() * 0.6, cv = 0.2 + r() * 0.6;
+    punti.forEach((p, k) => {
+      pos.push(p.x, p.y, p.z); nor.push(normali[k].x, normali[k].y, normali[k].z); col.push(...luci[k]);
+      uv.push(cu + Math.cos(a + k * 2.09) * m, cv + Math.sin(a + k * 2.09) * m);
+    });
+  };
+  const ciuffi = [{ c: new V3(0, 0.05, 0), r: grandezza ? 0.62 : 0.72 }], quanti = [1, 4, 7][grandezza], giro = r() * 6.3;
+  for (let k = 0; k < quanti; k++) {
+    const a = giro + k * 2.4 + (r() - 0.5) * 0.7, su = -0.25 + 0.85 * ((k + 0.5) / quanti) + (r() - 0.5) * 0.25, d = (0.42 + r() * 0.22) * Math.sqrt(Math.max(0.15, 1 - su * su));
+    ciuffi.push({ c: new V3(Math.cos(a) * d, su, Math.sin(a) * d), r: (grandezza > 1 ? 0.3 : 0.36) + r() * 0.2 });
   }
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  const base = new THREE.IcosahedronGeometry(1, 0).attributes.position, centro = new V3(0, -0.25, 0);
+  for (const q of ciuffi) {
+    const tono = 0.84 + r() * 0.34, caldo = (r() - 0.5) * 0.14, gira = new THREE.Euler(r() * 6, r() * 6, r() * 6), sporge = new Map();
+    const luce = (p) => { const k = tono * (0.5 + 0.34 * Math.min(1, Math.max(0, (p.y + 0.7) / 1.5)) + 0.3 * Math.min(1, p.distanceTo(centro) / 1.1)); return [k * (1 + caldo), k, k * (1 - caldo)]; };
+    const normale = (p) => p.clone().sub(q.c).normalize().multiplyScalar(0.7).add(p.clone().sub(centro).normalize()).add(new V3(0, 0.25, 0)).normalize();
+    for (let i = 0; i < base.count; i += 3) {
+      const punti = [0, 1, 2].map((k) => {
+        const v = new V3().fromBufferAttribute(base, i + k), chiave = [v.x, v.y, v.z].map((n) => Math.round(n * 100) + 0).join();
+        if (!sporge.has(chiave)) sporge.set(chiave, 0.82 + r() * 0.42);
+        return v.applyEuler(gira).multiplyScalar(q.r * sporge.get(chiave)).add(q.c);
+      });
+      const mezzo = punti[0].clone().add(punti[1]).add(punti[2]).divideScalar(3);
+      // ciò che guarda in basso, o sta dentro un altro ciuffo, non si vede mai: via
+      const giu = punti[1].clone().sub(punti[0]).cross(punti[2].clone().sub(punti[0])).normalize().y;
+      if (giu < -0.36 || mezzo.y < -0.55 || ciuffi.some((o) => o !== q && mezzo.distanceTo(o.c) < o.r * 0.63)) continue;
+      triangolo(punti, punti.map(normale), punti.map(luce));
+      if (r() < (grandezza ? 0.27 : 0.15) && mezzo.y > -0.3) {  // rametto che spunta, corto e largo
+        const fuori = normale(mezzo), lato = punti[0].clone().sub(punti[1]).normalize().multiplyScalar(0.09 + r() * 0.08), radice = mezzo.clone().lerp(punti[Math.floor(r() * 3)], r() * 0.6), punta = radice.clone().addScaledVector(fuori, 0.07 + r() * 0.1).add(new V3((r() - 0.5) * 0.12, (r() - 0.5) * 0.12, (r() - 0.5) * 0.12));
+        const t3 = [radice.clone().add(lato), radice.clone().sub(lato), punta], chiaro = luce(punta).map((n) => n * 1.12);
+        // una faccia sola, quella verso l'alto: si guarda sempre da sopra
+        const su = t3[1].clone().sub(t3[0]).cross(t3[2].clone().sub(t3[0])).y > 0;
+        triangolo(su ? t3 : [t3[1], t3[0], t3[2]], [fuori, fuori, fuori], [chiaro, chiaro, chiaro]);
+      }
+    }
+  }
+  if (grandezza) for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * 6.283, b = ((k + 1) / 3) * 6.283, p = (q, y, l) => new V3(Math.cos(q) * l, y, Math.sin(q) * l), n = [p(a, 0, 1), p(b, 0, 1)], legno = [0.62, 0.43, 0.42], scuro = [0.3, 0.22, 0.22];
+    triangolo([p(b, -1, 0.13), p(a, -1, 0.13), new V3(0, 0.2, 0)], [n[1], n[0], n[0]], [legno, legno, scuro]);
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [nome, dati, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(nome, new THREE.Float32BufferAttribute(dati, n));
   return g;
 }
 
@@ -194,8 +225,8 @@ function rilievi({ campi, confini }) {
   const occupato = (x, s) => { const k = Math.round(x) + ',' + Math.round(s); if (!occupati.has(k)) occupati.set(k, [GIRO, GIRO * 2].some((g) => inPeriferia(x, s + g, 4))); return occupati.get(k); };
   const r = creaCaso(77), scegli = (l) => l[Math.floor(r() * l.length)];
   const cella = (n, ripeti = 1) => { const ou = n % 2 ? 0.5 : 0, ov = n < 2 ? 0.5 : 0; return (x, y, z, u, v) => [ou + 0.01 + 0.48 * ((u * ripeti) % 1.0001), ov + 0.01 + 0.48 * v]; };
-  const FOGLIE = (ox) => (x, y, z) => [0.01 + 0.48 * (((x * 0.17 + y * 0.11 + ox) % 1 + 1) % 1) , 0.51 + 0.48 * (((z * 0.17 - y * 0.13 + ox * 3) % 1 + 1) % 1)];
-  const chiome = [chioma(1, 1), chioma(2, 1), chioma(3, 1)], cespugli = [chioma(4, 0), chioma(5, 0)], grandi = [chioma(6, 2), chioma(7, 2)];
+  const FOGLIE = cella(0);
+  const chiome = [1, 2, 3, 8, 9].map((n) => chioma(n, 1)), cespugli = [chioma(4, 0), chioma(5, 0)], grandi = [6, 7, 10].map((n) => chioma(n, 2));
   const metti = (x, s, forma, colore, posto, pelle) => {
     s = giro(s);
     if (x > -24 && x < 17 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo - 3)) return;  // qui sorgono i siti
@@ -214,9 +245,9 @@ function rilievi({ campi, confini }) {
   const VERDI = [0x66774a, 0x748150, 0x596c42, 0x828659, 0x52633e];
   const albero = (x, s, h = 1.5 + r() * 1.5) => {
     const verde = scegli(VERDI);
-    ricorda('albero', x, s, h * 0.8, h * 1.5, () => metti(x, s, scegli(h > 2.3 ? grandi : h > 1.1 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, FOGLIE(r())));
+    ricorda('albero', x, s, h * 0.8, h * 1.5, () => metti(x, s, scegli(h > 2.3 ? grandi : h > 1.1 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, (r(), FOGLIE)));
   };
-  const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; ricorda('albero', x, s, 1, h, () => metti(x, s, chiome[1], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, FOGLIE(r()))); };
+  const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; ricorda('albero', x, s, 1, h, () => metti(x, s, chiome[1], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, (r(), FOGLIE))); };
   const MURI = [0xe0cba4, 0xd2b189, 0xe8dec6, 0xc4906c, 0xd8c0a0], TEGOLE = [0xb47c60, 0x94644f, 0xbd9076, 0x845c4c, 0xa67a64, 0x9c6c56];
   const casa = (x, s, lx, lz, h, ry = 0, muro = scegli(MURI), tegole = scegli(TEGOLE)) => {
     const inZ = lz >= lx, a = inZ ? lx : lz, b = inZ ? lz : lx, gira = ry + (inZ ? 0 : Math.PI / 2);
@@ -284,7 +315,7 @@ export function creaTerreno(scena, qualita) {
   const mappa = disponi(), tinte = colture(), velo = macchie(), grana = dettaglio();
   const fitto = { bassa: 8, media: 16, alta: 24 }[qualita];
   const { tutti: casette, voci } = rilievi(mappa), rovine = creaRovine();
-  const matRilievi = new THREE.MeshLambertMaterial({ vertexColors: true, map: rivestimenti() });
+  const matRilievi = new THREE.MeshLambertMaterial({ vertexColors: true, map: rivestimenti(), shadowSide: THREE.FrontSide });  // gli alberi sotto sono aperti: l'ombra la fa la parte di sopra
   const piano = new THREE.PlaneGeometry(LARGO, PROFONDO).rotateX(-Math.PI / 2);
   const pezzi = [];
   for (let i = 0; i < RIQUADRI; i++) {

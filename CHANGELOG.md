@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.13.1 (1 gennaio 2027): alberi veri
+- Gli alberi non sono più palle lisce: chioma a ciuffi irregolari, rametti che spezzano il contorno, foglie dipinte una a una, tronco, e più forme diverse, in campagna e in città.
+
 ## 0.13.0 (1 gennaio 2027): un mondo vissuto
 - Colori più spenti e sporchi, scelti da Ale su tre versioni a confronto. Campi coi bordi storti e chiazze di secco e di fango; coppi di cotture diverse, qualcuno mancante, col lichene; intonaci caduti, colature, persiane scolorite; strade macchiate; cielo più pallido.
 - La navicella ha vernice ingiallita, fuliggine e graffi.

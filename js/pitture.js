@@ -121,7 +121,15 @@ export function dettaglio() {
 export function rivestimenti() {
   const c = foglio(1024), x = c.getContext('2d', { willReadFrequently: true }), n = 512;
   const a = rumore(n, 24, 4, 41), b = rumore(n, 90, 2, 42), d = rumore(n, 5, 5, 43);
-  x.drawImage(punti(n, n, (i, j, k) => { const v = 90 + 165 * Math.pow(a[k] * 0.62 + b[k] * 0.38, 1.25) * 1.25; return [v, v, v * 0.9]; }), 0, 0);
+// foglie: pennellate piccole a mazzetti, dalle scure in fondo alle chiare in cima
+  x.fillStyle = '#4c4c44'; x.fillRect(0, 0, n, n);
+  const q = creaCaso(47);
+  x.save(); x.beginPath(); x.rect(0, 0, n, n); x.clip();
+  for (let i = 0; i < 5200; i++) {
+    const u = q() * n, w = q() * n, t = i / 5200, v = (70 + 150 * t) * (0.75 + 0.5 * a[(w | 0) * n + (u | 0)]) * (0.8 + q() * 0.35);
+    x.fillStyle = `rgb(${v | 0},${v | 0},${(v * 0.86) | 0})`; x.beginPath(); x.ellipse(u, w, 5 + q() * 6, 2.4 + q() * 2.6, q() * 3.2, 0, 6.3); x.fill();
+  }
+  x.restore();
   x.drawImage(punti(n, n, (i, j, k) => {
     const coppo = Math.abs(Math.sin((i / n) * Math.PI * 22)), fila = (j % 24) / 24;
     // ogni coppo ha la sua cottura, qualcuno manca, e qua e là c'è il lichene

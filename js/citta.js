@@ -167,11 +167,11 @@ function costruisci() {
     }
   }
   // alberi nei giardini
-  const chiome = [chioma(1, 1), chioma(2, 1)], foglie = cella(0);
+  const chiome = [1, 2, 3, 8, 9].map((n) => chioma(n, 1)), foglie = cella(0);
   function albero(x, y, h, k) {
     const n = fetta(y), u = fette[n], da = u.pos.length / 3;
-    u.aggiungi(scegli(chiome), scegli([0x66774a, 0x596c42, 0x748150]), { x, y: h * 0.8, z: -y, sx: h, sy: h, sz: h, ry: k * 6 },
-      (a, b, c) => foglie((((a * 0.17 + b * 0.11 + k) % 1) + 1) % 1, (((c * 0.17 - b * 0.13) % 1) + 1) % 1));
+    u.aggiungi(scegli(chiome), scegli([0x66774a, 0x596c42, 0x748150, 0x7d7f52, 0x52633e]), { x, y: h * 0.9, z: -y, sx: h, sy: h, sz: h, ry: k * 6 },
+      (a, b, c, e, f) => foglie(e, f));
     voci[n].push({ tipo: 'albero', x, z: -y, r: h * 0.8, h: h * 1.5, da, a: u.pos.length / 3 });
   }
   for (const g of VERDE) {

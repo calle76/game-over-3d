@@ -181,6 +181,9 @@ with sync_playwright() as p:
         controlla(len({sana, *rotte.values()}) == 5, 'ogni danno del pannello si vede sulla navicella')
         danni('scudo', 'stabilizzatori', 'motore', 'arma', 'quota'); pagina.evaluate('__gioco.avanza(40, false); __gioco.mondo.ufo.invulnerabile = 0; __gioco.avanza(1, false)'); foto('27-danni')
         controlla(danni() == sana, 'riparata, la navicella torna come nuova')
+        # Con pezzi troppo grandi la scheda di Ale tirava righe nere attraverso la campagna (probabile limite: 65 mila vertici)
+        grosso = pagina.evaluate('() => { let g = __gioco.vista.ufo.gruppo, m = 0; while (g.parent) g = g.parent; g.traverse((o) => { const p = o.geometry?.attributes?.position; if (p) m = Math.max(m, p.count); }); return m; }')
+        controlla(1000 < grosso < 60000, f'nessun pezzo è troppo grande per la scheda ({grosso} vertici)')
         # Aria calda: cambia l'immagine dietro la navicella e non altrove
         caldo = pagina.evaluate('''() => { const v = __gioco.vista, c = document.querySelector('#tela'), gl = c.getContext('webgl2'), W = c.width, H = c.height;
           const foto = (si) => { v.calore.velo.visible = si; v.disegna(); const a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
