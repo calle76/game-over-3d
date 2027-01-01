@@ -127,6 +127,7 @@ function dipingi(i, k, { campi, confini }, tinte, velo) {
     if (q.piano < 3 || q.caso < 0.2) { linea('#6f7440', 2); linea('#a8946a', 1.15); linea('rgba(110,112,62,0.75)', 0.3); }
     else if (q.caso < 0.55) { linea('#5d6a34', 1.5); linea('#33443a', 0.5); }
   }
+  consuma(c, k, s0);  // prima delle strade: i campi sono storti, l'asfalto no
   // curve larghe: canale e strada
   const curva = (f, largo, colore) => {
     t.fillStyle = colore; t.beginPath();
@@ -166,6 +167,24 @@ function dipingi(i, k, { campi, confini }, tinte, velo) {
   }
   return c;
 }
+// Storta i bordi dei campi e ci mette chiazze secche e fangose.
+const onde = {};
+function consuma(c, k, s0) {
+  const N = 256, P = 40;  // P: lunghezza di un riquadro, così le chiazze combaciano
+  onde.x ||= rumore(N, 8, 5, 801); onde.y ||= rumore(N, 8, 5, 802); onde.chiazze ||= rumore(N, 6, 6, 803);
+  const t = c.getContext('2d', { willReadFrequently: true }), w = c.width, h = c.height, prima = t.getImageData(0, 0, w, h), dopo = t.createImageData(w, h), D = prima.data, A = dopo.data;
+  for (let y = 0; y < h; y++) {
+    const s = (h - y) / k, amp = 1.3 * k * Math.min(1, Math.min(y, h - 1 - y) / k / 1.5), riga = (Math.floor((s / P) * N) % N) * N, rigaC = (Math.floor(((s0 + s) / 80) * N) % N) * N;
+    for (let x = 0; x < w; x++) {
+      const i = riga + Math.floor(((x / k / P) % 1) * N), o = (y * w + x) * 4;
+      const sx = Math.max(0, Math.min(w - 1, Math.round(x + (onde.x[i] - 0.5) * amp))), sy = Math.max(0, Math.min(h - 1, Math.round(y + (onde.y[i] - 0.5) * amp))), q = (sy * w + sx) * 4;
+      const z = onde.chiazze[rigaC + Math.floor(((x / k / 64) % 1) * N)], secco = Math.min(0.42, Math.max(0, z - 0.56) * 2), fango = Math.min(0.36, Math.max(0, 0.37 - z) * 2);
+      A[o] = tinta(D[q], 176, 74, secco, fango); A[o + 1] = tinta(D[q + 1], 158, 64, secco, fango); A[o + 2] = tinta(D[q + 2], 116, 48, secco, fango); A[o + 3] = 255;
+    }
+  }
+  t.putImageData(dopo, 0, 0);
+}
+const tinta = (v, chiaro, scuro, secco, fango) => { v += (chiaro - v) * secco; return v + (scuro - v) * fango; };
 function curva2(t, f, s, lungo) { t.beginPath(); t.fillStyle = '#d6d2c4'; t.fillRect(f(s) - 0.07, s, 0.14, lungo); }
 
 // ---- Case, alberi, covoni: una forma sola per riquadro ----
@@ -198,7 +217,7 @@ function rilievi({ campi, confini }) {
     ricorda('albero', x, s, h * 0.8, h * 1.5, () => metti(x, s, scegli(h > 2.3 ? grandi : h > 1.1 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, FOGLIE(r())));
   };
   const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; ricorda('albero', x, s, 1, h, () => metti(x, s, chiome[1], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, FOGLIE(r()))); };
-  const MURI = [0xe0cba4, 0xd2b189, 0xe8dec6, 0xc4906c, 0xd8c0a0], TEGOLE = [0xb08268, 0xa07460, 0xbd8f72, 0x94705f, 0xab8a76];
+  const MURI = [0xe0cba4, 0xd2b189, 0xe8dec6, 0xc4906c, 0xd8c0a0], TEGOLE = [0xb47c60, 0x94644f, 0xbd9076, 0x845c4c, 0xa67a64, 0x9c6c56];
   const casa = (x, s, lx, lz, h, ry = 0, muro = scegli(MURI), tegole = scegli(TEGOLE)) => {
     const inZ = lz >= lx, a = inZ ? lx : lz, b = inZ ? lz : lx, gira = ry + (inZ ? 0 : Math.PI / 2);
     ricorda('casa', x, s, (a + b) * 0.3, h + a * 0.4, () => {
@@ -303,7 +322,7 @@ export function creaTerreno(scena, qualita) {
   const citta = creaCitta(gruppo, matRilievi, grana, rovine);
 
   return {
-    rovine,
+    rovine, gruppo,
     tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
     // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
     aggiorna(scorrimento, tempo = 0, lontano = 122) {

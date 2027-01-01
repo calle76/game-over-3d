@@ -1,6 +1,7 @@
 """Quanto costa disegnare il livello intero sulla scheda video vera, senza aprire finestre (circa 30 secondi a cartella).
 Ogni immagine si ridisegna 4 volte e vale la più veloce: così gli altri programmi aperti disturbano poco.
 Uso: python tests/scheda.py . [altra cartella da confrontare]
+La finestra è alta 768 come quella di Ale: con 650 si misurava il 40% di punti in meno.
 Non sostituisce il tasto T: qui non c'è lo schermo di mezzo."""
 import functools,http.server,threading,sys,pathlib
 from playwright.sync_api import sync_playwright
@@ -10,7 +11,7 @@ with sync_playwright() as p:
   for cart in [str(pathlib.Path(a).resolve()) for a in sys.argv[1:] or ['.']]:
     s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(M,directory=cart));threading.Thread(target=s.serve_forever,daemon=True).start()
     b=p.chromium.launch(channel='chrome',args=['--use-angle=gl-egl','--ignore-gpu-blocklist','--enable-gpu'],ignore_default_args=['--enable-unsafe-swiftshader'])
-    g=b.new_page(viewport={'width':1360,'height':650}); g.on('pageerror',lambda e:print('ERR',e))
+    g=b.new_page(viewport={'width':1360,'height':768}); g.on('pageerror',lambda e:print('ERR',e))
     g.goto(f'http://127.0.0.1:{s.server_port}/#collaudo'); g.wait_for_function('window.__gioco',timeout=60000)
     print(cart.split('/')[-1],g.evaluate('''async()=>{const G=__gioco;G.ferma(true);G.inizia(11);G.mondo.immortale=true;
      const gl=document.querySelector('canvas').getContext('webgl2'),px=new Uint8Array(4),fine=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);

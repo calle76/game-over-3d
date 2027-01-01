@@ -11,8 +11,9 @@ Fatto nella 0.8.0: entrata da viale Cavour fra i grattacieli, castello, Giovecca
 Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va avanti solo col suo sì. L'idea completa è in `STORIA.md`.
 1. Fondamenta, in quest'ordine: a) volo con il peso: fatto, Ale ha scelto la SIMULAZIONE, ora modo di partenza; a2) danni del pannello visibili sulla navicella: fatto nella 0.10.0, da provare; a3) aria calda dietro i motori: fatta nella 0.11.0, da provare; b) scorrimento più lento, meno nemici e più duri; c) spari, da vedere e da sentire; d) visuale e durata.
    Osservazioni di Ale sulla 0.11.0 (in raccolta):
+   - Texture troppo perfette: fatto nella 0.13.0 (`invecchia` in `pitture.js`, `consuma` in `terreno.js`), da provare. Gli alberi sono ancora palle lisce: da rifare.
    - Fatti nella 0.12.0, da riprovare: via il puntino blu, cloche da dietro, muso dritto, pannello che dice da che parte si va piano. Se la frenata (40% da un lato) ancora non si sente, si aumenta.
-   - Fluidità, tasto T: bassa LISCIO (60); media LISCIO (58) a programmi chiusi; alta 31, da alleggerire. `tests/scheda.py` misura 649x975, lo schermo di Ale è 768x1152: il 40% di punti in più.
+   - Fluidità, tasto T: bassa LISCIO (60); media LISCIO (58) a programmi chiusi; alta 31, da alleggerire.
 2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Poi boss del 1946 indebolito dai bersagli colpiti, ritiro pacifista, briefing. Piante che si piegano, vetri.
 3. Formazione corazzata, missili da terra all'antenna.
 4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).

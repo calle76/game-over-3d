@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.13.0 (1 gennaio 2027): un mondo vissuto
+- Colori più spenti e sporchi, scelti da Ale su tre versioni a confronto. Campi coi bordi storti e chiazze di secco e di fango; coppi di cotture diverse, qualcuno mancante, col lichene; intonaci caduti, colature, persiane scolorite; strade macchiate; cielo più pallido.
+- La navicella ha vernice ingiallita, fuliggine e graffi.
+- Aerei nemici, colpi ed esplosioni restano vivi, così si distinguono meglio.
+
 ## 0.12.0 (1 gennaio 2027): si capisce da che parte si va piano
 - Il pannello tiene scritto da che parte frenano stabilizzatori e motore rotti (destra o sinistra, avanti o indietro, salire o scendere), e la scritta si accende mentre ci si spinge da quella parte. Verso l'ala rotta la navicella si inclina la metà.
 - Visto da dietro si guida come con la cloche: giù per salire, su per scendere. Cambiare altezza serve a schivare.

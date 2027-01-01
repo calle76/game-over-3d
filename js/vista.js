@@ -6,7 +6,7 @@ import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
 import { creaCastello } from './castello.js';
 import { creaEffetti, suolo } from './effetti.js';
 import { creaCalore } from './calore.js';
-import { cieloRiflesso, traccia, globo } from './pitture.js';
+import { cieloRiflesso, traccia, globo, invecchia } from './pitture.js';
 import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, VELOCITA_UFO, VOLI, ASSALTO } from './regole.js';
 
 const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
@@ -53,7 +53,7 @@ export function creaVista(tela, qualita = 'media') {
   scena.add(castello.gruppo);
   // cielo e pianura fino all'orizzonte: servono solo guardando avanti
   const orizzonte = new THREE.Group();
-  const volta = new THREE.SphereGeometry(300, 20, 12), alti = volta.attributes.position, tinte = [], basso = foschia.clone(), cima = new THREE.Color(0x4f86c6);
+  const volta = new THREE.SphereGeometry(300, 20, 12), alti = volta.attributes.position, tinte = [], basso = foschia.clone(), cima = new THREE.Color(0x6e94bc);
   for (let i = 0; i < alti.count; i++) { const c = basso.clone().lerp(cima, Math.max(0, Math.min(1, alti.getY(i) / 170))); tinte.push(c.r, c.g, c.b); }
   volta.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3));
   const pianura = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f7a4e }));
@@ -65,6 +65,7 @@ export function creaVista(tela, qualita = 'media') {
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
   const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), meta = new THREE.Vector3();
   let agganciato = null, salto = 0;
+  for (const g of [terreno.gruppo, castello.gruppo, orizzonte]) g.traverse((o) => { for (const m of [].concat(o.material || [])) invecchia(m, g === castello.gruppo ? 0.8 : 1); });
   const ufo = creaUfo(), calore = qualita === 'bassa' ? null : creaCalore(renderer);
   renderer.info.autoReset = false;  // il disegno può avere due passate: il conto è di tutte e due
   scena.add(ufo.gruppo);

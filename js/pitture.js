@@ -11,6 +11,34 @@ export function foglio(l, a = l) {
   return c;
 }
 
+// ---- Il mondo è vissuto: colori spenti e macchie larghe, diverse da una casa all'altra ----
+// Vale per terreno, case e castello. Aerei, colpi ed esplosioni restano vivi, così si vedono meglio.
+let sporcizia = null, invecchiati = 0;
+export function invecchia(mat, quanto = 1) {
+  const acqua = mat.roughness < 0.3;
+  if (mat.userData.vecchio || acqua || !(mat.isMeshLambertMaterial || mat.isMeshStandardMaterial)) return;
+  mat.userData.vecchio = true;
+  if (!sporcizia) { const a = rumore(256, 4, 7, 701), b = rumore(256, 24, 4, 702), d = rumore(256, 2, 4, 703); sporcizia = immagine(punti(256, 256, (x, y, i) => [(a[i] * 0.65 + b[i] * 0.35) * 255, 0, (d[i] * 0.6 + b[255 - (i >> 8) + (i & 255) * 256] * 0.4) * 255]), { colore: false, ripeti: true, aniso: 1 }); }  // una lettura sola per punto: due costavano 1,4 ms sul viale
+  const prima = mat.onBeforeCompile, chiave = 'vecchio' + invecchiati++, k = (v) => (v * quanto).toFixed(3);
+  mat.customProgramCacheKey = () => chiave;  // senza, three.js scambierebbe fra loro i materiali
+  mat.onBeforeCompile = function (s, r) {
+    prima?.call(this, s, r);
+    s.uniforms.sporcizia = { value: sporcizia };
+    s.vertexShader = 'varying vec3 vPosto;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPosto = position;');
+    // 0.05: ogni riquadro di campagna è lungo 40, così le macchie combaciano da uno all'altro
+    s.fragmentShader = 'uniform sampler2D sporcizia; varying vec3 vPosto;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 macchia = texture2D(sporcizia, (vPosto.xz + vPosto.y * vec2(0.63, 0.41)) * 0.05).rgb;
+        vec3 c = diffuseColor.rgb; float luce = dot(c, vec3(0.3, 0.59, 0.11));
+        float cotto = clamp((c.r - c.g) / (c.r + 0.02) * 2.2, 0.0, 1.0);                                  // mattoni e coppi: sbiadiscono meno, Ferrara è rossa
+        c = mix(c, luce * vec3(1.06, 1.0, 0.88), ${k(0.3)} * (1.0 - 0.6 * cotto));
+        c = mix(c, vec3(0.34, 0.31, 0.25), ${k(0.1)});
+        c *= 1.0 - ${k(0.34)} * smoothstep(0.42, 0.78, macchia.r);                 // sporco
+        c = mix(c, c * vec3(1.3, 1.2, 1.0) + 0.03, ${k(0.45)} * smoothstep(0.5, 0.85, macchia.b));  // scolorito dal sole
+        diffuseColor.rgb = c; }`);
+  };
+  mat.needsUpdate = true;
+}
+
 // Rumore morbido che si ripete senza giunte: n x n valori fra 0 e 1.
 export function rumore(n, maglia, strati, seme) {
   const r = creaCaso(seme), tot = new Float32Array(n * n);
@@ -96,17 +124,26 @@ export function rivestimenti() {
   x.drawImage(punti(n, n, (i, j, k) => { const v = 90 + 165 * Math.pow(a[k] * 0.62 + b[k] * 0.38, 1.25) * 1.25; return [v, v, v * 0.9]; }), 0, 0);
   x.drawImage(punti(n, n, (i, j, k) => {
     const coppo = Math.abs(Math.sin((i / n) * Math.PI * 22)), fila = (j % 24) / 24;
-    const v = (130 + 90 * coppo) * (0.72 + 0.28 * fila) * (0.72 + d[k] * 0.5) * (0.85 + b[k] * 0.3);
-    return [v, v, v];
+    // ogni coppo ha la sua cottura, qualcuno manca, e qua e là c'è il lichene
+    const cx = Math.floor((i / n) * 22), cy = Math.floor(j / 24), cottura = Math.abs(Math.sin(cx * 127.1 + cy * 311.7) * 43758.5) % 1, manca = Math.abs(Math.sin(cx * 269.5 + cy * 183.3) * 24634.6) % 1 > 0.965;
+    const v = (130 + 90 * coppo) * (0.72 + 0.28 * fila) * (0.72 + d[k] * 0.5) * (0.85 + b[k] * 0.3) * (0.8 + cottura * 0.38) * (manca ? 0.5 : 1);
+    return misto([v, v * (1 - 0.04 * cottura), v * (1 - 0.07 * cottura)], [150, 150, 116], Math.min(0.5, Math.max(0, a[k] * 0.5 + d[k] * 0.6 - 0.6) * 1.6));
   }), n, 0);
-  const muro = (i, j, k) => { const v = 205 + (d[k] - 0.5) * 70 + (b[k] - 0.5) * 30 - Math.max(0, j - 440) * 0.6; return [v, v, v]; };
+  const muro = (i, j, k) => { const v = 205 + (d[k] - 0.5) * 70 + (b[k] - 0.5) * 30 - Math.max(0, j - 440) * 0.6;
+    // intonaco caduto sul mattone, colature dall'alto, umidità dal basso
+    const caduto = Math.min(0.5, Math.max(0, d[k] * 0.7 + a[k] * 0.3 - 0.68) * 8), cola = Math.max(0, b[i + n * 7] - 0.45) * Math.max(0, 1 - j / 400) * 100, umido = Math.max(0, j - 300 - a[i + n * 40] * 160) * 0.28;
+    const q = v - cola - umido, corso = j % 12 < 2 || (i + (Math.floor(j / 12) % 2) * 12) % 24 < 2 ? 0.8 : 1;
+    return misto([q, q * 0.99, q * 0.97], [165 * corso, 112 * corso, 88 * corso], caduto); };
   const liscio = punti(n, n, muro);
   x.drawImage(liscio, 0, n); x.drawImage(liscio, n, n);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
     const px = 42 + i * 120, py = n + 80 + j * 210;
     x.fillStyle = '#6d6a60'; x.fillRect(px - 6, py - 6, 68, 112);
     x.fillStyle = '#20262c'; x.fillRect(px, py, 56, 100);
-    x.fillStyle = '#4d6650'; x.fillRect(px - 24, py, 20, 100); x.fillRect(px + 60, py, 20, 100);
+    // persiane scolorite, qualcuna storta, qualcuna persa; sotto, la colatura
+    const pende = ((i * 7 + j * 3) % 5) - 2;
+    x.fillStyle = ['#55645a', '#5f6a58', '#6a6252', '#4f5f58'][(i + j) % 4]; x.fillRect(px - 24, py + pende, 20, 100); if ((i + j * 2) % 5) x.fillRect(px + 60, py - pende, 20, 100);
+    const g = x.createLinearGradient(0, py + 100, 0, py + 190); g.addColorStop(0, 'rgba(50,44,36,0.22)'); g.addColorStop(1, 'rgba(50,44,36,0)'); x.fillStyle = g; x.fillRect(px - 4, py + 106, 64, 84);
   }
   return immagine(c);
 }

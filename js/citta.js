@@ -113,7 +113,7 @@ export function inPeriferia(x, s, margine) {
 
 function costruisci() {
   const QUANTI = 13, LOTTO = 6.5, fette = Array.from({ length: QUANTI }, () => new Unione()), voci = fette.map(() => []), r = creaCaso(1385), scegli = (l) => l[Math.floor(r() * l.length)];
-  const MURI = [0xd9a777, 0xc98a62, 0xe2c79c, 0xb9745a, 0xd2b48c, 0xc9785c, 0xe5d3b3], COPPI = [0xb77a5e, 0xa96d54, 0xc08a6c, 0x9c6450, 0xb08468, 0xa87860];
+  const MURI = [0xd9a777, 0xc98a62, 0xe2c79c, 0xb9745a, 0xd2b48c, 0xc9785c, 0xe5d3b3], COPPI = [0xb9785a, 0x935c48, 0xc28e72, 0x80503f, 0xac7a62, 0x9e6850];
   const fetta = (y) => Math.max(0, Math.min(QUANTI - 1, Math.floor((y + LUNGO / 2) / (LUNGO / QUANTI))));
   function casa(p, h, muro, tetto, tipo) {
     const q = rettangolo(p), u = fette[fetta(q.y)], da = u.pos.length / 3, pos = [], uv = [], m = cella(tipo ? 3 : 2);
