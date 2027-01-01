@@ -1,6 +1,6 @@
 # Ferrara: la trama del livello
 
-*Studiata il 1 gennaio 2027 su `Level1.gd`, `DESIGN_INCONTRI.md` e il briefing del gioco 2D. Proposta da confermare con Ale.*
+*Studiata il 1 gennaio 2027 su `Level1.gd`, `DESIGN_INCONTRI.md` e il briefing del gioco 2D. Confermata da Ale. La scaletta vera, coi tempi esatti, è in `js/livelli.js`.*
 
 ## La catena che regge tutto
 1. Il **briefing** chiede obiettivi a terra.
@@ -37,7 +37,7 @@ Distruggere aiuta adesso e costa dopo: il boss si indebolisce, ma la Terra impar
 | Tempo | In alto | In basso | A cosa serve |
 |---|---|---|---|
 | 0:00 | pattuglie, in gruppi che si riconoscono | | sparare e schivare |
-| 0:20 | **Trasportatore 1** con 3 scorte | | le casse verdi sono bombe; «scendi con Q» |
+| 0:20 | **Trasportatore 1** con 3 scorte | | le casse arancioni sono bombe; «scendi con Q» |
 | 0:35 | base leggera | **Radar**: 4 bersagli, 3 cannoni | prima discesa |
 | 0:55 | pattuglie, poi kamikaze | base leggera | risalire conviene: le bombe sono finite |
 | 1:15 | **Trasportatore 2**, kamikaze in avanguardia | | scegliere: ripulire o puntare al grosso |
@@ -55,14 +55,14 @@ Distruggere aiuta adesso e costa dopo: il boss si indebolisce, ma la Terra impar
 - Il Trasportatore e i siti aspettano qualche secondo chi è in arrivo dall'altra quota, così nessuno li perde per un soffio. Nel 2D sparivano.
 
 ## I nemici nel tempo
-Dentro Ferrara la generazione resta la prima, con l'elica; i jet della 0.3 diventano i nemici dei livelli dopo. In alternativa si evolvono già dentro Ferrara, un tipo per ogni ciclo. **Da decidere con Ale.**
+Dentro Ferrara la generazione resta la prima, con l'elica; i jet della 0.3 diventano i nemici dei livelli dopo. Finché c'è un livello solo, arrivano nel giro successivo, secondo quanto si è distrutto.
 
 ## Il castello visto da dietro
 In quota bassa, arrivati al castello, la telecamera scende dietro la navicella in 2 secondi. Le mura crescono davanti; si vola e si spara in quella direzione per circa 20 secondi, fra cannoni sulle torri e missili. Le quattro torri crollano una per volta, poi il mastio. Poi la telecamera risale e si torna al gioco normale.
 Rischi: mirare in profondità è diverso, serve un mirino e colpi che si agganciano un po'; il castello va modellato bene perché si vede da vicino; il fondo fino all'orizzonte pesa di più sulla scheda.
 
 ## Ordine dei lavori
-1. Trasportatore, bombe, bersagli radar, tasto X e scaletta fino a 1:15. Si prova se il ciclo diverte.
-2. Deposito, antenna, cannoni, elicotteri, missili, kamikaze, formazione.
+1. Fatto (0.4.0): Trasportatore, bombe, tre siti, cannoni, elicotteri, tasto X, scaletta intera. Da provare se il ciclo diverte.
+2. Missili, kamikaze, formazione.
 3. Castello con la visuale da dietro.
 4. Boss che si indebolisce, briefing e rapporto finale.

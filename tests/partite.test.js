@@ -1,11 +1,11 @@
 // Partite intere giocate dal pilota con semi fissi. SEMI=200 per il giro lungo su GitHub.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { creaMondo, passo } from '../js/mondo.js';
+import { creaMondo, passo, seguitoDi } from '../js/mondo.js';
 import { CAMPO } from '../js/regole.js';
 import { creaPilota } from '../js/pilota.js';
 
-const SEMI = Number(process.env.SEMI || 20), SECONDI = 150;
+const SEMI = Number(process.env.SEMI || 20), SECONDI = 200;  // il livello ne dura 186
 
 function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
   const m = creaMondo({ seme, ...mondoOpzioni }), pilota = creaPilota(opzioni);
@@ -41,17 +41,27 @@ test(`partite normali, ${SEMI} semi`, () => {
   for (const r of p) {
     assert.ok(r.spari > 50 && r.m.abbattuti >= 10, 'il pilota deve aver combattuto davvero');
     assert.ok(r.cambi >= 2 && r.inBasso > 5, 'deve aver giocato in tutte e due le quote');
-    assert.ok(r.folla <= 10, `troppi nemici insieme: ${r.folla}`);
+    assert.equal(r.m.esito, 'compiuta', 'il pilota arriva in fondo');
+    assert.ok(r.cambi >= 5, 'tre discese e almeno due risalite');
+    assert.ok(r.folla <= 12, `troppi nemici insieme: ${r.folla}`);
     assert.ok(r.colpiMax < 160, 'più colpi di quanti se ne disegnano');
   }
+  // La catena regge: chi raccoglie le bombe e scende raggiunge gli obiettivi
+  const tutti = p.filter((r) => Object.values(r.m.obiettivi).every((n) => n >= 3)).length;
+  console.log(`obiettivi tutti raggiunti: ${tutti} su ${p.length}`);
+  assert.ok(tutti >= p.length * 0.8);
   // "Dove sto, gioco": mai a lungo senza nessuno davanti (cambi di quota esclusi)
-  assert.ok(riga.vuotoMax < 6, `buco di ${riga.vuotoMax.toFixed(1)} secondi`);
+  assert.ok(riga.vuotoMax < 4, `buco di ${riga.vuotoMax.toFixed(1)} secondi`);
 });
 
 test('pacifista: nessun atto ostile, ma i nemici sparano', () => {
   const p = Array.from({ length: SEMI }, (_, i) => gioca(i + 1, { pacifista: true }));
   assert.ok(p.every((r) => r.m.attiOstili === 0 && r.m.abbattuti === 0 && r.spari === 0));
   assert.ok(media(p.map((r) => r.spariNemici)) > 10);
+  const arrivati = p.filter((r) => r.m.esito === 'compiuta').length;
+  console.log(`pacifisti arrivati in fondo: ${arrivati} su ${p.length}, colpi presi ${media(p.map((r) => r.colpiti)).toFixed(1)}`);
+  assert.ok(arrivati >= p.length * 0.8, 'la via pacifista deve essere possibile');
+  assert.ok(p.every((r) => r.m.ufo.bombe === 0 && seguitoDi(r.m).generazione === 0), 'e la Terra non impara');
 });
 
 test('chi sta fermo viene colpito', () => {
@@ -69,4 +79,19 @@ test('stesso seme, stessa partita', () => {
   const a = gioca(5).m, b = gioca(5).m;
   assert.equal(JSON.stringify([a.punti, a.ufo.x, a.nemici, a.t]), JSON.stringify([b.punti, b.ufo.x, b.nemici, b.t]));
   assert.notEqual(gioca(6).m.ufo.x, a.ufo.x);
+});
+
+test('chi resta sempre in alto, o sempre in basso, ha comunque da fare', () => {
+  for (const quota of ['alta', 'bassa']) {
+    for (let s = 1; s <= 5; s++) {
+      const m = creaMondo({ seme: s, immortale: true }), pilota = creaPilota({ quote: false }); let vuoto = 0, max = 0;
+      if (quota === 'bassa') Object.assign(m.ufo, { quota, y: 8 });
+      while (!m.finita) {
+        passo(m, pilota(m), 1 / 60);
+        vuoto = m.nemici.some((n) => n.y === m.ufo.y && n.f < CAMPO.fVisibile + 1) ? 0 : vuoto + 1 / 60;
+        max = Math.max(max, vuoto);
+      }
+      assert.ok(max < 5, `in quota ${quota} un buco di ${max.toFixed(1)} secondi`);
+    }
+  }
 });

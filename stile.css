@@ -6,23 +6,27 @@ html, body { height: 100%; overflow: hidden; background: #0b1118; color: #eafff5
 
 #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
 .in-partita #hud { display: block; }
-.lato { position: absolute; top: 24px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
-.sinistra { right: calc(50% + var(--w) / 2 + 24px); align-items: flex-end; text-align: right; }
-.destra { left: calc(50% + var(--w) / 2 + 24px); }
-.lato small { margin-top: 18px; font-size: 12px; color: #8fa6a8; } .lato small:first-child { margin-top: 0; }
-.lato b { font-size: 24px; color: #fff; } #arma { font-size: 18px; } #vite { color: var(--verde); letter-spacing: 4px; font-size: 20px; }
-#danni { list-style: none; padding: 0; font-size: 15px; line-height: 1.7; color: var(--verde); }
+.lato { position: absolute; top: 24px; bottom: 16px; width: min(260px, calc(50vw - var(--w) / 2 - 36px)); display: flex; flex-direction: column; gap: 3px; }
+.sinistra { right: calc(50% + var(--w) / 2 + 20px); align-items: flex-end; text-align: right; }
+.destra { left: calc(50% + var(--w) / 2 + 20px); align-items: flex-start; }
+.lato small { margin-top: 16px; font-size: 12px; color: #8fa6a8; } .lato small:first-child { margin-top: 0; }
+.lato b { font-size: 24px; color: #fff; white-space: nowrap; } #arma, #abbattuti { font-size: 18px; }
+#vite, #bombe { color: var(--verde); letter-spacing: 3px; font-size: 19px; } #bombe { color: #ff9a5c; }
+.lato ul, .lato ol { list-style: none; padding: 0; font-size: 15px; line-height: 1.6; color: var(--verde); }
 #danni .rotto { color: var(--male); text-decoration: line-through; }
-/* finestra stretta: non c'è posto ai lati, si scrive sopra il gioco */
-@media (max-aspect-ratio: 13/10) {
-  .lato { top: 10px; background: var(--scuro); padding: 6px 10px; border-radius: 4px; }
-  .lato small { display: none; } .lato b { font-size: 16px; } #arma, #danni { font-size: 12px; }
-  .sinistra { right: auto; left: calc(50% - var(--w) / 2 + 8px); align-items: flex-start; } .destra { left: auto; right: calc(50% - var(--w) / 2 + 8px); }
+#obiettivi { color: #cfe0dd; } #obiettivi .fatto { color: var(--verde); } #obiettivi i { font-style: normal; letter-spacing: 2px; margin-left: 8px; color: #ffc23c; } #obiettivi .fatto i { color: var(--verde); }
+#attesa { min-height: 24px; color: #ffe08a; font-weight: bold; font-size: 16px; }
+#messaggi li { color: #dfeeea; font-size: 14px; line-height: 1.35; margin-top: 7px; opacity: .55; } #messaggi li:first-child { opacity: 1; font-size: 16px; font-weight: bold; }
+#messaggi .male { color: var(--male); } #messaggi .bene { color: var(--verde); } #messaggi .avviso { color: #ffe08a; }
+#barra { width: 100%; max-width: 200px; height: 12px; background: #1c2a33; border-radius: 2px; overflow: hidden; margin: 3px 0; } #allerta { display: block; height: 100%; width: 0; background: #ffb347; transition: width .4s; } #allerta.alta { background: var(--male); }
+#terra { font-size: 13px; line-height: 1.4; color: #cfe0dd; }
+/* finestra stretta: non c'è posto ai lati, si scrive sopra il gioco solo l'essenziale */
+@media (max-aspect-ratio: 12/10) {
+  .lato { top: 8px; bottom: auto; width: auto; background: var(--scuro); padding: 6px 10px; border-radius: 4px; max-width: 46vw; }
+  .lato small, #abbattuti, #danni li:not(.rotto), #messaggi li:not(:first-child), #barra, #terra { display: none; }
+  .lato b { font-size: 16px; } #arma, .lato ul, #messaggi li:first-child { font-size: 12px; } #attesa { min-height: 0; font-size: 12px; } #vite, #bombe { font-size: 13px; }
+  .sinistra { right: auto; left: calc(50% - var(--w) / 2 + 8px); align-items: flex-start; text-align: left; } .destra { left: auto; right: calc(50% - var(--w) / 2 + 8px); }
 }
-#attesa, #messaggio { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(var(--w) - 24px); text-align: center; padding: 6px 16px; border-radius: 4px; background: var(--scuro); font-weight: bold; }
-#attesa { top: 16px; color: #ffe08a; font-size: 18px; } #messaggio { top: 64px; font-size: 16px; }
-#attesa:empty, #messaggio:empty { display: none; }
-#messaggio.male { color: var(--male); } #messaggio.bene { color: var(--verde); }
 
 .riquadro { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 92vw); max-height: 94vh; overflow: auto; background: rgba(8, 16, 24, .95); padding: 28px 34px; border-radius: 6px; }
 h1 { font-size: clamp(34px, 6vw, 56px); letter-spacing: 1px; line-height: 1; color: #fff; }

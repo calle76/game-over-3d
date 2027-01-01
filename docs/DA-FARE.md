@@ -1,23 +1,22 @@
 # Da fare, in ordine
 
-## Passo 1: prova di volo (rifatta nella 0.2.0)
-1. Ale gioca e dice: velocità, quota (i 3 secondi di attesa vanno bene?), suoni, visibilità dei proiettili.
-2. Ale preme T e manda l'esito della misura.
+## Passo 1: fatto (prova di volo). Manca l'esito del tasto T.
 
 ## Passo 2: Ferrara completa (trama in `FERRARA.md`)
-3. Bersagli a terra (radar, deposito, antenna) e bombe; trasportatore che le porta.
-4. Elicotteri, cannoni, kamikaze, formazioni.
+Fatti nella 0.4.0: bombe, Trasportatore, radar, deposito, antenna, cannoni, elicotteri, scaletta, rapporto, fasce laterali.
+1. Ale gioca un livello intero: si capisce quando scendere? Le bombe bastano? Troppo facile o difficile?
+2. Castello Estense con la visuale da dietro, a circa 1:45.
+3. Boss di prima generazione, indebolito dai bersagli colpiti; ritiro pacifista. Briefing.
+4. Kamikaze, Formazione corazzata, missili.
 5. Impulso EMP.
-6. Castello Estense con difese e distruzione a tappe.
-7. Boss di prima generazione, indebolito dai bersagli a terra colpiti; ritiro pacifista.
-8. Rapporto di fine livello.
-9. Musica.
+6. Abbellimenti chiesti da Ale: case e alberi colpiti che si distruggono, più fuoco (acqua e incendi: fatti).
+7. Musica.
 
 ## Passo 3: il resto
-10. La Terra impara anche fra un livello e l'altro (dentro il livello c'è già); livelli con nebbia, pioggia, notte e fulmini.
-11. Boss di seconda e terza generazione.
-12. Negozio fra un livello e l'altro.
-13. Finale pacifista.
+8. Livelli nuovi, che usano la Terra che impara con nebbia, pioggia, notte e fulmini.
+9. Boss di seconda e terza generazione.
+10. Negozio fra un livello e l'altro.
+11. Finale pacifista.
 
 ## Alla fine
-14. Eliminare il vecchio `game_over` da GitHub, solo quando lo dice Ale e dopo averlo salvato in un file unico sul PC.
+12. Eliminare il vecchio `game_over` da GitHub, solo quando lo dice Ale e dopo averlo salvato in un file unico sul PC.

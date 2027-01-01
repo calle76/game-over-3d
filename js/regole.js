@@ -17,15 +17,24 @@ export const LIVELLO_ARMA_MAX = 5;
 export const MIRA_MAX = Math.PI / 3;  // i nemici sparano solo in un cono di 60 gradi verso il basso
 export const INTERMEDI = ['stabilizzatori', 'motore', 'arma'];
 
-// La Terra impara: ogni 40 secondi entra in servizio una generazione di aerei più moderna.
-export const DURATA_GENERAZIONE = 40;
+// ---- Bombe: le porta il Trasportatore in alto, si usano in basso ----
+export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
+export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza
+
+// ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----
 export const GENERAZIONI = [
   { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
   { aspetto: 'pattuglia', velocita: 15, pausa: 1.8, hp: 1, punti: 150, nome: 'PRIMI JET' },
   { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 2, punti: 200, nome: 'JET A FRECCIA' },
   { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 2, punti: 250, nome: 'CACCIA NERI' },
 ];
-export function generazione(t) { return Math.min(GENERAZIONI.length - 1, Math.floor(t / DURATA_GENERAZIONE)); }
+export function allerta(bersagli, abbattuti) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4)); }
+export function generazioneDopo(generazione, allertaFinale) {
+  const passo = allertaFinale >= 75 ? 2 : allertaFinale >= 20 ? 1 : 0;
+  return Math.min(GENERAZIONI.length - 1, generazione + passo);
+}
+// Premio di fine livello, in base ai bersagli a terra distrutti
+export function premio(bersagli) { return bersagli >= 10 ? 'vita' : bersagli >= 7 ? 'bombe10' : bersagli >= 4 ? 'bombe5' : null; }
 
 // Numeri a caso ripetibili: stesso seme, stessa partita.
 export function creaCaso(seme) {

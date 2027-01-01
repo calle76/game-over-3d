@@ -77,6 +77,15 @@ with sync_playwright() as p:
         controlla(stato('m.t') > t1, 'P riprende')
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
 
+        # Bombe: X in basso sgancia, e le fasce laterali lo mostrano
+        pagina.evaluate("__gioco.inizia(3); Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8, bombe: 5 })"); pagina.wait_for_timeout(300)
+        controlla(pagina.locator('#bombe').inner_text().count('●') == 5, 'le bombe si leggono di lato')
+        pagina.keyboard.press('KeyX'); pagina.wait_for_timeout(500)
+        controlla(stato('u.bombe') == 4, 'X sgancia una bomba')
+        fuori = pagina.evaluate('''() => { const t = document.getElementById('tela').getBoundingClientRect();
+          return [...document.querySelectorAll('.lato')].every((l) => { const r = l.getBoundingClientRect(); return r.right <= t.left || r.left >= t.right || t.width > 1000; }); }''')
+        controlla(fuori, 'le scritte non coprono il gioco')
+
         # Un tocco brevissimo, giù e su nello stesso fotogramma
         pagina.evaluate('__gioco.inizia(3)'); pagina.wait_for_timeout(300)
         pagina.evaluate("for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'Space' }))")
@@ -128,8 +137,20 @@ with sync_playwright() as p:
         controlla(stato('u.quota') == 'bassa', 'si arriva in quota bassa')
         avanza(300); foto('9-quota-bassa-2')
         avanza(700); foto('10-quota-bassa-3')
-        for n, secondi in enumerate((45, 85, 125)):
-            pagina.evaluate(f'__gioco.mondo.t = {secondi}; __gioco.mondo.nemici.length = 0'); avanza(330); foto(f'12-generazione-{n + 2}')
+        # I tre siti, con una bomba in volo e una andata a segno
+        for nome, scorri in (('radar', 245), ('deposito', 600), ('antenna', 820)):
+            pagina.evaluate(f"__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, {{ quota: 'bassa', y: 8, bombe: 9, x: -7.5 }}); __gioco.mondo.scorrimento = {scorri}; __gioco.mondo.immortale = true")
+            pagina.evaluate('__gioco.avanza(20, false)'); foto(f'12-{nome}')
+            pagina.evaluate('__gioco.avanza(1, false, {dx:0,df:0,fuoco:false,quota:false,bomba:true})')
+            pagina.evaluate('__gioco.avanza(75, false)'); foto(f'13-{nome}-colpito')
+            controlla(stato('m.bersagli') == 1, f'{nome}: una bomba, un bersaglio')
+        pagina.evaluate('__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.mondo.t = 12.9'); pagina.evaluate('__gioco.avanza(215, false)'); foto('14-convoglio')
+        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.mondo.t = 102.9; __gioco.mondo.scorrimento = 380"); pagina.evaluate('__gioco.avanza(150, false)'); foto('14-elicotteri')
+        for g in (1, 2, 3):
+            pagina.evaluate(f'__gioco.inizia(11, {{ generazione: {g}, giro: {g + 1} }})'); avanza(260); foto(f'15-giro-{g + 1}')
+        # Aereo caduto nel fiume: affonda
+        pagina.evaluate("__gioco.inizia(11); __gioco.vista.effetti.acqua = () => true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.avanza(1, false); __gioco.vista.effetti.precipita({ x: 6, y: 12, f: 45, vx: 0, vf: -13, aspetto: 'elica' })")
+        pagina.evaluate('__gioco.avanza(70, false)'); foto('16-acqua')
         i = stato('g.vista.info()')
         print('disegno:', i)
         lato = lambda x: pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = u.x; u.x = {x}; u.vx = 0; g.avanza(1, false); const r = g.vista.sulloSchermo(u.x, u.y, u.f)[0]; u.x = p; return r; }})()')
@@ -138,13 +159,17 @@ with sync_playwright() as p:
         pesi = pagina.evaluate("Array.from({ length: 24 }, (_, k) => { __gioco.mondo.scorrimento = k * 20; __gioco.avanza(1, false); return __gioco.vista.info().triangoli; })")
         print('triangoli lungo il giro:', min(pesi), '-', max(pesi))
         controlla(0 < min(pesi) and max(pesi) < 95000 and i['chiamate'] < 90, 'peso del disegno nei limiti su tutto il giro')
+        pagina.evaluate('__gioco.vista.effetti.acqua = () => false')
         memoria = (i['geometrie'], i['immagini'])
         # memoria: tante entrate e uscite non devono accumulare oggetti
-        pagina.evaluate('for (let i = 0; i < 20; i++) __gioco.avanza(300)')
+        giro = 'for (let n = 0; n < 1; n++) { __gioco.inizia(11 + n); __gioco.mondo.immortale = true; while (!__gioco.mondo.finita) __gioco.avanza(600, true, null, true); }'
+        pagina.evaluate(giro); i = stato('g.vista.info()'); memoria = (i['geometrie'], i['immagini'])
+        pagina.evaluate(giro.replace('11 + n', '12 + n'))
+        controlla(stato('m.bersagli') > 6, 'il pilota gioca il livello intero anche nel browser')
         c = stato('g.vista.info().chiamate')
         i = stato('g.vista.info()')
         controlla(i['geometrie'] <= memoria[0] + 4 and i['immagini'] <= memoria[1] + 1, f"la memoria video non cresce ({memoria} -> {i['geometrie']}, {i['immagini']})")
-        controlla(c < 120, f'dopo altri 100 secondi il disegno non cresce ({c} chiamate)')
+        controlla(c < 120, f'dopo livelli interi il disegno non cresce ({c} chiamate)')
         pagina.evaluate('__gioco.ferma(false); __gioco.inizia(1); __gioco.mondo.ufo.vite = 0; __gioco.mondo.finita = true')
         pagina.wait_for_function("__gioco.fase === 'fine'", timeout=60000)
         pagina.keyboard.press('Space'); pagina.wait_for_timeout(300)  # subito, prima della foto che è lenta

@@ -19,3 +19,5 @@
 | 1 gen 2027 | Piace l'idea di avvicinarsi al castello con la visuale da dietro | Ale |
 | 1 gen 2027 | Il boss di Ferrara resta semplice, con poche armi: che il deposito non lo tocchi non è un difetto | Ale |
 | 1 gen 2027 | Il cuore è bilanciare difficoltà e tattica: distruggere tutto, il necessario o niente. Missioni e schemi diversi; si costruisce una cosa per volta | Ale |
+| 1 gen 2027 | Tutte le scritte nelle fasce nere ai lati, con La Terra impara e obiettivi sempre visibili; schermo di gioco libero | Ale |
+| 1 gen 2027 | La Terra impara da ciò che si distrugge e si vede al giro dopo, non più ogni 40 secondi | Claude, dalla trama di Ale |

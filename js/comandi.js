@@ -35,11 +35,11 @@ export function creaComandi() {
         dx += tasto(15) - tasto(14); df += tasto(12) - tasto(13);
         fuoco = fuoco || tasto(0) || tasto(7);
         const nuovo = (i, nome) => { if (tasto(i) && !padPrima[i]) premuti.add(nome); };
-        nuovo(0, 'Space'); nuovo(2, 'KeyQ'); nuovo(3, 'KeyQ'); nuovo(9, 'KeyP');
+        nuovo(0, 'Space'); nuovo(2, 'KeyQ'); nuovo(3, 'KeyQ'); nuovo(1, 'KeyX'); nuovo(9, 'KeyP');
         padPrima = pad.buttons.map((b) => b.pressed);
       }
       const taglia = (v) => Math.max(-1, Math.min(1, v));
-      return { dx: taglia(dx), df: taglia(df), fuoco, quota: premuti.has('KeyQ'), premuti };
+      return { dx: taglia(dx), df: taglia(df), fuoco, quota: premuti.has('KeyQ'), bomba: premuti.has('KeyX'), premuti };
     },
   };
 }

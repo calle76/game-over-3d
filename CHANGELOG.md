@@ -1,5 +1,14 @@
 # Versioni
 
+## 0.4.0 (1 gennaio 2027): Ferrara ha una trama
+- Il livello dura tre minuti e segue una scaletta: tre volte si raccolgono le bombe in alto e si scende a usarle.
+- Trasportatore con tre scorte: sei colpi, lascia cinque bombe. Se ne portano dieci. X le sgancia, solo in basso; un cerchio rosso mostra il bersaglio agganciato.
+- A terra radar, deposito e antenna, quattro per sito (ne servono tre), e cannoni che sparano a chi vola basso. In basso arrivano gli elicotteri.
+- La Terra impara da quello che si distrugge, non più dall'orologio: finito il livello si ricomincia un giro con nemici più moderni se si è distrutto molto, uguali se non si è toccato niente.
+- Tutte le scritte nelle fasce ai lati: obiettivi, bombe, danni, comunicazioni, La Terra impara. Lo schermo di gioco è libero.
+- Aerei caduti in acqua: schizzi, cerchi e affondano. A terra i resti bruciano.
+- Casse e bersagli condividono le forme: meno memoria e niente scatti quando compaiono.
+
 ## 0.3.2 (1 gennaio 2027): più calma e più campo
 - Tutto più lento di circa un quinto e visuale ancora più lontana: c'è tempo per scegliere cosa colpire.
 - Gli aerei abbattuti tengono i loro colori e cadono in fiamme; neri sembravano la propria ombra.

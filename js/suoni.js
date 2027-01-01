@@ -107,8 +107,19 @@ export function creaSuoni() {
       soffio({ filtro: 'bandpass', da: giu ? 2200 : 350, a: giu ? 260 : 2400, durata: 1.8, forza: 0.5, attacco: 0.5 });
       nota({ da: giu ? 380 : 90, a: giu ? 80 : 420, durata: 1.7, forza: 0.16, attacco: 0.3 });
     },
+    bomba: () => { nota({ da: 900, a: 260, durata: 0.55, forza: 0.1 }); soffio({ filtro: 'bandpass', da: 1400, a: 400, durata: 0.25, forza: 0.16 }); },
+    scoppio: () => { soffio({ da: 1600, a: 70, durata: 0.8, forza: 0.5 }); nota({ da: 110, a: 28, durata: 0.6, forza: 0.5 }); },
+    distrutto: (e) => {
+      const g = e.cosa === 'deposito' ? 1.5 : 1;
+      soffio({ da: 2600, a: 50, durata: 1.3 * g, forza: 0.6 }); nota({ da: 120, a: 22, durata: 1.1 * g, forza: 0.65 });
+      soffio({ da: 900, a: 90, durata: 0.9 * g, forza: 0.35, ritardo: 0.22 });
+      nota({ tipo: 'triangle', da: 2100, a: 700, durata: 0.5, forza: 0.05, ritardo: 0.1 });
+    },
+    tonfo: () => { if (pronto('tonfo', 0.1)) { soffio({ da: 1900, a: 300, durata: 0.9, forza: 0.35, attacco: 0.03 }); nota({ da: 95, a: 40, durata: 0.35, forza: 0.35 }); } },
+    obiettivo: () => { [523, 659, 784, 1047].forEach((hz, i) => nota({ tipo: 'square', da: hz, durata: 0.22, forza: 0.07, ritardo: 0.35 + i * 0.1 })); },
+    compiuta: () => { [392, 523, 659, 784, 1047].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.5, forza: 0.18, ritardo: i * 0.16 })); },
+    comunicato: (e) => { if (pronto('comunicato', 0.4)) for (const r of [0, 0.12]) nota({ tipo: 'square', da: e.tono === 'male' ? 190 : 760, durata: 0.07, forza: 0.06, ritardo: r }); },
     ammaccato: () => { if (pronto('ammaccato', 0.06)) { soffio({ filtro: 'bandpass', da: 3400, a: 1500, durata: 0.07, forza: 0.2, q: 3 }); nota({ tipo: 'triangle', da: 1700, a: 900, durata: 0.06, forza: 0.05 }); } },
-    evoluzione: () => { for (let i = 0; i < 2; i++) nota({ tipo: 'sawtooth', da: 220, a: 440, durata: 0.5, forza: 0.07, attacco: 0.1, ritardo: i * 0.6 }); },
     fine: () => { [392, 330, 262, 196].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.55, forza: 0.2, ritardo: 0.5 + i * 0.35 })); },
   };
 

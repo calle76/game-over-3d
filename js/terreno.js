@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { creaCaso } from './regole.js';
+import { SPIANATE } from './livelli.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
 
 const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 64, LARGO = META * 2;
@@ -74,8 +75,10 @@ function disponi() {
 const libero = (x, s, margine = 0) => {
   s = giro(s);
   return Math.abs(s - fiume(x)) > largoFiume(x) + 4 + margine && Math.abs(x - strada(s)) > 2.6 + margine && Math.abs(x - canale(s)) > 3 + margine &&
-    PAESI.every((p) => Math.hypot(x - p.x, s - p.s) > p.r + margine);
+    !(x > -25 && x < 18 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo + margine)) && PAESI.every((p) => Math.hypot(x - p.x, s - p.s) > p.r + margine);
 };
+
+export const inAcqua = (x, s) => Math.abs(giro(s) - fiume(x)) < largoFiume(x) - 0.5;
 
 // ---- Il suolo dipinto: un foglio per riquadro ----
 function dipingi(i, k, { campi, confini }, tinte, velo) {
@@ -171,7 +174,9 @@ function rilievi({ campi, confini }) {
   const FOGLIE = (ox) => (x, y, z) => [0.01 + 0.48 * (((x * 0.17 + y * 0.11 + ox) % 1 + 1) % 1) , 0.51 + 0.48 * (((z * 0.17 - y * 0.13 + ox * 3) % 1 + 1) % 1)];
   const chiome = [chioma(1, 1), chioma(2, 1), chioma(3, 1)], cespugli = [chioma(4, 0), chioma(5, 0)], grandi = [chioma(6, 2), chioma(7, 2)];
   const metti = (x, s, forma, colore, posto, pelle) => {
-    s = giro(s); const i = Math.floor(s / PROFONDO);
+    s = giro(s);
+    if (x > -24 && x < 17 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo - 3)) return;  // qui sorgono i siti
+    const i = Math.floor(s / PROFONDO);
     tutti[i].aggiungi(forma, colore, { ...posto, x: x + (posto.x || 0), z: (i + 0.5) * PROFONDO - s + (posto.z || 0) }, pelle);
   };
   const VERDI = [0x66774a, 0x748150, 0x596c42, 0x828659, 0x52633e];

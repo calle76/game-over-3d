@@ -2,13 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { creaMondo, passo, colpisciUfo } from '../js/mondo.js';
+import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi } from '../js/mondo.js';
+import { FERRARA } from '../js/livelli.js';
 import { creaTempo } from '../js/tempo.js';
 
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
 const Q = { ...FERMO, quota: true };
 const corri = (m, secondi, c = FERMO) => { const ev = []; for (let i = 0; i < secondi * 60; i++) { passo(m, c, 1 / 60); ev.push(...m.eventi); } return ev; };
-const vuoto = (o) => { const m = creaMondo(o); m.prossimaOndata = 1e9; return m; };
+const VUOTO = { ...FERRARA, scaletta: [], siti: [], durata: 1e9 };
+const vuoto = (o) => { const m = creaMondo({ livello: VUOTO, ...o }); m.base = 1e9; return m; };
 
 test('danni: scudo, tre intermedi in ordine sparso, quota, nucleo', () => {
   const ordini = new Set();
@@ -213,21 +215,6 @@ test('stessa velocità su ogni schermo', () => {
   for (let i = 1; i < 3600; i++) { const ora = i / 60 + (caso() - 0.5) * 0.004; assert.equal(t.passi(ora - prima), 1); prima = ora; }
 });
 
-test('la Terra impara: ogni 40 secondi aerei più moderni, annunciati una volta sola', () => {
-  const m = creaMondo({ seme: 5, immortale: true }), visti = [new Set(), new Set(), new Set(), new Set(), new Set()], annunci = [];
-  let id = 0;
-  for (let i = 0; i < 200 * 60; i++) {
-    passo(m, FERMO, 1 / 60);
-    for (const e of m.eventi) if (e.tipo === 'evoluzione') annunci.push(Math.round(m.t));
-    for (const n of m.nemici) if (n.id > id) { id = n.id; visti[Math.floor(m.t / 40)]?.add(n.aspetto); }
-  }
-  assert.deepEqual(annunci, [40, 80, 120]);
-  assert.deepEqual([...visti[0]], ['elica']);
-  R.GENERAZIONI.forEach((g, i) => assert.ok(visti[i].has(g.aspetto), `manca ${g.aspetto}`));
-  assert.ok(!visti[3].has('elica') && !visti[3].has('pattuglia'));
-  for (let i = 1; i < 4; i++) assert.ok(R.GENERAZIONI[i].velocita > R.GENERAZIONI[i - 1].velocita && R.GENERAZIONI[i].hp >= R.GENERAZIONI[i - 1].hp);
-});
-
 test('i nemici corrono rispetto al terreno: le ombre si devono muovere', () => {
   for (const g of R.GENERAZIONI) assert.ok(g.velocita - R.VELOCITA_TERRENO >= 7, `${g.aspetto} sembra fermo sul terreno`);
   for (const g of R.GENERAZIONI) assert.ok(R.VELOCITA_COLPO_NEMICO > g.velocita + 2, `${g.aspetto} supera i suoi proiettili`);
@@ -242,4 +229,122 @@ test('un jet corazzato regge il primo colpo e cade al secondo', () => {
   assert.ok(m.eventi.some((e) => e.tipo === 'ammaccato'));
   colpo();
   assert.deepEqual([m.nemici.length, m.punti], [0, 200]);
+});
+
+// ---- La trama: bombe in alto, bersagli in basso (0.4.0) ----
+const BOMBA = { ...FERMO, bomba: true };
+const sito = (tipo = 'radar', cannoni = []) => ({ ...VUOTO, siti: [{ tipo, s: 45, cannoni }] });
+// mondo già in quota bassa, con le bombe a bordo e fermo sopra il primo bersaglio
+const sotto = (livello, bombe = 5) => {
+  const m = vuoto({ livello }); Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA, bombe, x: -17 });
+  passo(m, FERMO, 1 / 60);
+  return m;
+};
+const abbatti = (m) => { for (let i = 0; i < 40 && m.nemici.length; i++) { const n = m.nemici[0]; m.colpi.push({ x: n.x, f: n.f, y: n.y, vx: 0, vf: 0, danno: 2 }); passo(m, FERMO, 1 / 60); } };
+
+test('il Trasportatore regge sei colpi e lascia cinque bombe; se ne portano dieci', () => {
+  const m = vuoto({ livello: { ...VUOTO, scaletta: [{ t: 0, quota: 'alta', cosa: 'convoglio', x: 0 }] } });
+  passo(m, FERMO, 1 / 60);
+  assert.equal(m.nemici.length, 4, 'uno grosso e tre scorte');
+  const capo = m.nemici.find((n) => n.aspetto === 'trasportatore');
+  m.nemici = [capo]; capo.f = 50;
+  for (let i = 1; i <= 6; i++) {
+    m.colpi.push({ x: capo.x, f: capo.f, y: capo.y, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60);
+    assert.equal(m.raccolte.length, i === 6 ? 5 : 0, `dopo ${i} colpi`);
+  }
+  assert.ok(m.raccolte.every((r) => r.tipo === 'bomba'));
+  for (let i = 0; i < 12; i++) raccogli(m, 'bomba');
+  assert.equal(m.ufo.bombe, R.BOMBE_MAX);
+  assert.equal(m.punti, 500, 'le bombe non sono punti');
+});
+
+test('X in basso distrugge il bersaglio agganciato, e uno solo', () => {
+  const m = sotto(sito());
+  assert.equal(m.aggancio, m.terra[0]);
+  passo(m, BOMBA, 1 / 60);
+  assert.equal(m.ufo.bombe, 4);
+  const ev = corri(m, 2);
+  assert.ok(ev.some((e) => e.tipo === 'distrutto' && e.cosa === 'radar'));
+  assert.deepEqual(m.terra.map((b) => b.distrutto), [true, false, false, false]);
+  assert.deepEqual([m.obiettivi.radar, m.bersagli, m.punti, m.attiOstili], [1, 1, 200, 1]);
+});
+
+test('X in alto, o senza bombe, non sgancia niente e lo dice', () => {
+  const alto = vuoto({ livello: sito() }); alto.ufo.bombe = 5; alto.ufo.x = -17;
+  passo(alto, BOMBA, 1 / 60);
+  assert.deepEqual([alto.ufo.bombe, alto.bombe.length, alto.aggancio], [5, 0, null]);
+  assert.ok(alto.eventi.some((e) => e.tipo === 'comunicato'));
+  const scarico = sotto(sito(), 0);
+  passo(scarico, BOMBA, 1 / 60);
+  assert.equal(scarico.bombe.length, 0);
+  assert.ok(scarico.eventi.some((e) => e.tipo === 'comunicato'));
+});
+
+test('bomba fuori bersaglio: sprecata; i proiettili non toccano chi sta a terra', () => {
+  const m = sotto(sito()); m.ufo.x = 27;
+  passo(m, FERMO, 1 / 60); passo(m, BOMBA, 1 / 60);
+  const ev = corri(m, 2, { ...FERMO, fuoco: true });
+  assert.ok(ev.some((e) => e.tipo === 'scoppio'));
+  m.ufo.x = -17; corri(m, 2, { ...FERMO, fuoco: true });
+  assert.equal(m.bersagli, 0);
+});
+
+test('due bombe di fila vanno su due bersagli diversi', () => {
+  const m = sotto(sito()); m.terra[1].x = m.terra[0].x;
+  passo(m, BOMBA, 1 / 60); corri(m, 0.4); passo(m, BOMBA, 1 / 60); corri(m, 2);
+  assert.deepEqual([m.bersagli, m.terra.filter((b) => b.distrutto).length], [2, 2]);
+});
+
+test('obiettivo raggiunto al terzo bersaglio, annunciato una volta', () => {
+  const m = sotto({ ...VUOTO, siti: [{ tipo: 'antenna', s: 60, cannoni: [] }] }); const annunci = [];
+  for (const b of m.terra) { m.ufo.x = b.x; passo(m, FERMO, 1 / 60); passo(m, BOMBA, 1 / 60); if (corri(m, 0.9).some((e) => e.tipo === 'obiettivo')) annunci.push(m.bersagli); }
+  assert.deepEqual([m.obiettivi.antenna, annunci], [4, [3]]);
+});
+
+test('i cannoni sparano solo a chi è in basso, e una bomba li zittisce', () => {
+  const livello = sito('radar', [[0, 10]]);
+  const alto = vuoto({ livello });
+  assert.equal(corri(alto, 5).filter((e) => e.tipo === 'sparoNemico').length, 0);
+  const m = sotto(livello);
+  assert.ok(corri(m, 4).some((e) => e.tipo === 'sparoNemico'));
+  const c = sotto(livello); c.terra.at(-1).distrutto = true;
+  assert.equal(corri(c, 4).filter((e) => e.tipo === 'sparoNemico').length, 0);
+});
+
+test('chi arriva tardi trova ancora l\'ondata, ma non per sempre', () => {
+  const livello = { ...VUOTO, scaletta: [{ t: 1, quota: 'bassa', finestra: 10, cosa: 'elicottero', lato: 1 }] };
+  for (const [quando, attesi] of [[8, 1], [14, 0]]) {
+    const m = vuoto({ livello });
+    corri(m, quando);
+    assert.equal(m.nemici.length, 0, 'in alto non si vede');
+    Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA }); passo(m, FERMO, 1 / 60);
+    assert.equal(m.nemici.length, attesi);
+  }
+});
+
+test('la Terra impara da ciò che si distrugge, non da chi schiva', () => {
+  const m = vuoto();
+  assert.deepEqual([allertaDi(m), seguitoDi(m).generazione], [0, 0]);
+  m.bersagli = 3; m.abbattuti = 30;
+  assert.equal(seguitoDi(m).generazione, 1);
+  m.bersagli = 12; m.abbattuti = 90;
+  assert.equal(seguitoDi(m).generazione, 2);
+  assert.ok(allertaDi(m) <= 100);
+  const n = creaMondo({ seguito: { ...seguitoDi(m), generazione: 3 } });
+  assert.equal(seguitoDi({ ...n, bersagli: 12, abbattuti: 90 }).generazione, 3, 'oltre l\'ultima non si va');
+  passo(n, FERMO, 1 / 60); corri(n, 1);
+  assert.equal(n.nemici[0].aspetto, 'kamikaze');
+  for (let i = 1; i < 4; i++) assert.ok(R.GENERAZIONI[i].velocita > R.GENERAZIONI[i - 1].velocita && R.GENERAZIONI[i].hp >= R.GENERAZIONI[i - 1].hp);
+});
+
+test('premio di fine livello: 4, 7 e 10 bersagli; punti, arma e vite restano', () => {
+  const dopo = (bersagli) => { const m = vuoto(); m.bersagli = bersagli; m.punti = 900; Object.assign(m.ufo, { arma: 3, vite: 2 }); const s = seguitoDi(m); return [s.vite, s.bombe, s.punti, s.arma, s.giro]; };
+  assert.deepEqual([3, 4, 7, 10].map(dopo), [[2, 0, 900, 3, 2], [2, 5, 900, 3, 2], [2, 10, 900, 3, 2], [3, 10, 900, 3, 2]]);
+});
+
+test('il livello finisce da solo alla sua ora', () => {
+  const m = vuoto({ livello: { ...VUOTO, durata: 3 } });
+  corri(m, 2.9); assert.equal(m.finita, false);
+  const ev = corri(m, 0.2);
+  assert.deepEqual([m.finita, m.esito, ev.filter((e) => e.tipo === 'compiuta').length], [true, 'compiuta', 1]);
 });

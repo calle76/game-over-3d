@@ -14,19 +14,29 @@
 <canvas id="tela"></canvas>
 
 <div id="hud">
-  <div class="lato sinistra"><small>PUNTI</small><b id="punti">000000</b><small>VITE</small><span id="vite"></span></div>
-  <div class="lato destra"><b id="quota"></b><span id="arma"></span>
-    <small>STATO DEL MEZZO</small><ul id="danni"></ul></div>
-  <p id="attesa"></p>
-  <p id="messaggio" role="status"></p>
+  <div class="lato sinistra">
+    <small>PUNTI</small><b id="punti">000000</b>
+    <small>VITE</small><span id="vite"></span>
+    <small>OBIETTIVI A TERRA</small><ul id="obiettivi"></ul>
+    <small>AEREI ABBATTUTI</small><span id="abbattuti">0</span>
+    <small>COMUNICAZIONI</small><ol id="messaggi" role="status"></ol>
+  </div>
+  <div class="lato destra">
+    <b id="quota"></b><p id="attesa"></p>
+    <small>BOMBE</small><span id="bombe"></span>
+    <small>ARMA</small><span id="arma"></span>
+    <small>STATO DEL MEZZO</small><ul id="danni"></ul>
+    <small>LA TERRA IMPARA</small><div id="barra"><i id="allerta"></i></div><span id="terra"></span>
+  </div>
 </div>
 
 <section class="riquadro" id="titolo">
   <h1>GAME OVER <em>3D</em></h1>
-  <p class="motto">Ufficio Invasioni, sezione Ferrara. Prova di volo.</p>
+  <p class="motto">Ufficio Invasioni, sezione Ferrara. Le bombe le porta il Trasportatore, in alto. Radar, depositi e antenne si colpiscono in basso. Più distruggi, più la Terra impara.</p>
   <dl>
     <dt>I J K L <i>o</i> W A S D <i>o</i> frecce</dt><dd>muovi la navicella</dd>
     <dt>Spazio</dt><dd>spara</dd>
+    <dt>X</dt><dd>sgancia una bomba (solo in quota bassa)</dd>
     <dt>Q</dt><dd>cambia quota (parte dopo 3 secondi, Q di nuovo annulla)</dd>
     <dt>P</dt><dd>pausa</dd>
     <dt>M</dt><dd>audio sì/no</dd>
@@ -36,7 +46,7 @@
 </section>
 
 <section class="riquadro" id="pausa" hidden><h2>PAUSA</h2><p class="via">P per riprendere</p></section>
-<section class="riquadro" id="fine" hidden><h1>GAME OVER</h1><pre id="rapporto"></pre><p class="via">SPAZIO per riprovare</p></section>
+<section class="riquadro" id="fine" hidden><h1 id="titolo-fine">GAME OVER</h1><pre id="rapporto"></pre><p class="via" id="via-fine">SPAZIO per riprovare</p></section>
 <section class="riquadro" id="misura" hidden>
   <h2>Misura finita</h2>
   <textarea id="esito-misura" readonly rows="8"></textarea>

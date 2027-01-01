@@ -1,27 +1,37 @@
 // MONDO: la partita vera e propria, senza grafica. Gira uguale nel browser e nei collaudi.
 // La grafica e i suoni leggono lo stato e la lista "eventi", che si svuota a ogni passo.
 import * as R from './regole.js';
+import { FERRARA, POSTI } from './livelli.js';
 
-export function creaMondo({ seme = 1, immortale = false } = {}) {
+// seguito: ciò che ci si porta dal giro prima { giro, generazione, punti, vite, arma, bombe }
+export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {} } = {}) {
   const caso = R.creaCaso(seme);
+  let id = 1;
+  const terra = livello.siti.flatMap((q) => [
+    ...POSTI.map(([x, ds]) => ({ id: id++, tipo: q.tipo, x, s: q.s + ds, f: 999, y: 0, distrutto: false, punti: 200 })),
+    ...q.cannoni.map(([x, ds]) => ({ id: id++, tipo: 'cannone', x, s: q.s + ds, f: 999, y: 0, distrutto: false, punti: 300, spara: 1 + caso() * 1.5 })),
+  ]);
   return {
-    caso, immortale, t: 0, scorrimento: 0, prossimoId: 1, finita: false,
+    caso, immortale, t: 0, scorrimento: 0, prossimoId: id, finita: false, esito: null,
+    livello, terra, fatte: new Set(), obiettivi: { radar: 0, deposito: 0, antenna: 0 }, bersagli: 0,
+    bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
     ufo: {
       x: 0, f: 22, y: R.QUOTA_ALTA, vx: 0, vf: 0, quota: 'alta',
       passaggio: null,      // { da, a, t } mentre si cambia quota
       attesa: null,         // secondi mancanti alla partenza, se il cambio è prenotato
-      danni: R.creaDanni(caso), vite: R.VITE, arma: 1, armaPersa: 0,
+      danni: R.creaDanni(caso), vite: seguito.vite || R.VITE, arma: seguito.arma || 1, armaPersa: 0,
+      bombe: seguito.bombe || 0, pausaBomba: 0,
       invulnerabile: 2, pausaSparo: 0,
     },
     nemici: [], colpi: [], colpiNemici: [], raccolte: [], eventi: [],
-    punti: 0, abbattuti: 0, attiOstili: 0, prossimaOndata: 1.5, generazione: 0,
+    punti: seguito.punti || 0, abbattuti: 0, attiOstili: 0, base: 3,
   };
 }
 
 const evento = (m, tipo, dati = {}) => m.eventi.push({ tipo, ...dati });
 const altezza = (quota) => (quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA);
 
-// Un passo della partita. comandi: { dx, df, fuoco, quota } con dx e df fra -1 e 1.
+// Un passo della partita. comandi: { dx, df, fuoco, quota, bomba } con dx e df fra -1 e 1.
 export function passo(m, comandi, dt) {
   m.eventi.length = 0;
   if (m.finita) return;
@@ -30,11 +40,14 @@ export function passo(m, comandi, dt) {
   muoviUfo(m, comandi, dt);
   gestisciQuota(m, comandi, dt);
   spara(m, comandi, dt);
-  mandaOndate(m, dt);
+  seguiScaletta(m, dt);
   muoviNemici(m, dt);
+  muoviTerra(m, dt);
+  bombarda(m, comandi, dt);
   muoviColpi(m, dt);
   muoviRaccolte(m, dt);
   controllaUrti(m);
+  if (!m.finita && m.t >= m.livello.durata) { m.finita = true; m.esito = 'compiuta'; evento(m, 'compiuta'); }
 }
 
 // ---- UFO ----
@@ -94,44 +107,110 @@ function spara(m, c, dt) {
   evento(m, 'sparo', { livello: u.arma });
 }
 
-// ---- Ondate: arrivano sempre nella quota dove si trova (o sta andando) il giocatore ----
-function mandaOndate(m, dt) {
-  const g = R.generazione(m.t);
-  if (g !== m.generazione) { m.generazione = g; evento(m, 'evoluzione', { nome: R.GENERAZIONI[g].nome }); }
-  m.prossimaOndata -= dt;
-  if (m.prossimaOndata > 0) return;
-  const r = m.caso;
-  m.prossimaOndata = Math.max(1.5, 2.5 - m.t / 120) + r() * 0.6;
-  if (m.nemici.length >= 8) return;
-  const x = (r() * 2 - 1) * 20;
-  const scelta = r();
-  if (scelta < 0.3) nasce(m, { x, rotta: 'dritta' });
-  else if (scelta < 0.5) {
-    nasce(m, { x: x * 0.6 - 5, rotta: 'dritta' });
-    nasce(m, { x: x * 0.6 + 5, rotta: 'dritta' });
-  } else if (scelta < 0.7) {
-    const c = x * 0.7;
-    nasce(m, { x: c, rotta: 'dritta' });
-    nasce(m, { x: c - 5.5, f: 5, rotta: 'dritta' });
-    nasce(m, { x: c + 5.5, f: 5, rotta: 'dritta' });
-  } else if (scelta < 0.87) {
-    for (let i = 0; i < 3; i++) nasce(m, { x: x * 0.6, f: i * 6, rotta: 'onda' });
-  } else {
-    const lato = r() < 0.5 ? -1 : 1;
-    nasce(m, { x: lato * 37, f: -9, rotta: 'taglio', lato });
-    nasce(m, { x: lato * 42, f: -6, rotta: 'taglio', lato });
+// ---- La trama: le ondate del livello, più uno strato leggero che non lascia mai vuota la quota del giocatore ----
+const quotaDi = (u) => (u.passaggio ? u.passaggio.a : u.quota);
+
+const ONDATE = {
+  cuneo(m, o) { nasce(m, { x: o.x }); nasce(m, { x: o.x - 5.5, f: 5 }); nasce(m, { x: o.x + 5.5, f: 5 }); },
+  coppia(m, o) { nasce(m, { x: o.x - 5 }); nasce(m, { x: o.x + 5 }); },
+  fila(m, o) { for (let i = 0; i < 4; i++) nasce(m, { x: o.x, f: i * 6, rotta: 'onda' }); },
+  taglio(m, o) { nasce(m, { x: o.lato * 37, f: -9, rotta: 'taglio', lato: o.lato }); nasce(m, { x: o.lato * 42, f: -6, rotta: 'taglio', lato: o.lato }); },
+  convoglio(m, o) {
+    const capo = nasce(m, { x: o.x, f: 7, rotta: 'convoglio' });
+    Object.assign(capo, { aspetto: 'trasportatore', hp: 6, punti: 500, velocita: 6.5, pausa: 1e9, spara: 1e9, largo: 6, lungo: 4 });
+    for (const ox of [-9, 0, 9]) Object.assign(nasce(m, { x: o.x + ox, f: 0, rotta: 'scorta' }), { capo, ox });
+    evento(m, 'comunicato', { testo: 'TRASPORTATORE IN ARRIVO: PORTA BOMBE', tono: 'avviso' });
+  },
+  elicottero(m, o) {
+    const n = nasce(m, { x: o.lato * 36, rotta: 'elicottero', lato: o.lato });
+    Object.assign(n, { aspetto: 'elicottero', f: 34 + m.caso() * 18, hp: 3, punti: 200, pausa: 2.4, spara: 1.6 });
+  },
+};
+
+function seguiScaletta(m, dt) {
+  const qui = quotaDi(m.ufo);
+  m.livello.scaletta.forEach((o, i) => {
+    if (m.fatte.has(i) || m.t < o.t) return;
+    if (m.t > o.t + (o.finestra || 4)) m.fatte.add(i);       // persa: il giocatore era altrove
+    else if (o.quota === qui) { m.fatte.add(i); ONDATE[o.cosa](m, o); }
+  });
+  // strato di base: «dove sto, gioco»
+  m.base -= dt;
+  if (m.base > 0) return;
+  m.base = 2.6;
+  if (m.nemici.filter((n) => n.y === altezza(qui)).length >= (qui === 'alta' ? 2 : 1)) return;
+  const x = (m.caso() * 2 - 1) * 18, lato = m.caso() < 0.5 ? -1 : 1;
+  if (qui === 'alta') nasce(m, { x }); else ONDATE.elicottero(m, { lato });
+}
+
+function nasce(m, { x, f = 0, rotta = 'dritta', lato = 1 }) {
+  const quota = quotaDi(m.ufo), g = R.GENERAZIONI[m.generazione];
+  const n = {
+    id: m.prossimoId++, tipo: 'caccia', x, x0: x, f: R.CAMPO.fNascita + f, y: altezza(quota),
+    vx: 0, vf: -g.velocita, velocita: g.velocita, pausa: g.pausa, aspetto: g.aspetto, hp: g.hp, punti: g.punti, rotta, lato, t: 0, spara: 0.7 + m.caso() * 0.9, morto: false,
+  };
+  m.nemici.push(n);
+  return n;
+}
+
+// ---- A terra: bersagli e cannoni scorrono col terreno, che il giocatore sia in alto o in basso ----
+function muoviTerra(m, dt) {
+  const u = m.ufo, sotto = u.quota === 'bassa' && !u.passaggio;
+  for (const b of m.terra) {
+    b.f = b.s - m.scorrimento;
+    if (b.tipo !== 'cannone' || b.distrutto || !sotto || b.f > 70 || b.f < u.f + 4) continue;
+    b.spara -= dt;
+    if (b.spara > 0) continue;
+    b.spara = 3.2;
+    const ang = Math.max(-R.MIRA_MAX, Math.min(R.MIRA_MAX, Math.atan2(u.x - b.x, b.f - u.f)));
+    for (const k of [-0.2, 0, 0.2]) m.colpiNemici.push({ x: b.x, f: b.f - 1.5, y: 2, sale: R.QUOTA_BASSA, vx: Math.sin(ang + k) * R.VELOCITA_COLPO_NEMICO * 0.8, vf: -Math.cos(ang + k) * R.VELOCITA_COLPO_NEMICO * 0.8 });
+    evento(m, 'sparoNemico', { x: b.x });
   }
 }
 
-function nasce(m, { x, f = 0, rotta, lato = 1 }) {
+// ---- Bombe ----
+function cercaAggancio(m) {
   const u = m.ufo;
-  const quota = u.passaggio ? u.passaggio.a : u.quota;
-  // una su cinque è ancora della generazione prima: il ricambio non è di colpo
-  const g = R.GENERAZIONI[Math.max(0, m.generazione - (m.caso() < 0.2 ? 1 : 0))];
-  m.nemici.push({
-    id: m.prossimoId++, tipo: 'caccia', x, x0: x, f: R.CAMPO.fNascita + f, y: altezza(quota),
-    vx: 0, vf: -g.velocita, velocita: g.velocita, pausa: g.pausa, aspetto: g.aspetto, hp: g.hp, punti: g.punti, rotta, lato, t: 0, spara: 0.7 + m.caso() * 0.9, morto: false,
-  });
+  if (u.quota !== 'bassa' || u.passaggio) return null;
+  const presi = new Set(m.bombe.map((b) => b.su)), { lato, da, a } = R.MIRA_BOMBA;
+  const scelti = m.terra.filter((b) => !b.distrutto && !presi.has(b) && Math.abs(b.x - u.x) < lato && b.f - u.f > da && b.f - u.f < a);
+  return scelti.sort((p, q) => p.f - q.f)[0] || null;
+}
+
+function bombarda(m, c, dt) {
+  const u = m.ufo;
+  m.aggancio = cercaAggancio(m);
+  u.pausaBomba -= dt;
+  if (c.bomba && u.pausaBomba <= 0 && !u.passaggio) {
+    if (u.quota === 'alta') evento(m, 'comunicato', { testo: 'LE BOMBE SI SGANCIANO IN QUOTA BASSA', tono: 'male' });
+    else if (!u.bombe) evento(m, 'comunicato', { testo: 'NIENTE BOMBE: LE PORTA IL TRASPORTATORE, IN ALTO', tono: 'male' });
+    else {
+      u.bombe--; u.pausaBomba = 0.35;
+      const su = m.aggancio, lontano = su ? su.f - u.f : 26;
+      m.bombe.push({ x: u.x, f: u.f, y: u.y, x0: u.x, f0: u.f, y0: u.y, su, fuori: u.f + lontano, t: 0, durata: Math.max(0.5, lontano / 38) });
+      m.aggancio = cercaAggancio(m);
+      evento(m, 'bomba');
+      if (!u.bombe) evento(m, 'comunicato', { testo: 'BOMBE FINITE: RISALI CON Q', tono: 'avviso' });
+    }
+  }
+  for (const b of m.bombe) {
+    b.t += dt; b.fuori -= R.VELOCITA_TERRENO * dt;
+    const k = Math.min(1, b.t / b.durata), xA = b.su ? b.su.x : b.x0, fA = b.su ? b.su.f : b.fuori;
+    b.x = b.x0 + (xA - b.x0) * k; b.f = b.f0 + (fA - b.f0) * k; b.y = b.y0 * (1 - k * k);
+    if (k < 1) continue;
+    b.finita = true;
+    if (b.su) distruggi(m, b.su); else evento(m, 'scoppio', { x: b.x, f: b.f });
+  }
+  m.bombe = m.bombe.filter((b) => !b.finita);
+}
+
+function distruggi(m, b) {
+  b.distrutto = true;
+  m.punti += b.punti; m.attiOstili++;
+  evento(m, 'distrutto', { cosa: b.tipo, x: b.x, f: b.f });
+  if (b.tipo === 'cannone') return;
+  m.bersagli++;
+  if (++m.obiettivi[b.tipo] === m.livello.richiesti) evento(m, 'obiettivo', { cosa: b.tipo });
 }
 
 function muoviNemici(m, dt) {
@@ -141,8 +220,13 @@ function muoviNemici(m, dt) {
     const xPrima = n.x;
     if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 1.6) * 7;
     else if (n.rotta === 'taglio') n.x -= n.lato * 15 * dt;
+    else if (n.rotta === 'elicottero') n.x -= n.lato * 8 * dt;
+    else if (n.rotta === 'scorta') {
+      if (n.capo.morto || n.capo.f <= R.CAMPO.fUscita) n.rotta = 'dritta';  // senza capo attaccano da sole
+      else n.x = n.capo.x + n.ox;
+    }
     n.vx = (n.x - xPrima) / dt;
-    n.vf = n.rotta === 'taglio' ? -12.5 : -n.velocita;
+    n.vf = { taglio: -12.5, elicottero: -2, scorta: -6.5 }[n.rotta] ?? -n.velocita;
     n.f += n.vf * dt;
     n.spara -= dt;
     const inCampo = n.f < R.CAMPO.fVisibile && Math.abs(n.x) < 29;
@@ -162,7 +246,7 @@ function muoviNemici(m, dt) {
 
 function muoviColpi(m, dt) {
   for (const lista of [m.colpi, m.colpiNemici]) {
-    for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; }
+    for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; if (c.sale > c.y) c.y = Math.min(c.sale, c.y + 9 * dt); }
   }
   const dentro = (c) => c.f > 0 && c.f < 78 && Math.abs(c.x) < 45;
   m.colpi = m.colpi.filter(dentro);
@@ -181,7 +265,7 @@ const vicini = (a, b, lx, lf) =>
 function controllaUrti(m) {
   const u = m.ufo;
   for (const c of m.colpi) {
-    const n = m.nemici.find((k) => !k.morto && k.f < R.CAMPO.fVisibile && vicini(c, k, 2.3, 2));
+    const n = m.nemici.find((k) => !k.morto && k.f < R.CAMPO.fVisibile && vicini(c, k, k.largo || 2.3, k.lungo || 2));
     if (!n) continue;
     c.usato = true;
     n.hp -= c.danno;
@@ -205,8 +289,8 @@ function controllaUrti(m) {
     m.colpiNemici = m.colpiNemici.filter((c) => !c.usato);
     colpisciUfo(m);
   } else {
-    const n = m.nemici.find((k) => !k.morto && vicini(k, u, 2.7, 2.4));
-    if (n) { abbatti(m, n, true); colpisciUfo(m); }
+    const n = m.nemici.find((k) => !k.morto && vicini(k, u, (k.largo || 2) + 0.7, (k.lungo || 1.7) + 0.7));
+    if (n) { if (!n.largo) abbatti(m, n, true); colpisciUfo(m); }  // il Trasportatore è troppo grosso: resta in volo
   }
   togliMorti(m);
 }
@@ -220,12 +304,23 @@ function abbatti(m, n, perScontro = false) {
   m.abbattuti++;
   m.punti += n.punti;
   const qui = { x: Math.max(-23, Math.min(23, n.x)), f: n.f, y: n.y, t: 0 };
+  if (n.aspetto === 'trasportatore') {
+    for (let i = 0; i < R.BOMBE_PER_CONVOGLIO; i++) m.raccolte.push({ tipo: 'bomba', ...qui, x: qui.x + (i - 2) * 1.5, f: n.f + (i % 2) * 2 });
+    return;
+  }
   if (m.abbattuti % 10 === 0) m.raccolte.push({ tipo: 'arma', ...qui });
   else if (m.caso() < R.probabilitaRiparazione(m.ufo.danni)) m.raccolte.push({ tipo: 'riparazione', ...qui });
 }
 
 function raccogli(m, r) {
   const u = m.ufo;
+  if (r.tipo === 'bomba') {
+    const prima = u.bombe;
+    u.bombe = Math.min(R.BOMBE_MAX, u.bombe + 1);
+    evento(m, 'raccolta', { cosa: 'bomba' });
+    if (!prima) evento(m, 'comunicato', { testo: 'BOMBE A BORDO: SCENDI CON Q', tono: 'bene' });
+    return;
+  }
   if (r.tipo === 'arma' && u.arma < R.LIVELLO_ARMA_MAX) {
     u.arma++;
     evento(m, 'raccolta', { cosa: 'arma' });
@@ -252,5 +347,17 @@ export function colpisciUfo(m) {
     m.colpiNemici = [];
   }
   evento(m, 'colpito', { danno });
-  if (u.vite <= 0) { m.finita = true; evento(m, 'fine'); }
+  if (u.vite <= 0) { m.finita = true; m.esito = 'perduta'; evento(m, 'fine'); }
+}
+
+export const allertaDi = (m) => R.allerta(m.bersagli, m.abbattuti);
+
+// Che cosa ci si porta nel giro dopo, premio compreso.
+export function seguitoDi(m) {
+  const premio = R.premio(m.bersagli), u = m.ufo;
+  return {
+    giro: m.giro + 1, generazione: R.generazioneDopo(m.generazione, allertaDi(m)), punti: m.punti, arma: u.arma,
+    vite: Math.min(5, u.vite + (premio === 'vita' ? 1 : 0)),
+    bombe: Math.min(R.BOMBE_MAX, u.bombe + ({ vita: 10, bombe10: 10, bombe5: 5 }[premio] || 0)),
+  };
 }

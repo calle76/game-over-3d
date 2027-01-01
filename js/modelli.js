@@ -256,17 +256,62 @@ function elica() {
     for (const x of [1.0, 1.25]) u.aggiungi(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), 0xffffff, { x: l * x, y: -0.06, z: -1.2, rx: Math.PI / 2 }, tintaFissa(L, 0.17, -0.75));
   }
   u.aggiungi(ala([[0, 1.15, 2.0, 0.06], [0.7, 1.5, 2.1, 0.04], [0.85, 1.7, 2.05, 0.02]], 1), 0xffffff, { y: 0.1, rz: Math.PI / 2 }, p);
-  return { geo: u.geometria(), mat: v, fuochi: [], luce: [0xffffff, 0xffffff], scala: 1.02 };
+  return { geo: u.geometria(), mat: v, fuochi: [], rotori: [[0, 0, -2.28, 1.2, false]], luce: [0xffffff, 0xffffff], scala: 1.02 };
 }
 
-const COSTRUTTORI = { elica, pattuglia, scorta, kamikaze };
-function pale() {
-  const g = new THREE.Group(), u = new Unione();
-  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3; u.aggiungi(new THREE.BoxGeometry(0.13, 1.2, 0.03), 0x24221f, { x: -Math.sin(a) * 0.6, y: Math.cos(a) * 0.6, rz: a }); }
+// Il Trasportatore: grosso, lento, quattro eliche. Porta le bombe
+function trasportatore() {
+  const L = 6.2, p = dallAlto(L), A = '#e8641a', v = new Livrea(1024, L, '#b4b6aa', 15), u = new Unione();
+  v.area([[0.9, -1.6], [5.9, -0.7], [5.9, 0.3], [0.9, 0.9]], '#c6c8bd', { specchia: true });
+  v.area([[1.2, -0.25], [4.6, -0.4], [4.6, 0.2], [1.2, 0.6]], A, { specchia: true });
+  v.area([[4.7, -1.2], [4.95, -1.2], [4.95, 0.7], [4.7, 0.7]], '#c49a1e', { specchia: true });
+  v.area([[-0.35, -3.5], [0.35, -3.5], [0.3, 3.6], [-0.3, 3.6]], '#d2d4ca');
+  v.area([[-0.55, -4.5], [0.55, -4.5], [0.62, -3.95], [-0.62, -3.95]], '#33454f', { metallo: 0.7, ruvido: 0.08 });
+  for (const z of [-2.2, 2.4]) v.area([[-1.1, z], [1.1, z], [1.1, z + 0.5], [-1.1, z + 0.5]], A);
+  v.righe([[0, -3.2, 1, -3.2], [0, -1.4, 1, -1.4], [0, 0.4, 1, 0.4], [0, 1.6, 0.9, 1.6], [0, 3.2, 0.6, 3.2], [1, -0.2, 5.6, -0.3], [2.6, -1.3, 2.6, 0.6], [4, -1, 4, 0.4]], { largo: 0.03 });
+  v.usura(1, [[2.1, -0.2, 0.3, 1.1], [-2.1, -0.2, 0.3, 1.1], [3.8, -0.1, 0.3, 1], [-3.8, -0.1, 0.3, 1]]);
+  u.aggiungi(fusoliera([[-5, 0.05, 0.05, -0.1], [-4.8, 0.45, 0.4, -0.08], [-4.2, 0.8, 0.75], [-3, 1, 1], [1, 1, 1], [2.8, 0.7, 0.75, 0.15], [4.4, 0.3, 0.4, 0.4], [5, 0.05, 0.1, 0.5]], 18, 2.4), 0xffffff, {}, p);
+  for (const l of [1, -1]) {
+    u.aggiungi(ala([[0.6, -1.5, 1.0, 0.34, 0.5], [3, -1.15, 0.72, 0.24, 0.6], [5.4, -0.8, 0.35, 0.12, 0.72], [5.8, -0.5, 0.15, 0.06, 0.74]], l), 0xffffff, {}, p);
+    u.aggiungi(ala([[0.1, 3.5, 4.8, 0.14, 0.6], [2.2, 3.9, 4.75, 0.07, 0.65]], l), 0xffffff, {}, p);
+    for (const [x, z] of [[2.1, -1.9], [3.8, -1.7]]) u.aggiungi(fusoliera([[z - 0.1, 0.1, 0.1, 0.5, l * x], [z, 0.3, 0.32, 0.5, l * x], [z + 1, 0.34, 0.36, 0.5, l * x], [z + 1.9, 0.12, 0.12, 0.55, l * x]], 12, 2), 0xffffff, {}, tintaFissa(L, 1.6, -0.6));
+  }
+  u.aggiungi(ala([[0, 3, 4.9, 0.16], [1.9, 4.1, 5.05, 0.07]], 1), 0xffffff, { y: 0.7, rz: Math.PI / 2 }, tintaFissa(L, 1.6, -0.6));
+  const rotori = [];
+  for (const l of [1, -1]) for (const [x, z] of [[2.1, -2.05], [3.8, -1.85]]) rotori.push([l * x, 0.5, z, 0.95, false]);
+  return { geo: u.geometria(), mat: v, fuochi: [], rotori, luce: [0xffffff, 0xffffff], scala: 1 };
+}
+
+// Elicottero di quota bassa
+function elicottero() {
+  const L = 3.4, p = dallAlto(L), v = new Livrea(512, L, '#a3a268', 16), u = new Unione();
+  v.area([[-0.34, -2.3], [0.34, -2.3], [0.4, -1.1], [-0.4, -1.1]], '#2f5068', { metallo: 0.75, ruvido: 0.07 });
+  v.righe([[0, -1.7, 0.4, -1.7], [0, -1.35, 0.4, -1.35]], { colore: '#33372a', largo: 0.06 });
+  v.area([[-0.2, -2.6], [0.2, -2.6], [0.25, -2.3], [-0.25, -2.3]], '#d8331c');
+  v.area([[-0.2, 1.1], [0.2, 1.1], [0.2, 1.9], [-0.2, 1.9]], '#e0a81c');
+  v.righe([[0, -0.6, 0.6, -0.6], [0, 0.3, 0.6, 0.3], [0, 1, 0.3, 1]]);
+  v.usura(0.9, [[0.35, 0.6, 0.2, 0.6], [-0.35, 0.6, 0.2, 0.6]]);
+  u.aggiungi(fusoliera([[-2.6, 0.05, 0.05, -0.1], [-2.2, 0.3, 0.28, -0.05], [-1.4, 0.48, 0.5], [-0.3, 0.56, 0.58], [0.6, 0.45, 0.45, 0.05], [1.1, 0.16, 0.18, 0.2], [2.8, 0.09, 0.11, 0.3], [3.1, 0.03, 0.05, 0.3]], 14, 2.4), 0xffffff, {}, p);
+  u.aggiungi(fusoliera([[-0.6, 0.1, 0.1, 0.6], [-0.3, 0.26, 0.2, 0.65], [0.5, 0.24, 0.18, 0.65], [0.8, 0.08, 0.06, 0.6]], 10, 2), 0xffffff, {}, p);
+  for (const l of [1, -1]) {
+    u.aggiungi(ala([[0.4, -0.5, 0.15, 0.1, -0.1], [1.25, -0.4, 0.1, 0.06, -0.15]], l), 0xffffff, {}, p);
+    u.aggiungi(new THREE.CylinderGeometry(0.15, 0.15, 0.9, 8), 0xffffff, { x: l * 1.1, y: -0.25, z: -0.2, rx: Math.PI / 2 }, tintaFissa(L, 0.02, -1.35));
+    u.aggiungi(ala([[0.05, 2.5, 2.85, 0.05, 0.3], [0.6, 2.55, 2.85, 0.03, 0.3]], l), 0xffffff, {}, p);
+  }
+  u.aggiungi(ala([[0, 2.5, 3.1, 0.06], [0.8, 2.9, 3.25, 0.03]], 1), 0xffffff, { y: 0.3, rz: Math.PI / 2 }, tintaFissa(L, 0.3, 0.7));
+  return { geo: u.geometria(), mat: v, fuochi: [], rotori: [[0, 0.95, -0.1, 2.9, true]], luce: [0xffffff, 0xffffff], scala: 1 };
+}
+
+const COSTRUTTORI = { elica, pattuglia, scorta, kamikaze, trasportatore, elicottero };
+// Elica in piedi, o rotore sdraiato. Restituisce la parte che gira.
+function pale([x, y, z, raggio, sdraiato]) {
+  const g = new THREE.Group(), u = new Unione(), n = sdraiato ? 4 : 3;
+  for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n; u.aggiungi(new THREE.BoxGeometry(raggio * (sdraiato ? 0.07 : 0.11), raggio, 0.03), 0x24221f, { x: -Math.sin(a) * raggio / 2, y: Math.cos(a) * raggio / 2, rz: a }); }
   const giro = new THREE.Mesh(u.geometria(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }));
-  g.add(giro, new THREE.Mesh(new THREE.CircleGeometry(1.2, 28), new THREE.MeshBasicMaterial({ color: 0xd8dcda, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })));
-  g.position.z = -2.28;
-  return g;
+  g.add(giro, new THREE.Mesh(new THREE.CircleGeometry(raggio, 28), new THREE.MeshBasicMaterial({ color: 0xd8dcda, transparent: true, opacity: sdraiato ? 0.3 : 0.2, side: THREE.DoubleSide, depthWrite: false })));
+  g.position.set(x, y, z);
+  if (sdraiato) g.rotation.x = -Math.PI / 2;
+  return { g, giro };
 }
 const pronti = {};
 function preparaCaccia(aspetto) {
@@ -280,7 +325,7 @@ function preparaCaccia(aspetto) {
   const tinte = [...Array(c.fuochi.length)].flatMap(() => Array.from(f.attributes.color.array));
   const gFuochi = fuochi.geometria();
   gFuochi.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3));
-  pronti[aspetto] = { geo: c.geo, materiale, bruciato, fuochi: gFuochi, materialeFuochi: materialeFiamma(), scala: c.scala };
+  pronti[aspetto] = { geo: c.geo, materiale, bruciato, fuochi: gFuochi, materialeFuochi: materialeFiamma(), scala: c.scala, rotori: c.rotori || [], jet: c.fuochi.length > 0 };
 }
 
 export function creaCaccia(aspetto = 'pattuglia') {
@@ -291,20 +336,28 @@ export function creaCaccia(aspetto = 'pattuglia') {
   corpo.castShadow = true;
   girato.rotation.y = Math.PI;
   girato.add(corpo);
-  const ruota = aspetto === 'elica' ? pale() : null;
-  girato.add(ruota || fuochi);
+  const ruote = p.rotori.map(pale);
+  for (const q of ruote) girato.add(q.g);
+  if (p.jet) girato.add(fuochi);
   gruppo.add(girato);
   gruppo.scale.setScalar(p.scala);
   return {
-    gruppo, fuochi, ruota, aspetto,
-    brucia(si) { corpo.material = si ? p.bruciato : p.materiale; fuochi.visible = !si; if (ruota) ruota.visible = !si; },
+    gruppo, fuochi, ruote: ruote.map((q) => q.giro), aspetto,
+    brucia(si) { corpo.material = si ? p.bruciato : p.materiale; fuochi.visible = !si; for (const q of ruote) q.g.visible = !si; },
   };
 }
 export const ASPETTI = Object.keys(COSTRUTTORI);
 
 // ---- Oggetti da raccogliere: casse di metallo col segno luminoso ----
+// Copie che condividono forme e materiali: la seconda cassa non costa niente e non fa scattare il gioco in volo.
+const stampi = {};
 export function creaRaccolta(tipo) {
-  const gruppo = new THREE.Group(), cura = tipo === 'riparazione', colore = cura ? 0x2bff86 : 0xffb300;
+  const o = stampi[tipo] ||= fondiRaccolta(tipo), gruppo = o.gruppo.clone();
+  return { gruppo, pezzo: gruppo.children[0], anello: gruppo.children[1] };
+}
+function fondiRaccolta(tipo) {
+  const gruppo = new THREE.Group(), cura = tipo === 'riparazione', bomba = tipo === 'bomba', colore = cura ? 0x2bff86 : bomba ? 0xff5a2a : 0xffb300;
+  if (bomba) gruppo.scale.setScalar(0.72);
   const u = new Unione();
   u.aggiungi(new THREE.CylinderGeometry(1.15, 1.3, 0.5, 8), 0x3c434b).aggiungi(new THREE.CylinderGeometry(1.0, 1.15, 0.18, 8), 0x8d969e, { y: 0.32 });
   const pezzo = new THREE.Group();
@@ -312,10 +365,90 @@ export function creaRaccolta(tipo) {
   cassa.castShadow = true;
   const s = new Unione();
   if (cura) s.aggiungi(new THREE.BoxGeometry(1.3, 0.2, 0.42), 0xffffff, { y: 0.45 }).aggiungi(new THREE.BoxGeometry(0.42, 0.2, 1.3), 0xffffff, { y: 0.45 });
+  else if (bomba) s.aggiungi(new THREE.SphereGeometry(0.5, 12, 8), 0xffffff, { y: 0.42, z: -0.1, sy: 0.5 }).aggiungi(new THREE.BoxGeometry(0.75, 0.15, 0.28), 0xffffff, { y: 0.45, z: 0.58 });
   else for (const z of [-0.3, 0.25]) for (const l of [1, -1]) s.aggiungi(new THREE.BoxGeometry(0.72, 0.2, 0.24), 0xffffff, { x: l * 0.24, y: 0.45, z, ry: -l * 0.75 });
   pezzo.add(cassa, new THREE.Mesh(s.geometria(), new THREE.MeshBasicMaterial({ color: colore })));
   const anello = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.75, 32).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
   gruppo.add(pezzo, anello);
   return { gruppo, pezzo, anello };
+}
+
+// ---- A terra: radar, deposito, antenna e cannone. Il punto zero è il suolo ----
+let matTerra = null, matRovina = null;
+export function creaTerra(tipo) {
+  const o = stampi[tipo] ||= fondiTerra(tipo), gruppo = o.gruppo.clone(), [, fissa, gira, segno] = gruppo.children;
+  segno.material = segno.material.clone();  // ogni bersaglio accende il suo
+  const mobile = gira.visible;
+  return {
+    gruppo, gira, segno, cannone: o.cannone,
+    rovina(si) {
+      fissa.material = gira.material = si ? matRovina : matTerra;
+      fissa.scale.set(si ? 1.08 : 1, si ? 0.38 : 1, si ? 1.08 : 1);
+      gira.visible = !si && mobile; segno.visible = !si;
+    },
+  };
+}
+function fondiTerra(tipo) {
+  matTerra ||= new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.55 });
+  matRovina ||= new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x3b342e, metalness: 0.1, roughness: 0.95 });
+  const gruppo = new THREE.Group(), base = new Unione(), mobile = new Unione();
+  const cil = (r1, r2, h, n = 16) => new THREE.CylinderGeometry(r1, r2, h, n), cubo = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+  let perno = 0;
+  if (tipo === 'radar') {
+    base.aggiungi(cil(2.7, 2.9, 1.5, 8), 0xcfd2d2, { y: 0.75 }).aggiungi(cil(2.85, 2.85, 0.18, 8), 0xe6e8e6, { y: 1.55 }).aggiungi(cil(1.7, 1.9, 0.7, 12), 0xbfc4c6, { y: 1.95 }).aggiungi(cil(1.75, 1.75, 0.25, 12), 0x27465c, { y: 2 });
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; base.aggiungi(cubo(0.16, 0.45, 0.16), 0xc23b20, { x: Math.cos(a) * 2.55, z: Math.sin(a) * 2.55, y: 1.8 }); }
+    base.aggiungi(cubo(1.1, 1, 0.2), 0x3a3d40, { y: 0.55, z: 2.7 });
+    const coppa = new THREE.LatheGeometry([[0, 0], [0.9, 0.12], [1.7, 0.45], [2.4, 1.0], [2.46, 1.0], [1.75, 0.36], [0.9, 0.0], [0, -0.14]].map(([x, y]) => new THREE.Vector2(x, y)), 26);
+    mobile.aggiungi(cil(0.28, 0.4, 1.3, 10), 0x8d9499, { y: 2.8 }).aggiungi(coppa, 0xe9ebea, { y: 3.5, z: -0.2, rx: -0.75 })
+      .aggiungi(cil(0.05, 0.05, 1.5, 6), 0x6f767b, { y: 4.15, z: -0.9, rx: -0.75 }).aggiungi(new THREE.SphereGeometry(0.2, 8, 6), 0xc23b20, { y: 4.7, z: -1.4 });
+  } else if (tipo === 'deposito') {
+    base.aggiungi(cubo(6.6, 0.35, 5.6), 0x77736a, { y: 0.17 });
+    for (const [x, z, ra, h] of [[-0.3, -1.3, 1.25, 3], [-2.2, -0.5, 0.85, 2.2], [1.9, -0.6, 0.95, 2.1]]) {
+      base.aggiungi(cil(ra, ra, h, 20), 0xc4571c, { x, z, y: 0.35 + h / 2 }).aggiungi(cil(ra * 0.96, ra, 0.16, 20), 0xdd7a35, { x, z, y: 0.42 + h }).aggiungi(cil(ra * 0.25, ra * 0.25, 0.2, 10), 0x3c3a38, { x, z, y: 0.55 + h });
+      base.aggiungi(cil(ra * 1.02, ra * 1.02, 0.12, 20), 0x8a3a14, { x, z, y: 0.35 + h * 0.6 });
+    }
+    base.aggiungi(new THREE.CapsuleGeometry(0.55, 1.5, 4, 12), 0xc4571c, { x: -2.1, z: 1.7, y: 0.95, rz: Math.PI / 2 }).aggiungi(cubo(1.7, 0.1, 1.5), 0x5a5f63, { x: 0.3, z: 1.3, y: 1.6, rx: 0.12 }).aggiungi(cubo(1.4, 1.2, 1.2), 0x3d3b38, { x: 0.3, z: 1.3, y: 0.95 });
+    for (let i = 0; i < 9; i++) base.aggiungi(cil(0.24, 0.24, 0.65, 10), i % 3 ? 0xb9501a : 0x4f5a34, { x: 1.7 + (i % 3) * 0.55, z: 1 + Math.floor(i / 3) * 0.55, y: 0.65 });
+    base.aggiungi(cil(0.07, 0.07, 3.6, 6), 0x9aa0a4, { x: -1.1, z: -0.1, y: 1.3, rz: Math.PI / 2 }).aggiungi(cil(0.07, 0.07, 3, 6), 0x9aa0a4, { x: 0.9, z: 0.2, y: 1.7, rz: Math.PI / 2 });
+  } else if (tipo === 'antenna') {
+    base.aggiungi(cubo(3.4, 0.3, 3.4), 0x8b877c, { y: 0.15 }).aggiungi(cubo(1.3, 1.1, 1), 0xd5d2c6, { x: 1.9, y: 0.7, z: 1.4 });
+    const piani = 6, alto = 6.3;
+    for (let i = 0; i < piani; i++) {
+      const y0 = 0.3 + (i / piani) * alto, y1 = 0.3 + ((i + 1) / piani) * alto, l0 = 1.25 * (1 - i / piani) + 0.16, l1 = 1.25 * (1 - (i + 1) / piani) + 0.16, tinta = i % 2 ? 0xdedfdb : 0xc02d1c;
+      for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const d = l0 - l1, h = y1 - y0;
+        base.aggiungi(cubo(0.17, Math.hypot(h, d * 1.41) + 0.05, 0.17), tinta, { x: a * (l0 + l1) / 2, z: b * (l0 + l1) / 2, y: (y0 + y1) / 2, rz: a * Math.atan(d / h), rx: -b * Math.atan(d / h) });
+      }
+      for (const [a, ry] of [[1, 0], [-1, 0], [1, Math.PI / 2], [-1, Math.PI / 2]]) base.aggiungi(cubo(l0 * 2, 0.11, 0.11), tinta, ry ? { x: a * l0, y: y0, ry } : { z: a * l0, y: y0 });
+    }
+    base.aggiungi(cil(0.05, 0.08, 1.1, 6), 0xdedfdb, { y: 7 }).aggiungi(new THREE.SphereGeometry(0.17, 8, 6), 0xff3a20, { y: 7.5 });
+    for (const [x, z, a] of [[0.9, 0.5, 0.6], [-0.8, -0.5, -2.2]]) base.aggiungi(cil(0.5, 0.2, 0.25, 12), 0xe9ebea, { x, z, y: 3.4, rx: Math.PI / 2, ry: a });
+  } else {
+    base.aggiungi(cil(2.1, 2.3, 0.5, 20), 0x6e6a5c, { y: 0.25 });
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; base.aggiungi(new THREE.SphereGeometry(0.42, 7, 5), i % 2 ? 0x9a8a62 : 0x877852, { x: Math.cos(a) * 2.35, z: Math.sin(a) * 2.35, y: 0.3, sy: 0.7 }); }
+    mobile.aggiungi(new THREE.SphereGeometry(1.5, 20, 9, 0, 6.3, 0, 1.57), 0x59613a, { y: 0.45, sy: 0.85 }).aggiungi(cil(1.56, 1.56, 0.16, 20), 0x444b2b, { y: 0.55 }).aggiungi(cil(0.45, 0.5, 0.25, 12), 0x3c4226, { y: 1.72 });
+    for (const x of [-0.32, 0.32]) mobile.aggiungi(cil(0.13, 0.17, 2.5, 10), 0x33372c, { x, y: 1.15, z: 1.9, rx: Math.PI / 2 - 0.35 });
+    perno = 1;
+  }
+  const piazzola = new THREE.Mesh(new THREE.CircleGeometry(tipo === 'cannone' ? 3.1 : 5, 24).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: tipo === 'cannone' ? 0x8a7a58 : 0x8f8a7c }));
+  piazzola.position.y = 0.05; piazzola.receiveShadow = true;
+  const fissa = new THREE.Mesh(base.geometria(), matTerra), gira = new THREE.Mesh(mobile.geometria(), matTerra);
+  fissa.castShadow = gira.castShadow = fissa.receiveShadow = true;
+  gira.visible = mobile.pos.length > 0;
+  // segno a terra: sottile se è un bersaglio, acceso quando la bomba è agganciata
+  const segno = new THREE.Mesh(new THREE.RingGeometry(4.3, 4.65, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc23c, transparent: true, opacity: 0.55, depthWrite: false }));
+  segno.position.y = 0.3;
+  gruppo.add(piazzola, fissa, gira, segno);
+  return { gruppo, cannone: !!perno };
+}
+export const TERRA = ['radar', 'deposito', 'antenna', 'cannone'];
+
+export function creaBomba() {
+  const u = new Unione();
+  u.aggiungi(fusoliera([[-0.9, 0.03, 0.03], [-0.7, 0.2, 0.2], [-0.2, 0.28, 0.28], [0.4, 0.22, 0.22], [0.9, 0.08, 0.08]], 12, 2), 0xd8dadc);
+  for (const a of [0, Math.PI / 2]) u.aggiungi(new THREE.BoxGeometry(0.8, 0.05, 0.4), 0xc02d1c, { z: 0.8, rz: a });
+  const m = new THREE.Mesh(u.geometria(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.5, roughness: 0.4 }));
+  m.scale.setScalar(1.35); m.castShadow = true;
+  return m;
 }

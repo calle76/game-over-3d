@@ -1,11 +1,11 @@
 // VISTA: disegna lo stato del mondo con three.js. Non decide nulla della partita.
 // Nel disegno: x a destra, y in alto, z = -f (avanti è verso il fondo).
 import * as THREE from 'three';
-import { creaUfo, creaCaccia, creaRaccolta, ASPETTI } from './modelli.js';
-import { creaTerreno, creaNuvole } from './terreno.js';
+import { creaUfo, creaCaccia, creaRaccolta, creaTerra, creaBomba, ASPETTI, TERRA } from './modelli.js';
+import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
 import { creaEffetti } from './effetti.js';
 import { cieloRiflesso, traccia, globo } from './pitture.js';
-import { QUOTA_ALTA, QUOTA_BASSA } from './regole.js';
+import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO } from './regole.js';
 
 const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
 export const FORMATO = 2 / 3;  // finestra verticale: si vedono circa 7 decimi del campo, come nel gioco 2D
@@ -77,7 +77,8 @@ export function creaVista(tela, qualita = 'media') {
     let o = legati.get(cosa);
     if (!o) {
       const chiave = cosa.aspetto || cosa.tipo;
-      o = (riserva[chiave] ||= []).pop() || (cosa.tipo === 'caccia' ? creaCaccia(cosa.aspetto) : creaRaccolta(cosa.tipo));
+      o = (riserva[chiave] ||= []).pop() || (cosa.tipo === 'caccia' ? creaCaccia(cosa.aspetto) : TERRA.includes(cosa.tipo) ? creaTerra(cosa.tipo) : creaRaccolta(cosa.tipo));
+      if (o.rovina) o.rovina(cosa.distrutto);
       if (o.brucia) o.brucia(false);
       o.chiave = chiave;
       legati.set(cosa, o);
@@ -87,7 +88,10 @@ export function creaVista(tela, qualita = 'media') {
   }
 
   // Tutti i modelli si preparano adesso: farlo alla prima comparsa darebbe uno scatto in piena partita.
-  const daScaldare = [...ASPETTI.map((a) => [a, creaCaccia(a)]), ...['riparazione', 'arma'].map((t) => [t, creaRaccolta(t)])];
+  const daScaldare = [...ASPETTI.map((a) => [a, creaCaccia(a)]), ...['riparazione', 'arma', 'bomba'].map((t) => [t, creaRaccolta(t)]), ...TERRA.map((t) => [t, creaTerra(t)])];
+  const bombe = Array.from({ length: 5 }, () => { const b = creaBomba(); b.visible = false; scena.add(b); return b; });
+  let scorso = 0, ultimo = null;
+  effetti.acqua = (x, z) => inAcqua(x, scorso - z);
   for (const [chiave, o] of daScaldare) {
     o.chiave = chiave;
     (riserva[chiave] ||= []).push(o);
@@ -116,7 +120,14 @@ export function creaVista(tela, qualita = 'media') {
         if (e.danno === 'scudo') lampoScudo = 1;
         else if (e.danno === 'nucleo') effetti.esplosione(u.x, u.y, -u.f, 1.5);
         else effetti.scintille(u.x, u.y, -u.f, 0xffb36b);
-      } else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, e.cosa === 'arma' ? 0xffd23c : 0x5dff9d);
+      } else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
+      else if (e.tipo === 'scoppio') { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); tremito = Math.max(tremito, 0.4); }
+      else if (e.tipo === 'distrutto') {
+        const g = e.cosa === 'deposito' ? 2.6 : e.cosa === 'cannone' ? 1.5 : 1.9;
+        effetti.esplosione(e.x, 1.5, -e.f, g, VELOCITA_TERRENO);
+        effetti.incendio(e.x, -e.f, 16, g * 0.8);
+        tremito = Math.max(tremito, e.cosa === 'deposito' ? 1.3 : 0.8);
+      }
     }
   }
 
@@ -147,12 +158,14 @@ export function creaVista(tela, qualita = 'media') {
   function aggiorna(m, dt) {
     tempo += dt;
     const u = m.ufo;
+    if (m !== ultimo) { ultimo = m; effetti.pulisci(); }
+    scorso = m.scorrimento;
     leggiEventi(m);
     terreno.aggiorna(m.scorrimento, tempo);
     nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA));
     disegnaUfo(m, dt);
 
-    const vivi = new Set([...m.nemici, ...m.raccolte]);
+    const vivi = new Set([...m.nemici, ...m.raccolte, ...m.terra.filter((b) => b.f < 125 && b.f > -6)]);
     for (const [cosa, o] of legati) {
       if (vivi.has(cosa)) continue;
       scena.remove(o.gruppo); riserva[o.chiave].push(o); legati.delete(cosa);
@@ -162,13 +175,26 @@ export function creaVista(tela, qualita = 'media') {
       g.position.set(cosa.x, cosa.y, -cosa.f);
       // chi è rimasto sopra di noi finirebbe davanti alla telecamera: non si disegna
       g.visible = cosa.y < u.y + 6;
-      if (o.fuochi) {
-        if (o.ruota) o.ruota.rotation.z += dt * 37;
-        else o.fuochi.scale.setScalar(0.94 + Math.random() * 0.12);
+      if (o.rovina) {
+        if (o.distrutto !== cosa.distrutto) { o.distrutto = cosa.distrutto; o.rovina(cosa.distrutto); }
+        if (o.cannone) o.gira.rotation.y = Math.atan2(u.x - cosa.x, cosa.f - u.f);
+        else if (cosa.tipo === 'radar') o.gira.rotation.y += dt * 0.9;
+        const preso = m.aggancio === cosa;
+        o.segno.material.color.setHex(preso ? 0xff3b1f : 0xffc23c);
+        o.segno.material.opacity = preso ? 0.95 : cosa.tipo === 'cannone' ? 0 : 0.5;
+        o.segno.scale.setScalar(preso ? 1.05 + 0.08 * Math.sin(tempo * 12) : 1);
+      } else if (o.fuochi) {
+        for (const q of o.ruote) q.rotation.z += dt * 37;
+        o.fuochi.scale.setScalar(0.94 + Math.random() * 0.12);
         g.rotation.z += (-cosa.vx * 0.045 - g.rotation.z) * Math.min(1, dt * 8);
         g.rotation.y = Math.atan2(cosa.vx, -cosa.vf) * 0.8;
       } else { o.pezzo.rotation.y += dt * 2.4; o.anello.scale.setScalar(1 + 0.12 * Math.sin(tempo * 6)); }
     }
+    bombe.forEach((b, i) => {
+      const q = m.bombe[i];
+      b.visible = !!q;
+      if (q) { b.position.set(q.x, q.y, -q.f); b.rotation.x = -0.2 - 0.9 * (q.t / q.durata); }
+    });
     const normali = [], rossi = [];
     for (const c of m.colpi) if (c.y < u.y + 6) (c.danno > 1 ? rossi : normali).push(c);
     disegnaColpi([nostri], normali);

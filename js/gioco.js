@@ -1,5 +1,6 @@
 // GIOCO: tiene insieme tutto. Fasi: titolo, partita, pausa, fine, misura.
-import { creaMondo, passo } from './mondo.js';
+import { creaMondo, passo, allertaDi, seguitoDi } from './mondo.js';
+import { GENERAZIONI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
 import { creaSuoni } from './suoni.js';
@@ -8,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.3.2';
+export const VERSIONE = '0.4.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -18,9 +19,9 @@ function leggiQualita() {
 export function avviaGioco() {
   const vista = creaVista($('tela'), leggiQualita());
   const suoni = creaSuoni(), comandi = creaComandi(), schermo = creaSchermo();
-  let fase = 'titolo', mondo = creaMondo({ seme: 7, immortale: true }), pilota = creaPilota({ cambioQuota: 9 });
+  let fase = 'titolo', mondo = creaMondo({ seme: 7, immortale: true }), pilota = creaPilota();
   let misura = null, attesaFine = 0, daQuando = 0;
-  let fuocoBloccato = false, toccoQuota = false, toccoFuoco = false, avvisoAudio = false;
+  let fuocoBloccato = false, toccoQuota = false, toccoFuoco = false, toccoBomba = false, avvisoAudio = false;
   const tempo = creaTempo();
   $('versione').textContent = VERSIONE;
   $('qualita').textContent = leggiQualita();
@@ -30,28 +31,38 @@ export function avviaGioco() {
     daQuando = performance.now();
     tempo.azzera();
     fuocoBloccato = true;
-    toccoQuota = toccoFuoco = false;
+    toccoQuota = toccoFuoco = toccoBomba = false;
     schermo.partita(fase === 'partita' || fase === 'pausa' || fase === 'misura');
     schermo.riquadro({ titolo: 'titolo', pausa: 'pausa', fine: 'fine', esito: 'misura' }[fase] || '');
   }
-  function inizia(seme = (Math.random() * 1e9) | 0) {
-    mondo = creaMondo({ seme });
-    schermo.messaggio('SORVOLO AUTORIZZATO');
+  function inizia(seme = (Math.random() * 1e9) | 0, seguito = {}) {
+    mondo = creaMondo({ seme, seguito });
+    schermo.pulisci();
+    schermo.messaggio(mondo.giro > 1 ? `GIRO ${mondo.giro}: IN VOLO ${GENERAZIONI[mondo.generazione].nome}` : 'SORVOLO AUTORIZZATO', mondo.generazione ? 'male' : '');
     avvisoAudio = false;
     attesaFine = 0;
     vai('partita');
   }
   function iniziaMisura() {
     mondo = creaMondo({ seme: 7, immortale: true });
-    pilota = creaPilota({ cambioQuota: 12 });
+    pilota = creaPilota();
     misura = creaMisura(vista);
     vai('misura');
   }
   function mostraFine() {
-    $('rapporto').textContent =
-      `MODULO 3D-1 · ESITO DEL SORVOLO\n\nAerei abbattuti .... ${mondo.abbattuti}\nPunti .............. ${mondo.punti}\n` +
-      `Durata ............. ${Math.floor(mondo.t)} s\nAtti ostili ........ ${mondo.attiOstili}\n\n` +
-      (mondo.attiOstili === 0 ? 'Nota dell\'ufficio: nessun atto ostile. Insolito.' : 'Nota dell\'ufficio: il mezzo non è coperto da garanzia.');
+    const fatta = mondo.esito === 'compiuta', o = mondo.obiettivi, chiesti = mondo.livello.richiesti, dopo = seguitoDi(mondo);
+    const riga = (nome, valore) => `${(nome + ' ').padEnd(24, '.')} ${valore}\n`;
+    const sito = (n) => `${n} su 4${n >= chiesti ? '  raggiunto' : ''}`;
+    $('titolo-fine').textContent = fatta ? 'FERRARA SORVOLATA' : 'GAME OVER';
+    $('via-fine').textContent = fatta ? `SPAZIO per il giro ${dopo.giro}` : 'SPAZIO per riprovare';
+    $('rapporto').textContent = riga('Radar', sito(o.radar)) + riga('Deposito', sito(o.deposito)) + riga('Antenna', sito(o.antenna)) +
+      riga('Aerei abbattuti', mondo.abbattuti) + riga('Punti', mondo.punti) +
+      (fatta ? riga('Premio', { vita: 'una vita e 10 bombe', bombe10: '10 bombe', bombe5: '5 bombe' }[premio(mondo.bersagli)] || 'nessuno') : '') +
+      riga('La Terra impara', allertaDi(mondo) + '%') + '\n' +
+      (!fatta ? 'Nota dell\'ufficio: il mezzo non è coperto da garanzia.'
+        : mondo.attiOstili === 0 ? 'Nota dell\'ufficio: nessun atto ostile. Insolito. I terrestri non si sono armati.'
+          : dopo.generazione > mondo.generazione ? `Nota dell'ufficio: per effetto delle sue azioni, al prossimo giro la Terra schiera: ${GENERAZIONI[dopo.generazione].nome}.`
+            : 'Nota dell\'ufficio: la Terra non ha nuovi armamenti.');
     vai('fine');
   }
 
@@ -65,7 +76,7 @@ export function avviaGioco() {
     // alla fine si aspetta un secondo: chi sta ancora sparando non deve saltare il rapporto
     const via = (t.has('Space') || t.has('Enter')) && (fase !== 'fine' || performance.now() - daQuando > 1000);
     if (fase === 'titolo' || fase === 'fine') {
-      if (via) inizia();
+      if (via) inizia(undefined, fase === 'fine' && mondo.esito === 'compiuta' ? seguitoDi(mondo) : {});
       else if (t.has('KeyT')) iniziaMisura();
       else if (t.has('KeyG')) {
         const q = QUALITA[(QUALITA.indexOf(leggiQualita()) + 1) % QUALITA.length];
@@ -99,10 +110,12 @@ export function avviaGioco() {
       // Un tocco arrivato in un fotogramma senza passi aspetta il prossimo passo.
       toccoQuota = toccoQuota || c.quota;
       toccoFuoco = toccoFuoco || c.fuoco;
+      toccoBomba = toccoBomba || c.bomba;
       for (let n = tempo.passi(dt); n > 0; n--) {
-        unPasso(fase === 'partita' ? { ...c, quota: toccoQuota, fuoco: c.fuoco || toccoFuoco } : pilota(mondo));
-        toccoQuota = toccoFuoco = false;
+        unPasso(fase === 'partita' ? { ...c, quota: toccoQuota, bomba: toccoBomba, fuoco: c.fuoco || toccoFuoco } : pilota(mondo));
+        toccoQuota = toccoFuoco = toccoBomba = false;
       }
+      if (fase === 'titolo' && mondo.finita) mondo = creaMondo({ seme: 7, immortale: true });
       if (fase === 'partita' && mondo.finita) { attesaFine += dt; if (attesaFine > 2) { attesaFine = 0; mostraFine(); } }
     }
     // I browser accendono l'audio solo con un tasto o un clic, non col gamepad.
@@ -144,8 +157,8 @@ export function avviaGioco() {
       get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito,
       ferma(si) { fermo = si; prima = null; },
       // manda avanti la partita di n passi senza aspettare il tempo vero, e disegna
-      avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false }) {
-        const p = creaPilota({ cambioQuota: 1e9 });
+      avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false }, quote = false) {
+        const p = creaPilota({ quote });
         for (let i = 0; i < n; i++) unPasso(conPilota ? p(mondo) : comando);
         schermo.aggiorna(mondo, 0);
         vista.disegna();
