@@ -7,12 +7,17 @@ const DANNI = [['scudo', 'SCUDO'], ['stabilizzatori', 'STABILIZZATORI'], ['motor
 const NOMI = { scudo: 'SCUDO PERSO', stabilizzatori: 'STABILIZZATORI DANNEGGIATI', motore: 'MOTORE DANNEGGIATO',
   arma: 'ARMA DANNEGGIATA', quota: 'QUOTA BLOCCATA: SERVE UNA RIPARAZIONE', nucleo: 'NUCLEO COLPITO: UNA VITA IN MENO' };
 const LENTI = { stabilizzatori: { '-1': ': A SINISTRA VAI PIANO', 1: ': A DESTRA VAI PIANO' }, motore: { '-1': ': INDIETRO VAI PIANO', 1: ': IN AVANTI VAI PIANO' } };
+// Visto da dietro avanti e indietro diventano su e giù, e il motore rotto frena lì.
+function frenata(id, lato, dentro) {
+  if (!lato) return '';
+  return 'PIANO ' + (id === 'stabilizzatori' ? (lato > 0 ? 'A DESTRA ▶' : '◀ A SINISTRA') : dentro ? (lato > 0 ? 'A SALIRE ▲' : 'A SCENDERE ▼') : lato > 0 ? 'IN AVANTI ▲' : 'ALL\'INDIETRO ▼');
+}
 const SITI = [['radar', 'RADAR'], ['deposito', 'DEPOSITO'], ['antenna', 'ANTENNA']], TUTTI = [...SITI, ['castello', 'CASTELLO']];
 const FATTO = { radar: 'RADAR NEUTRALIZZATI', deposito: 'DEPOSITO NEUTRALIZZATO', antenna: 'ANTENNE NEUTRALIZZATE' };
 
 // suona: funzione che fa un rumore col nome dato
 export function creaSchermo(suona) {
-  $('danni').innerHTML = DANNI.map(([id, nome]) => `<li id="d-${id}">${nome}</li>`).join('');
+  $('danni').innerHTML = DANNI.map(([id, nome]) => `<li id="d-${id}"><span>${nome}</span><i></i></li>`).join('');
   $('obiettivi').innerHTML = TUTTI.map(([id, nome]) => `<li id="o-${id}">${nome}<i></i></li>`).join('');
   let prima = {};
   const scrivi = (id, testo) => { if (prima[id] !== testo) { prima[id] = testo; $(id).textContent = testo; } };
@@ -45,7 +50,7 @@ export function creaSchermo(suona) {
         if (e.tipo === 'colpito') { for (const q of monitor) if (Math.random() < 0.6) guasto(q, 'disturbo', 520); messaggio(NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male'); }
         else if (e.tipo === 'comunicato') messaggio(e.testo, e.tono);
         else if (e.tipo === 'obiettivo') messaggio(FATTO[e.cosa], 'bene');
-        else if (e.tipo === 'assalto') messaggio('VIALE CAVOUR: IN FONDO C\'È IL CASTELLO. SU E GIÙ CAMBIANO ALTEZZA', 'avviso');
+        else if (e.tipo === 'assalto') messaggio('VIALE CAVOUR. COME UNA CLOCHE: GIÙ PER SALIRE, SU PER SCENDERE. CAMBIA ALTEZZA PER SCHIVARE', 'avviso');
         else if (e.tipo === 'quotaBloccata') messaggio(NOMI.quota, 'male');
         else if (e.tipo === 'quotaAnnullata') messaggio('CAMBIO QUOTA ANNULLATO');
         else if (e.tipo === 'raccolta' && e.cosa !== 'bomba') messaggio({ arma: 'ARMA POTENZIATA', riparazione: 'RIPARATO', medaglia: 'ENCOMIO +300' }[e.cosa], 'bene');
@@ -65,6 +70,12 @@ export function creaSchermo(suona) {
       scrivi('quota', k?.dentro ? (k.f > ASSALTO.planata.a ? 'PLANATA' : k.f > ASSALTO.ferma + 60 ? 'VIALE CAVOUR' : 'ASSALTO') : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
       scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : k.f > ASSALTO.ferma ? 'Q PER RISALIRE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : k && k.aspetta !== null && u.attesa === null && !u.passaggio ? `SCENDI CON Q: ${Math.ceil(k.aspetta)}` : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
       for (const [id] of DANNI) $('d-' + id).classList.toggle('rotto', u.danni.applicati.includes(id));
+      // da che parte si va piano resta scritto, e si accende mentre si spinge da quella parte
+      for (const [id, v] of [['stabilizzatori', u.vx], ['motore', u.vf]]) {
+        const lato = u.danni.dettagli[id], testo = frenata(id, lato, !!k?.dentro), riga = $('d-' + id);
+        if (prima['f-' + id] !== testo) { prima['f-' + id] = testo; riga.querySelector('i').textContent = testo; }
+        riga.classList.toggle('frena', !!lato && v * lato > 3);
+      }
       for (const [id] of TUTTI) {
         const c = id === 'castello', n = c ? m.castello.parti.filter((p) => p.giu).length : m.obiettivi[id], chiesti = c ? m.castello.parti.length : m.livello.richiesti, testo = '■'.repeat(n) + '□'.repeat(Math.max(0, chiesti - n));
         if (prima['o-' + id] === testo) continue;

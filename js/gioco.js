@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.11.1';
+export const VERSIONE = '0.12.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -137,7 +137,8 @@ export function avviaGioco() {
       toccoFuoco = toccoFuoco || c.fuoco;
       toccoBomba = toccoBomba || c.bomba;
       for (let n = tempo.passi(dt); n > 0; n--) {
-        unPasso(fase === 'partita' ? { ...c, quota: toccoQuota, bomba: toccoBomba, fuoco: c.fuoco || toccoFuoco } : pilota(mondo));
+        // visto da dietro si guida come con la cloche: giù per salire, su per scendere
+        unPasso(fase === 'partita' ? { ...c, df: mondo.castello?.dentro ? -c.df : c.df, quota: toccoQuota, bomba: toccoBomba, fuoco: c.fuoco || toccoFuoco } : pilota(mondo));
         toccoQuota = toccoFuoco = toccoBomba = false;
       }
       if (fase === 'titolo' && mondo.finita) mondo = creaMondo({ seme: 7, immortale: true });

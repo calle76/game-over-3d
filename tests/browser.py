@@ -79,6 +79,12 @@ with sync_playwright() as p:
             controlla(stato('u.vf') * sv > 5 and stato('u.vx') * so > 5, f'{v} e poi {o}: si va in diagonale')
             pagina.keyboard.up(v); pagina.keyboard.up(o)
         pagina.keyboard.up('Space')
+        # da dietro comanda la cloche: giù per salire
+        pagina.evaluate('__gioco.portaAlCastello(200); __gioco.mondo.immortale = true'); passa(0.5)
+        for tasto, verso in (('ArrowDown', 1), ('ArrowUp', -1)):
+            pagina.evaluate('Object.assign(__gioco.mondo.ufo, { y: 10, vf: 0 })'); pagina.keyboard.down(tasto); passa(0.9); pagina.keyboard.up(tasto)
+            controlla((stato('u.y') - 10) * verso > 1, f'sul viale {tasto} fa {"salire" if verso > 0 else "scendere"}')
+        pagina.evaluate('__gioco.inizia(3)'); passa(0.1)
         pagina.keyboard.press('KeyQ')
         pagina.wait_for_function('__gioco.mondo.ufo.attesa !== null', timeout=5000)
         controlla(pagina.locator('#attesa').is_visible(), 'Q prenota il cambio di quota e si vede il conto')
@@ -182,6 +188,8 @@ with sync_playwright() as p:
           for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 6) (i / 4 / W < y0 ? sotto++ : sopra++);
           return [sotto, sopra, gl.getError()]; }''')
         controlla(caldo[0] > 300 and caldo[1] == 0 and caldo[2] == 0, f'l\'aria calda trema solo dietro i motori {caldo}')
+        # Il pannello dice da che parte si va piano, e si accende mentre ci si va
+        controlla(pagina.evaluate("() => { __danni(['scudo', 'stabilizzatori', 'motore']); __gioco.avanza(30, false, { dx: 1, df: 0, fuoco: false, quota: false, bomba: false }); const d = document.querySelector('#d-stabilizzatori'); return d.innerText.includes('PIANO A DESTRA') && d.classList.contains('frena') && document.querySelector('#d-motore').innerText.includes('IN AVANTI'); }"), 'il pannello dice da che parte si va piano'); foto('28-frenata'); danni()
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Q' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')

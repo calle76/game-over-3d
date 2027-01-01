@@ -190,10 +190,10 @@ export function creaUfo() {
         return [(z + 0.35) * 1.3, [cx + (x - cx) * storto + lato * t * 0.18, 0.08 + (y - 0.08) * storto - t * 0.25, z]];
       });
     }
-    // arma: il muso, da cui partono i colpi, è nero e piegato
+    // arma: il muso, da cui partono i colpi, e il cannoncino sono bruciati
     if (arma) {
-      rovina('fusoliera', (x, y, z) => { const t = Math.max(0, (-1.5 - z) / 1.1); return [t * 2.2, [x + arma * 0.55 * t * t, y - 0.1 * t, z + 0.3 * t * t]]; });
-      if (spezzata !== arma) rovina('cannone' + arma, (x, y, z) => [1, z < 0 ? [x + arma * 0.3, y + 0.25, z] : null]);
+      rovina('fusoliera', (x, y, z) => { const t = Math.max(0, (-1.5 - z) / 1.1); return [t * 2.2]; });
+      if (spezzata !== arma) rovina('cannone' + arma, () => [1]);
     }
     if (!quota) nascondi('squarcio');
     posti.needsUpdate = tinte.needsUpdate = true;

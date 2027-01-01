@@ -23,7 +23,8 @@ html, body { height: 100%; overflow: hidden; background: #0b1118; color: #eafff5
 .monitor b { font-size: 23px; white-space: nowrap; } #arma, #abbattuti { font-size: 17px; }
 #vite, #bombe { letter-spacing: 3px; font-size: 18px; }
 .monitor ul, .monitor ol { list-style: none; padding: 0; font-size: 15px; line-height: 1.5; }
-#danni .rotto { color: var(--male); text-decoration: line-through; animation: allarme 1s steps(2) 4; }
+#danni .rotto { color: var(--male); animation: allarme 1s steps(2) 4; } #danni .rotto span { text-decoration: line-through; }
+#danni i { display: block; font-style: normal; font-size: .85em; color: #ffd479; } #danni i:empty { display: none; } #danni .frena i { color: #10201c; background: #ffd479; }
 #obiettivi li { display: flex; justify-content: space-between; } #obiettivi .fatto { color: var(--verde); } #obiettivi i { font-style: normal; letter-spacing: 2px; }
 #attesa { min-height: 22px; color: #ffe08a; font-weight: bold; font-size: 16px; }
 #messaggi li { font-size: 14px; line-height: 1.35; margin-top: 8px; opacity: .5; } #messaggi li:first-child { opacity: 1; font-size: 18px; font-weight: bold; animation: acceso .9s steps(3) 1; }

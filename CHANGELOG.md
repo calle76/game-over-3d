@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.12.0 (1 gennaio 2027): si capisce da che parte si va piano
+- Il pannello tiene scritto da che parte frenano stabilizzatori e motore rotti (destra o sinistra, avanti o indietro, salire o scendere), e la scritta si accende mentre ci si spinge da quella parte. Verso l'ala rotta la navicella si inclina la metà.
+- Visto da dietro si guida come con la cloche: giù per salire, su per scendere. Cambiare altezza serve a schivare.
+- Via il puntino blu: c'è solo il cerchio sul bersaglio agganciato.
+- L'arma rotta non piega più il muso: lo brucia.
+
 ## 0.11.1 (1 gennaio 2027): l'aria calda si vede davvero
 - Sulla scheda di Ale l'aria calda non compariva affatto: corretta e controllata lì.
 - Da dietro si vede un solo segno per volta, dove vanno i colpi: il cerchio sul bersaglio, oppure il puntino se non c'è bersaglio.

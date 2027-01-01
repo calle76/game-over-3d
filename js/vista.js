@@ -61,9 +61,9 @@ export function creaVista(tela, qualita = 'media') {
   orizzonte.add(new THREE.Mesh(volta, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })), pianura);
   orizzonte.visible = false;
   scena.add(orizzonte);
-  // Mirino in due pezzi: uno solo per volta, dove vanno i colpi. Il puntino davanti al muso se non c'è bersaglio, il cerchio su quello agganciato
+  // Mirino: un cerchio sul bersaglio agganciato, dove vanno i colpi. Senza bersaglio non c'è
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
-  const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), puntino = segnale(new THREE.CircleGeometry(0.5, 16), 0x7fe0ff), meta = new THREE.Vector3();
+  const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), meta = new THREE.Vector3();
   let agganciato = null, salto = 0;
   const ufo = creaUfo(), calore = qualita === 'bassa' ? null : creaCalore(renderer);
   renderer.info.autoReset = false;  // il disegno può avere due passate: il conto è di tutte e due
@@ -128,13 +128,13 @@ export function creaVista(tela, qualita = 'media') {
   const pezzi = ['elica', 'pazzo', 'asso'].flatMap((a) => ['destra', 'sinistra', 'muso', 'coda', 'senza-destra', 'senza-sinistra'].map((q) => creaPezzi(a, q)));
   for (const o of pezzi) { o.gruppo.position.set(0, 0, -40); scena.add(o.gruppo); }
   function scalda() {
-    terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = puntino.visible = true;
+    terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
     for (const o of pezzi) scena.remove(o.gruppo);
-    orizzonte.visible = mirino.visible = puntino.visible = false;
+    orizzonte.visible = mirino.visible = false;
   }
 
   let tremito = 0, lampoScudo = 0, tempo = 0, guasti = '', rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
@@ -188,7 +188,7 @@ export function creaVista(tela, qualita = 'media') {
     // si inclina perché sta virando, non perché si sposta: conta quanto accelera di lato
     const spinta = Math.max(-1, Math.min(1, (u.vx - vxPrima) / dt / 130)); vxPrima = u.vx;
     const volo = VOLI[m.volo];
-    if (volo.ala) rollio = -u.ala * volo.piega - u.ariaX * 0.035;  // qui l'inclinazione è vera: è lei che fa virare
+    if (volo.ala) rollio = -u.ala * volo.piega * (u.ala * (u.danni.dettagli.stabilizzatori || 0) > 0 ? 0.5 : 1) - u.ariaX * 0.035;  // qui l'inclinazione è vera: è lei che fa virare. Verso l'ala rotta ci si piega a fatica
     else rollio += (-u.vx * 0.021 - spinta * 0.42 - rollio) * Math.min(1, dt * 8);
     // virata stretta: l'aria si condensa alle punte delle ali
     const carico = volo.ala ? Math.abs(u.ala - u.vx / VELOCITA_UFO) : 0;
@@ -256,13 +256,10 @@ export function creaVista(tela, qualita = 'media') {
       castello.gruppo.position.z = -f;
       castello.aggiorna(m.castello.parti, dt, nuovo);
       const q = m.castello.mira;
-      puntino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
-      mirino.visible = puntino.visible && !!q;  // niente da colpire, niente cerchio
-      if (q) puntino.visible = false;           // se ne vede uno solo: quello dove vanno i colpi
+      mirino.visible = !!q && m.castello.dentro && m.castello.chiude === null && dietro >= 1;
       const lontano = Math.min(f - 20, 60);
-      puntino.position.set(u.x, u.y, -lontano);
       // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo)
-      if (!q) meta.copy(puntino.position); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
+      if (!q) meta.set(u.x, u.y, -lontano); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
       // il salto si vede, ma dura un decimo di secondo; poi resta incollato
       if (q !== agganciato) { agganciato = q; salto = 1; }
       salto = Math.max(0, salto - dt * 8);
