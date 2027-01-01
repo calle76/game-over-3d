@@ -96,6 +96,8 @@ const ROTTURE = [
   ['mondo.js', 'R.VELOCITA_COLPO + vx, vf', 'R.VELOCITA_COLPO, vf', 'a cerchio acceso i colpi vanno dritti e mancano'],
   ['regole.js', 'da: 3.5, apre: 0.09', 'da: 2.8, apre: 0', 'il mirino aggancia solo a mano fermissima'],
   ['regole.js', "aria: 2.4, piega", "aria: 0, piega", 'la simulazione vola in un\'aria ferma'],
+  ['mondo.js', 't = u.orologio;', 't = m.t;', 'davanti al castello l\'aria si blocca e spinge di lato'],
+  ['mondo.js', 'fitte = A ? 0 : 0.3', 'fitte = 0.3', 'da dietro la navicella vibra'],
   ['regole.js', 'slancio: 0.45', 'slancio: 0.1', 'la simulazione non scivola'],
   ['mondo.js', 'u.vx += (u.ala * V - u.vx)', 'u.vx += (dx * k * V - u.vx)', 'si vira senza inclinarsi'],
   ['rovine.js', 'if (v.prima || y > v.h ||', 'if (v.prima ||', 'una casa crolla per un aereo che le passa sopra'],

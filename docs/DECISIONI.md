@@ -29,3 +29,5 @@
 | 1 gen 2027 | Difensori visibili da lontano, niente bonus in mezzo alla scena | Ale |
 | 1 gen 2027 | Nemici con caratteri riconoscibili, più distruzione negli impatti, niente taglio fra campagna e città | Ale |
 | 1 gen 2027 | Case e alberi distrutti non contano per la «Terra impara», finché non decide Ale | Claude |
+| 1 gen 2027 | Si vola col modo SIMULAZIONE: il più pesante dei tre | Ale |
+| 1 gen 2027 | I danni scritti sul pannello si devono vedere sulla navicella; aria calda dietro i motori | Ale |

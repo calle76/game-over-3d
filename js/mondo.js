@@ -22,7 +22,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
     volo,  // modo di volare: posto in R.VOLI
     ufo: {
       x: 0, f: 22, y: R.QUOTA_ALTA, vx: 0, vf: 0, quota: 'alta',
-      ala: 0, gas: 0, ariaX: 0, ariaF: 0,  // inclinazione da -1 a 1, motore, sobbalzi: solo nei modi di volare col peso
+      ala: 0, gas: 0, ariaX: 0, ariaF: 0, orologio: 0,  // inclinazione da -1 a 1, motore, sobbalzi e il loro tempo: solo nei modi di volare col peso
       passaggio: null,      // { da, a, t } mentre si cambia quota
       attesa: null,         // secondi mancanti alla partenza, se il cambio è prenotato
       danni: R.creaDanni(caso), vite: seguito.vite || R.VITE, arma: seguito.arma || 1, armaPersa: 0,
@@ -80,8 +80,10 @@ function muoviUfo(m, c, dt) {
     u.vx += (u.ala * V - u.vx) * quanto(volo.slancio);
     u.vf += (u.gas * V - u.vf) * quanto(volo.spinta);
     // l'aria non è mai ferma: in basso balla di più
-    const forza = volo.aria * (u.quota === 'bassa' ? 1 : 0.55), t = m.t;
-    u.ariaX = forza * (Math.sin(t * 2.1) + Math.sin(t * 5.3 + 1) * 0.6 + Math.sin(t * 11.7 + 2) * 0.3);
+    // Ha un tempo suo: m.t corre sul viale e si ferma davanti al castello. Visto da dietro, solo onde lente: quelle fitte sembrano una vibrazione.
+    u.orologio += dt;
+    const forza = volo.aria * (A ? 0.5 : u.quota === 'bassa' ? 1 : 0.55), fitte = A ? 0 : 0.3, t = u.orologio;
+    u.ariaX = forza * (Math.sin(t * 2.1) + Math.sin(t * 5.3 + 1) * 0.6 + Math.sin(t * 11.7 + 2) * fitte);
     u.ariaF = forza * 0.6 * (Math.sin(t * 1.7 + 3) + Math.sin(t * 6.1) * 0.5);
   }
   // Danni a stabilizzatori e motore: si va piano da un lato solo.

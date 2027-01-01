@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.9.1 (1 gennaio 2027): da dietro non vibra più
+- Nei modi di volare 2 e 3, sul viale e al castello, la navicella ondeggia piano invece di vibrare. Davanti al castello l'aria non la spinge più sempre dallo stesso lato.
+
 ## 0.9.0 (1 gennaio 2027): tre modi di volare
 - Il tasto V cambia il modo di volare, anche a metà partita: 1 PRONTO (quello di sempre), 2 PESANTE, 3 SIMULAZIONE. La scelta resta.
 - Nei modi 2 e 3 la navicella prima si inclina e poi scivola, l'aria la fa sobbalzare (di più in basso), le punte delle ali lasciano scie nelle virate strette, motori e visuale seguono.

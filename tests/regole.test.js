@@ -678,6 +678,17 @@ test('modi di volare: aria e bordi', () => {
   }
 });
 
+test('visto da dietro l\'aria culla e non vibra, e davanti al castello non si blocca', () => {
+  for (const volo of [1, 2]) for (const f of [200, 62]) {
+    const m = creaMondo({ seme: 1, volo, immortale: true }); portaAlCastello(m, f); corri(m, 1);
+    assert.ok(m.castello.dentro);
+    const aria = []; for (let i = 0; i < 480; i++) { passo(m, FERMO, 1 / 60); aria.push(m.ufo.ariaX); }
+    const passi = aria.slice(1).map((a, i) => a - aria[i]), giri = passi.slice(1).filter((p, i) => p * passi[i] < 0).length;
+    assert.ok(Math.max(...aria) - Math.min(...aria) > 0.5, `volo ${volo}, a ${f}: l'aria è bloccata`);
+    assert.ok(Math.max(...passi.map(Math.abs)) * 60 < R.VOLI[volo].aria * 2.8 && giri / 8 < 2, `volo ${volo}, a ${f}: vibra, ${giri} inversioni in 8 secondi`);
+  }
+});
+
 test('a ogni giro gli aerei reggono più colpi', () => {
   const hp = (generazione, aspetto) => { const m = creaMondo({ seme: 4, seguito: { generazione } }); m.livello = { ...m.livello, scaletta: ['pazzo', 'asso', 'convoglio'].map((cosa) => ({ t: 0, quota: 'alta', cosa, x: 0 })) }; passo(m, FERMO, 1 / 60); return m.nemici.find((n) => n.aspetto === aspetto).hp; };
   for (const a of ['pazzo', 'asso', 'trasportatore']) assert.ok(hp(1, a) > hp(0, a), a);
