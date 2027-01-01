@@ -175,6 +175,13 @@ with sync_playwright() as p:
         controlla(len({sana, *rotte.values()}) == 5, 'ogni danno del pannello si vede sulla navicella')
         danni('scudo', 'stabilizzatori', 'motore', 'arma', 'quota'); pagina.evaluate('__gioco.avanza(40, false); __gioco.mondo.ufo.invulnerabile = 0; __gioco.avanza(1, false)'); foto('27-danni')
         controlla(danni() == sana, 'riparata, la navicella torna come nuova')
+        # Aria calda: cambia l'immagine dietro la navicella e non altrove
+        caldo = pagina.evaluate('''() => { const v = __gioco.vista, c = document.querySelector('#tela'), gl = c.getContext('webgl2'), W = c.width, H = c.height;
+          const foto = (si) => { v.calore.velo.visible = si; v.disegna(); const a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+          const a = foto(false), b = foto(true), u = __gioco.mondo.ufo, y0 = (v.sulloSchermo(u.x, u.y, u.f)[1] + 1) / 2 * H; let sotto = 0, sopra = 0;
+          for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 6) (i / 4 / W < y0 ? sotto++ : sopra++);
+          return [sotto, sopra, gl.getError()]; }''')
+        controlla(caldo[0] > 300 and caldo[1] == 0 and caldo[2] == 0, f'l\'aria calda trema solo dietro i motori {caldo}')
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Q' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')

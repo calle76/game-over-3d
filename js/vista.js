@@ -5,6 +5,7 @@ import { creaUfo, creaCaccia, creaPezzi, creaRaccolta, creaTerra, creaBomba, ASP
 import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
 import { creaCastello } from './castello.js';
 import { creaEffetti, suolo } from './effetti.js';
+import { creaCalore } from './calore.js';
 import { cieloRiflesso, traccia, globo } from './pitture.js';
 import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, VELOCITA_UFO, VOLI, ASSALTO } from './regole.js';
 
@@ -64,7 +65,8 @@ export function creaVista(tela, qualita = 'media') {
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
   const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), puntino = segnale(new THREE.CircleGeometry(0.5, 16), 0x7fe0ff), meta = new THREE.Vector3();
   let agganciato = null, salto = 0;
-  const ufo = creaUfo();
+  const ufo = creaUfo(), calore = qualita === 'bassa' ? null : creaCalore(renderer);
+  renderer.info.autoReset = false;  // il disegno può avere due passate: il conto è di tutte e due
   scena.add(ufo.gruppo);
 
   // ---- Colpi: disegnati tutti insieme ----
@@ -206,6 +208,9 @@ export function creaVista(tela, qualita = 'media') {
     ufo.scudo.material.opacity = lampoScudo * 0.5;
     ufo.scudo.visible = lampoScudo > 0;
     disegnaDanni(m, dt);
+    // un motore rotto manda più calore, a strappi
+    const caldo = (lato) => (rotto && lato === -(u.danni.dettagli.motore || 1) ? 1.5 : 1);
+    calore?.aggiorna(ufo.gruppo, dt, quanto, Math.max(0, Math.min(1, u.vf / VELOCITA_UFO * 0.6 + u.gas * 0.4 + (u.passaggio ? 0.6 : 0))), [caldo(-1), caldo(1)]);
   }
 
   // Ogni voce rotta sul pannello si vede sulla navicella, e sparisce quando si ripara.
@@ -348,6 +353,7 @@ export function creaVista(tela, qualita = 'media') {
     renderer.setSize(w, h, false);
     camera.updateProjectionMatrix();
     altezzaFinestra = h;
+    calore?.misura(renderer.domElement.width, renderer.domElement.height);
     effetti.scala(h * renderer.getPixelRatio(), camera.fov);
   }
   misura();
@@ -355,11 +361,11 @@ export function creaVista(tela, qualita = 'media') {
   scalda();
 
   return {
-    aggiorna, effetti, ufo,
+    aggiorna, effetti, ufo, calore,
     get mirino() { return mirino.position; },
     // dove cade un punto sullo schermo: da -1 a 1 (per i collaudi)
     sulloSchermo(x, y, f) { camera.updateMatrixWorld(); punto.set(x, y, -f).project(camera); return [punto.x, punto.y]; },
-    disegna() { renderer.render(scena, camera); },
+    disegna() { renderer.info.reset(); renderer.render(scena, camera); calore?.disegna(camera); },
     info() {
       const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info');
       return { scheda: gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER),

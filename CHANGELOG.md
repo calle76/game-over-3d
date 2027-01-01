@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.11.0 (1 gennaio 2027): aria calda
+- Dietro i motori l'aria calda fa tremare ciò che si vede attraverso, di più quando si accelera e dietro un motore rotto. Con la grafica bassa non c'è.
+
 ## 0.10.0 (1 gennaio 2027): i danni si vedono
 - Ogni voce rotta sul pannello si vede sulla navicella: scudo che sfrigola, ala spezzata dal lato dove si va piano, motore nero che fuma e brucia, muso piegato (arma), squarcio sul dorso con le scariche (quota). Riparando, il pezzo torna sano.
 - Il pezzo colpito scoppia dov'è e perde lamiere.
