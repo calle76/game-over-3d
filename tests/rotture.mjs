@@ -111,7 +111,7 @@ const ROTTURE = [
   ['mondo.js', 'arma: Math.min(R.LIVELLO_ARMA_MAX, u.arma + u.armaPersa)', 'arma: u.arma', 'il danno all\'arma dura per sempre'],
   ['mondo.js', 'c.fatto = c.f <= R.ASSALTO.ultima + 15;', 'c.fatto = castelloGiu(m) || c.f <= R.ASSALTO.ultima + 15;', 'sulle rovine si scende fra i grattacieli'],
   ['mondo.js', 'c.mira = null; m.colpiNemici = [];', 'm.colpiNemici = [];', 'il mirino resta acceso a castello caduto'],
-  ['mondo.js', "n.rotta = 'via'; n.lato = n.x < m.ufo.x ? -1 : 1; n.spara = 1e9;", '', 'a castello caduto i difensori sparano ancora'],
+  ['mondo.js', "      for (const n of m.nemici) { n.rotta = 'via'; n.lato = n.x < m.ufo.x ? -1 : 1; n.spara = 1e9; }", '', 'a castello caduto i difensori sparano ancora'],
   ['mondo.js', 'if (m.castello?.dentro) evento(', 'if (false) evento(', 'sul viale le bombe si sprecano'],
   ['mondo.js', 'if (u.esploso || !vicini(', 'if (!vicini(', 'la navicella esplosa raccoglie le casse'],
   ['mondo.js', ' && b.f < R.MIRA_BOMBA.fino', '', 'si aggancia fuori dallo schermo'],

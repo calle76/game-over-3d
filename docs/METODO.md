@@ -25,3 +25,4 @@ Una riga a ogni errore che costa tempo, con il cambio applicato subito.
 | 2 gen 2027 | Le rotture duravano troppo: ognuna giocava anche le partite intere | Prima le regole (4 secondi), le partite solo se restano verdi |
 | 2 gen 2027 | La prima misura sulla scheda dava 49 ms invece di 7: era aperto un altro Chrome | Si guarda che cosa gira sul PC, e si confrontano le due versioni alternandole |
 | 2 gen 2027 | Il collaudo del ritiro toglieva a mano i colpi in volo: nascondeva che potevano uccidere a boss già ritirato. L'ha trovato il revisore | Un collaudo non sistema la scena al posto del gioco: se serve farlo, è il gioco che sbaglia |
+| 2 gen 2027 | Pubblicata la 0.18.0 con una rottura diventata «non valida»: dopo le correzioni del revisore avevo riprovato solo quelle del boss | Dopo aver toccato righe vecchie si controlla che tutte le rotture trovino ancora il loro testo |
