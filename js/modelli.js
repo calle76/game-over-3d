@@ -236,14 +236,21 @@ function kamikaze() {
 }
 
 // Prima generazione: caccia a elica, verde oliva consumato
-function elica() {
-  const L = 2.8, p = dallAlto(L), v = new Livrea(512, L, '#5d6340', 14), u = new Unione(), G = '#c9951d';
-  v.area([[0.4, -1.1], [2.8, -0.9], [2.8, 0.6], [0.4, 0.5]], '#666c48', { specchia: true });
-  v.area([[0.8, -1.1], [1.5, -1.05], [1.2, 0.5], [0.6, 0.5]], '#4c5436', { specchia: true });
-  v.area([[1.9, -1.1], [2.15, -1.1], [2.15, 0.6], [1.9, 0.6]], '#d8d4c4', { specchia: true });
+// Stesso aereo, tre caratteri: di linea (verde), il pazzo che si butta addosso (rosso), l'asso (crema e blu)
+const LIVREE = {
+  elica: ['#5d6340', '#666c48', '#4c5436', '#d8d4c4', '#c9951d', '#8e2a1c'],
+  pazzo: ['#9c2a1a', '#b23320', '#7c1f14', '#f2e6cc', '#f0c020', '#2a2522'],
+  asso: ['#d9d0b4', '#e4dcc2', '#3a5f86', '#e0a01c', '#3a5f86', '#e0a01c'],
+};
+function elica(chi = 'elica') {
+  const [fondo, chiaro, scuro, fascia, G, muso] = LIVREE[chi];
+  const L = 2.8, p = dallAlto(L), v = new Livrea(512, L, fondo, 14), u = new Unione();
+  v.area([[0.4, -1.1], [2.8, -0.9], [2.8, 0.6], [0.4, 0.5]], chiaro, { specchia: true });
+  v.area([[0.8, -1.1], [1.5, -1.05], [1.2, 0.5], [0.6, 0.5]], scuro, { specchia: true });
+  v.area([[1.9, -1.1], [2.15, -1.1], [2.15, 0.6], [1.9, 0.6]], fascia, { specchia: true });
   v.area([[2.5, -1.1], [2.8, -1.1], [2.8, 0.6], [2.5, 0.6]], G, { specchia: true });
   v.area([[-0.6, -2.15], [0.6, -2.15], [0.6, -1.85], [-0.6, -1.85]], G);
-  v.area([[-0.6, -2.8], [0.6, -2.8], [0.6, -2.15], [-0.6, -2.15]], '#8e2a1c', { ruvido: 0.35 });
+  v.area([[-0.6, -2.8], [0.6, -2.8], [0.6, -2.15], [-0.6, -2.15]], muso, { ruvido: 0.35 });
   v.area([[-0.17, -0.75], [0.17, -0.75], [0.17, 0.35], [-0.17, 0.35]], '#54707c', { metallo: 0.7, ruvido: 0.08 });
   v.righe([[0, -0.75, 0.2, -0.75], [0, -0.4, 0.2, -0.4], [0, 0, 0.2, 0]], { colore: '#3a3f2a', largo: 0.04 });
   v.righe([[0, -1.5, 0.5, -1.5], [0, -1.0, 0.5, -1.0], [0.7, -1, 0.7, 0.4], [1.3, -0.9, 1.3, 0.3], [0.5, 0.22, 2.4, 0.16], [0, 0.9, 0.4, 0.9], [0, 1.4, 0.3, 1.4]]);
@@ -302,7 +309,7 @@ function elicottero() {
   return { geo: u.geometria(), mat: v, fuochi: [], rotori: [[0, 0.95, -0.1, 2.9, true]], luce: [0xffffff, 0xffffff], scala: 1 };
 }
 
-const COSTRUTTORI = { elica, pattuglia, scorta, kamikaze, trasportatore, elicottero };
+const COSTRUTTORI = { elica, pazzo: () => elica('pazzo'), asso: () => elica('asso'), pattuglia, scorta, kamikaze, trasportatore, elicottero };
 // Elica in piedi, o rotore sdraiato. Restituisce la parte che gira.
 function pale([x, y, z, raggio, sdraiato]) {
   const g = new THREE.Group(), u = new Unione(), n = sdraiato ? 4 : 3;

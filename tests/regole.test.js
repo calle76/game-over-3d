@@ -1,4 +1,5 @@
 // Collaudo delle regole pure: danni, riparazioni, armi, quota.
+import { creaRovine } from '../js/rovine.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
@@ -480,4 +481,73 @@ test('ripartiti, sopra il castello Q non fa scendere: ci si finirebbe dentro', (
   const m = inAlto(); finche(m, () => m.castello.fatto);
   passo(m, Q, 1 / 60); assert.equal(m.ufo.attesa, null);
   corri(m, 8); passo(m, Q, 1 / 60); assert.notEqual(m.ufo.attesa, null);
+});
+
+// ---- Caratteri dei nemici ----
+const scena = (cosa, o = {}) => {
+  const m = creaMondo({ seme: 4 }); m.base = 1e9; m.ufo.invulnerabile = 1e9;
+  const quota = o.quota || 'alta';
+  Object.assign(m.ufo, { quota, y: quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA });
+  m.livello = { ...m.livello, scaletta: [{ t: 0, quota, cosa, x: 0, lato: 1, ...o }] };
+  passo(m, FERMO, 1 / 60);
+  return m;
+};
+const quando = (m, tipo) => { for (let i = 0; i < 1200; i++) { passo(m, FERMO, 1 / 60); if (m.eventi.some((e) => e.tipo === tipo)) return m.t; } assert.fail(`mai ${tipo}`); };
+
+test('il pazzo avvisa quasi un secondo prima, poi non cambia più idea: chi si sposta si salva', () => {
+  const m = scena('pazzo', { x: -9 }), n = m.nemici[0], mira = quando(m, 'mira'), via = quando(m, 'picchiata');
+  assert.ok(via - mira > 0.8, `avviso di ${via - mira} secondi`);
+  assert.ok(n.f - m.ufo.f > 25, 'parte da lontano');
+  passo(m, FERMO, 1 / 60); const rotta = n.vx / n.vf;
+  m.ufo.invulnerabile = 0;
+  for (let i = 0; i < 180; i++) { passo(m, { ...FERMO, dx: 1 }, 1 / 60); if (!m.nemici.includes(n)) break; assert.ok(Math.abs(n.vx / n.vf - rotta) < 1e-6, 'tira dritto'); }
+  assert.equal(m.ufo.danni.applicati.length, 0);
+  const fermo = scena('pazzo', { x: -9 }); fermo.ufo.invulnerabile = 0;
+  quando(fermo, 'colpito');
+  assert.equal(fermo.attiOstili, 0, 'chi viene travolto non ha fatto niente di ostile');
+});
+
+test('l\'asso resta davanti, scarta i colpi, ma si abbatte; da solo se ne va', () => {
+  const m = scena('asso', { x: 10 }), n = m.nemici[0];
+  corri(m, 5); assert.ok(n.f > 38 && n.f < 56, `distanza ${n.f}`);
+  m.ufo.x = n.x; m.colpi.push({ x: n.x, f: n.f - 12, y: n.y, vx: 0, vf: R.VELOCITA_COLPO, danno: 1 });
+  corri(m, 0.4); assert.equal(n.hp, 4, 'il colpo singolo lo scarta');
+  corri(m, 14); assert.ok(!m.nemici.includes(n), 'non resta per sempre');
+  const b = scena('asso', { x: 4 }), k = b.nemici[0];
+  for (let i = 0; i < 840 && !k.morto; i++) passo(b, { ...FERMO, fuoco: true, dx: Math.sign(k.x - b.ufo.x) }, 1 / 60);
+  assert.ok(k.morto, 'inseguendolo si abbatte');
+});
+
+test('il cacciatore si ferma a mezz\'aria, spara a tre a tre e ferito scappa', () => {
+  const m = scena('cacciatore', { quota: 'bassa' }), n = m.nemici[0], spari = [];
+  for (let i = 0; i < 420; i++) { passo(m, FERMO, 1 / 60); if (m.eventi.some((e) => e.tipo === 'sparoNemico')) spari.push(m.t); }
+  assert.ok(Math.abs(n.f - R.CACCIATORE.lontano) < 2, `fermo a ${n.f}`);
+  assert.ok(spari.length >= 3 && spari[2] - spari[0] < 0.6, 'raffica di tre');
+  const f = scena('cacciatore', { quota: 'bassa' }), k = f.nemici[0]; corri(f, 3); k.hp = 1;
+  corri(f, 5); assert.ok(!f.nemici.includes(k), 'ferito, se ne va');
+});
+
+test('abbattuto il Trasportatore, una scorta lo vendica e le altre scappano', () => {
+  const m = scena('convoglio'); corri(m, 3);
+  m.nemici.find((n) => n.aspetto === 'trasportatore').hp = 0.5; const capo = m.nemici[0];
+  m.colpi.push({ x: capo.x, f: capo.f, y: capo.y, vx: 0, vf: 0, danno: 1 });
+  corri(m, 0.1);
+  assert.deepEqual(m.nemici.map((n) => n.rotta).sort(), ['fuga', 'fuga', 'punta']);
+  assert.ok(quando(m, 'picchiata') > 0);
+  corri(m, 6); assert.equal(m.nemici.length, 0);
+});
+
+test('case e alberi: si rompe quello colpito, e poi torna com\'era', () => {
+  const campo = (v) => ({ array: Float32Array.from(v), addUpdateRange() {}, clearUpdateRanges() {}, onUpload() {} });
+  const punti = [], colori = []; for (const x of [0, 20]) for (let i = 0; i < 6; i++) { punti.push(x + i % 2, i % 3, 1); colori.push(1, 1, 1); }
+  const madre = { visible: true, position: { z: -30 } }, rete = { visible: true, userData: {}, geometry: { attributes: { position: campo(punti), color: campo(colori) } } };
+  const r = creaRovine(); r.aggiungi(rete, [{ tipo: 'casa', x: 0, z: 0, r: 2, h: 3, da: 0, a: 6 }, { tipo: 'albero', x: 20, z: 0, r: 2, h: 3, da: 6, a: 12 }], madre);
+  const p = rete.geometry.attributes.position.array, c = rete.geometry.attributes.color.array;
+  assert.equal(r.colpisci(0, -30, 5).length, 0, 'troppo in alto'); assert.equal(r.colpisci(10, -30).length, 0, 'in mezzo non c\'è niente');
+  assert.deepEqual(r.colpisci(0.5, -30).map((q) => q.tipo), ['casa']);
+  assert.ok(Math.max(p[4], p[7]) < 1.3 && c[0] < 0.6, 'crollata e bruciata');
+  assert.deepEqual([...p.slice(18)], punti.slice(18), 'l\'albero accanto è intatto');
+  assert.equal(r.colpisci(0.5, -30).length, 0, 'due volte no');
+  r.ripristina(); assert.ok(c[0] < 0.6, 'finché si vede resta rotta');
+  madre.visible = false; r.ripristina(); assert.deepEqual([...p], punti); assert.deepEqual([...c], colori);
 });

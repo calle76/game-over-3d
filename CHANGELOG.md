@@ -1,5 +1,13 @@
 # Versioni
 
+## 0.6.0 (1 gennaio 2027): ognuno col suo carattere
+- **Il pazzo** (rosso): dondola le ali, suona la sirena e ti si butta addosso. Scelta la direzione non la cambia più.
+- **L'asso** (bianco e blu): ti resta davanti, scarta i colpi, spara a coppie. Dopo dieci secondi se ne va.
+- **Il cacciatore**: elicottero che si ferma a mezz'aria e spara tre colpi; ferito, scappa fumando. Arriva al deposito e all'antenna.
+- **Le scorte** del Trasportatore: abbattuto il capo, una lo vendica e due scappano. **Le coppie** sparano e si aprono ai lati.
+- Chi cade su una casa la fa crollare, chi cade su un albero lo incendia. Schegge che rimbalzano, bruciature a terra, aerei che si disfano in volo, elicotteri che cadono girando, il Trasportatore che scoppia un pezzo alla volta, il deposito che salta una cisterna dopo l'altra.
+- Dalla campagna si entra in città attraverso una periferia, con orti e strade che si raccordano: niente più taglio netto né case a metà.
+
 ## 0.5.1 (1 gennaio 2027): il castello aspetta, e si difende
 - Come nel 2D: avviso 8 secondi prima, poi il mondo si ferma 15 secondi anche per chi è in alto, che può ancora scendere.
 - L'assalto comincia da molto più lontano. Sei elicotteri si alzano sopra le torri e vengono incontro; le torri sparano dopo.

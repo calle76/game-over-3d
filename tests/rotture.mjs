@@ -65,6 +65,15 @@ const ROTTURE = [
   ['regole.js', '(castello ? 10 : 0)', '0', 'il castello non mette in allerta la Terra'],
   ['mondo.js', 'n.f > 70 ? 24 : u.y', 'u.y', 'i difensori si confondono con le mura'],
   ['mondo.js', 'm.castello?.dentro && m.castello.mira?.rotta ?', 'false ?', 'i colpi passano sotto i difensori'],
+  ['mondo.js', 'if (n.aspetta > 0) return -3;', '', 'il pazzo si butta senza avvisare'],
+  ['mondo.js', 'n.x += n.tuffo[0] * dt; return n.tuffo[1];', 'n.x += (u.x - n.x) * 3 * dt; return n.tuffo[1];', 'il pazzo insegue'],
+  ['mondo.js', 'n.schiva = A.pausaSchivata;', '', 'l\'asso non scarta'],
+  ['mondo.js', "if (n.resta <= 0) { n.x += (n.x < u.x", "if (false) { n.x += (n.x < u.x", 'l\'asso non se ne va mai'],
+  ['mondo.js', 'if (n.hp <= 1 && n.resta > 0)', 'if (false)', 'il cacciatore ferito resta'],
+  ['mondo.js', 'if (n.raffica) n.spara = 0.2;', '', 'il cacciatore spara un colpo solo'],
+  ['mondo.js', "if (n.ox) { n.rotta = 'fuga';", "if (false) { n.rotta = 'fuga';", 'le scorte si buttano tutte insieme'],
+  ['rovine.js', 'if (v.prima || y > v.h ||', 'if (v.prima ||', 'una casa crolla per un aereo che le passa sopra'],
+  ['rovine.js', 'rete.geometry.attributes.position.array.set(v.prima.p, v.da * 3);', '', 'le macerie restano per sempre'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 

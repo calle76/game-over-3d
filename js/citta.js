@@ -3,36 +3,78 @@
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { CASE, VIE, VERDE, FOSSATO } from './pianta.js';
-import { CITTA, CASTELLO } from './livelli.js';
+import { CITTA, CASTELLO, SPIANATE } from './livelli.js';
 import { creaCaso } from './regole.js';
 import { foglio, immagine, rumore, punti } from './pitture.js';
-import { cubo, falda, chioma } from './terreno.js';
+import { cubo, falda, chioma, strada } from './terreno.js';
 
 const CENTRO = CASTELLO.s - (CITTA.da + CITTA.a) / 2, LARGO = 176, LUNGO = CITTA.a - CITTA.da;
+const BORDO = 32, META = LUNGO / 2;  // BORDO: la periferia che sfuma nei campi, oltre il tratto CITTA
 const coppie = (l) => Array.from({ length: l.length / 2 }, (_, i) => [l[i * 2] / 10, l[i * 2 + 1] / 10 + CENTRO]);
 // pezzi di rivestimenti(): 0 foglie, 1 coppi, 2 muro con finestre, 3 muro liscio
 const cella = (n) => { const ou = n % 2 ? 0.5 : 0, ov = n < 2 ? 0.5 : 0; return (u, v) => [ou + 0.01 + 0.48 * u, ov + 0.01 + 0.48 * v]; };
 
+const traccia = (t, p) => { t.beginPath(); p.forEach(([x, y], i) => (i ? t.lineTo(x, y) : t.moveTo(x, y))); };
+// La strada di campagna entra in città e raggiunge la via più vicina.
+function raccordi() {
+  return [-1, 1].map((v) => {
+    const x = strada(v < 0 ? CITTA.da : CITTA.a), y = v * (META + 1);
+    let meglio = null;
+    for (const [l, p] of VIE) if (l >= 3) {
+      const q = coppie(p);
+      for (let i = 1; i < q.length; i++) for (let k = 0; k <= 1; k += 0.1) {
+        const a = q[i - 1][0] + (q[i][0] - q[i - 1][0]) * k, b = q[i - 1][1] + (q[i][1] - q[i - 1][1]) * k, d = Math.hypot(a - x, b - y);
+        if (v * b < META - 2 && (!meglio || d < meglio.d)) meglio = { d, a, b };
+      }
+    }
+    const fuori = [26, 20, 14, 8, 3].map((d) => [strada((CITTA.da + CITTA.a) / 2 + v * (META + d)), v * (META + d)]);
+    return [3, ...fuori, [x, y - v * 4], [meglio.a, meglio.b]];
+  });
+}
+// Sfuma un foglio verso i due bordi: pieno fino a 'pieno', sparito a 'fine', con il margine frastagliato.
+function sfuma(c, k, pieno, fine, r) {
+  const t = c.getContext('2d', { willReadFrequently: true }), a = 352, b = Math.round(a * c.height / c.width);
+  const m = punti(a, b, (i, j) => {
+    const y = Math.abs(j / b - 0.5) * (c.height / k), n = r[(j * 2 % 256) * 256 + (i * 2 % 256)] - 0.5;
+    return [0, 0, 0, 255 * Math.max(0, Math.min(1, (fine - y + n * 26) / (fine - pieno)))];
+  });
+  t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true;
+  t.drawImage(m, 0, 0, c.width, c.height); t.globalCompositeOperation = 'source-over';
+  m.width = m.height = 0;
+}
+
 function dipingiSuolo(grana) {
-  const k = 8, c = foglio(LARGO * k, LUNGO * k), t = c.getContext('2d');
-  t.setTransform(k, 0, 0, -k, c.width / 2, c.height / 2);
-  t.fillStyle = '#8f8778'; t.fillRect(-LARGO / 2, -LUNGO / 2, LARGO, LUNGO);
-  const traccia = (p) => { t.beginPath(); p.forEach(([x, y], i) => (i ? t.lineTo(x, y) : t.moveTo(x, y))); };
-  for (const g of VERDE) { traccia(coppie(g)); t.fillStyle = '#5f7243'; t.fill(); }
-  t.lineCap = t.lineJoin = 'round';
-  for (const [dl, tinta] of [[0.9, '#aaa08c'], [0, '#6f6c69']]) for (const [l, p] of VIE) { if (l < 2 && !dl) continue; traccia(coppie(p)); t.lineWidth = l + dl; t.strokeStyle = tinta; t.stroke(); }
-  for (const [l, p] of VIE) if (l >= 4) { traccia(coppie(p)); t.lineWidth = 0.14; t.strokeStyle = '#d8d4c8'; t.setLineDash([1.2, 1.4]); t.stroke(); t.setLineDash([]); }
-  for (const [, , g] of CASE) { traccia(coppie(g)); t.closePath(); t.lineWidth = 0.8; t.strokeStyle = 'rgba(40,34,28,0.45)'; t.stroke(); }  // ombra ai piedi delle case
-  t.setTransform(1, 0, 0, 1, 0, 0);
-  const r = rumore(256, 6, 5, 501);
+  const k = 7, L = LUNGO + BORDO * 2, c = foglio(LARGO * k, L * k), t = c.getContext('2d', { willReadFrequently: true }), r = rumore(256, 6, 5, 501);
+  const assi = (q) => q.setTransform(k, 0, 0, -k, c.width / 2, c.height / 2);
+  assi(t);
+  t.fillStyle = '#8f8778'; t.fillRect(-LARGO / 2, -L / 2, LARGO, L);
+  // in periferia orti e cortili al posto del selciato
+  const q = creaCaso(44);
+  for (let n = 0; n < 420; n++) {
+    const y = (q() < 0.5 ? -1 : 1) * (META + BORDO - q() * q() * 62), l = 4 + q() * 8;
+    t.fillStyle = ['rgba(98,116,66,0.85)', 'rgba(122,126,80,0.85)', 'rgba(150,138,104,0.7)', 'rgba(84,104,58,0.85)'][n % 4];
+    t.save(); t.translate((q() - 0.5) * LARGO, y); t.rotate(0.45 + (q() - 0.5) * 0.3); t.fillRect(-l / 2, -l / 2, l, l * 0.7); t.restore();
+  }
+  for (const g of VERDE) { traccia(t, coppie(g)); t.fillStyle = '#5f7243'; t.fill(); }
+  sfuma(c, k, META - 2, META + 12, r);
+  // le strade vanno più in là del selciato, poi spariscono anche loro
+  const c2 = foglio(c.width, c.height), t2 = c2.getContext('2d', { willReadFrequently: true });
+  assi(t2); t2.lineCap = t2.lineJoin = 'round';
+  const vie = [...VIE.map(([l, p]) => [l, coppie(p)]), ...raccordi().map(([l, ...p]) => [l, p])];
+  for (const [dl, tinta] of [[0.9, '#aaa08c'], [0, '#6f6c69']]) for (const [l, p] of vie) { if (l < 2 && !dl) continue; traccia(t2, p); t2.lineWidth = l + dl; t2.strokeStyle = tinta; t2.stroke(); }
+  for (const [l, p] of vie) if (l >= 4) { traccia(t2, p); t2.lineWidth = 0.14; t2.strokeStyle = '#d8d4c8'; t2.setLineDash([1.2, 1.4]); t2.stroke(); t2.setLineDash([]); }
+  for (const [, , g] of CASE) { traccia(t2, coppie(g)); t2.closePath(); t2.lineWidth = 0.8; t2.strokeStyle = 'rgba(40,34,28,0.45)'; t2.stroke(); }  // ombra ai piedi delle case
+  sfuma(c2, k, META + 12, META + BORDO - 6, r);
+  t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(c2, 0, 0);
+  c2.width = c2.height = 0;  // il foglio d'appoggio occupa la memoria della scheda e rallenta tutto il livello: via subito
   const sporco = punti(256, 256, (i, j, q) => { const v = r[q] > 0.5 ? 255 : 0; return [v, v, v, Math.abs(r[q] - 0.5) * 130]; });
-  t.imageSmoothingEnabled = true; t.drawImage(sporco, 0, 0, c.width, c.height);
-  const mat = new THREE.MeshLambertMaterial({ map: immagine(c) });
+  t.imageSmoothingEnabled = true; t.globalCompositeOperation = 'source-atop'; t.drawImage(sporco, 0, 0, c.width, c.height);
+  const mat = new THREE.MeshLambertMaterial({ map: immagine(c), transparent: true, depthWrite: false });
   mat.onBeforeCompile = (s) => {
     s.uniforms.grana = { value: grana };
-    s.fragmentShader = 'uniform sampler2D grana;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 0.5 + 1.0 * texture2D(grana, vMapUv * vec2(18.0, 25.0)).r;');
+    s.fragmentShader = 'uniform sampler2D grana;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 0.5 + 1.0 * texture2D(grana, vMapUv * vec2(18.0, 31.0)).r;');
   };
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(LARGO, LUNGO).rotateX(-Math.PI / 2), mat);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(LARGO, L).rotateX(-Math.PI / 2), mat);
   m.position.y = 0.03; m.receiveShadow = true;
   return m;
 }
@@ -62,11 +104,19 @@ function taglia(p, nx, ny, d) {
 const contiene = (p, x, y) => { let si = false; p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) si = !si; }); return si; };
 const areaDi = (p) => (p.length < 3 ? 0 : THREE.ShapeUtils.area(p.map(([x, y]) => new THREE.Vector2(x, y))));
 
+// C'è una casa della città vicino a questo punto della rotta? La campagna le lascia il posto.
+export function inPeriferia(x, s, margine) {
+  const y = s - (CITTA.da + CITTA.a) / 2;
+  if (Math.abs(y) < META - 4 || Math.abs(y) > META + 40) return false;
+  return CASE.some(([, , g]) => { const p = coppie(g); return contiene(p, x, y) || p.some(([a, b]) => Math.hypot(a - x, b - y) < margine); });
+}
+
 function costruisci() {
-  const QUANTI = 6, LOTTO = 6.5, fette = Array.from({ length: QUANTI }, () => new Unione()), r = creaCaso(1385), scegli = (l) => l[Math.floor(r() * l.length)];
+  const QUANTI = 6, LOTTO = 6.5, fette = Array.from({ length: QUANTI }, () => new Unione()), voci = fette.map(() => []), r = creaCaso(1385), scegli = (l) => l[Math.floor(r() * l.length)];
   const MURI = [0xd9a777, 0xc98a62, 0xe2c79c, 0xb9745a, 0xd2b48c, 0xc9785c, 0xe5d3b3], COPPI = [0xb77a5e, 0xa96d54, 0xc08a6c, 0x9c6450, 0xb08468, 0xa87860];
+  const fetta = (y) => Math.max(0, Math.min(QUANTI - 1, Math.floor((y + LUNGO / 2) / (LUNGO / QUANTI))));
   function casa(p, h, muro, tetto, tipo) {
-    const q = rettangolo(p), u = fette[Math.max(0, Math.min(QUANTI - 1, Math.floor((q.y + LUNGO / 2) / (LUNGO / QUANTI))))], pos = [], uv = [], m = cella(tipo ? 3 : 2);
+    const q = rettangolo(p), u = fette[fetta(q.y)], da = u.pos.length / 3, pos = [], uv = [], m = cella(tipo ? 3 : 2);
     p.forEach((a, i) => {
       const b = p[(i + 1) % p.length];
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.2) return;
@@ -85,6 +135,7 @@ function costruisci() {
         (x, y, z) => { const ex = x - q.x, ey = -z - q.y; return sopra(stringi(ex * c + ey * d), stringi(-ex * d + ey * c)); });
     }
     if (r() < 0.4) u.aggiungi(cubo, 0x9a6a50, { x: p[0][0] * 0.5 + q.x * 0.5, y: h, z: -(p[0][1] * 0.5 + q.y * 0.5), sx: 0.4, sz: 0.5, sy: 1.6 }, (x, y, z, a, b) => cella(3)(a, b));
+    if (tipo !== 2) voci[fetta(q.y)].push({ tipo: 'casa', x: q.x, z: -q.y, r: Math.min(q.lu, q.lv) * 0.6, h: h + 1, da, a: u.pos.length / 3 });  // la cattedrale non crolla
     return { q, u };
   }
   for (const [tipo, metri, contorno, ...buchi] of CASE) {
@@ -116,15 +167,37 @@ function costruisci() {
   }
   // alberi nei giardini
   const chiome = [chioma(1, 1), chioma(2, 1)], foglie = cella(0);
+  function albero(x, y, h, k) {
+    const n = fetta(y), u = fette[n], da = u.pos.length / 3;
+    u.aggiungi(scegli(chiome), scegli([0x66774a, 0x596c42, 0x748150]), { x, y: h * 0.8, z: -y, sx: h, sy: h, sz: h, ry: k * 6 },
+      (a, b, c) => foglie((((a * 0.17 + b * 0.11 + k) % 1) + 1) % 1, (((c * 0.17 - b * 0.13) % 1) + 1) % 1));
+    voci[n].push({ tipo: 'albero', x, z: -y, r: h * 0.8, h: h * 1.5, da, a: u.pos.length / 3 });
+  }
   for (const g of VERDE) {
     const p = coppie(g), q = rettangolo(p);
     for (let n = Math.min(14, q.area / 14); n > 0; n--) {
       const x = q.x + (r() - 0.5) * q.lu * 0.7, y = q.y + (r() - 0.5) * q.lv * 0.7, h = 1.6 + r() * 1.4, k = r();
-      fette[Math.max(0, Math.min(QUANTI - 1, Math.floor((y + LUNGO / 2) / (LUNGO / QUANTI))))].aggiungi(scegli(chiome), scegli([0x66774a, 0x596c42, 0x748150]), { x, y: h * 0.8, z: -y, sx: h, sy: h, sz: h, ry: k * 6 },
-        (a, b, c) => foglie((((a * 0.17 + b * 0.11 + k) % 1) + 1) % 1, (((c * 0.17 - b * 0.13) % 1) + 1) % 1));
+      albero(x, y, h, k);
     }
   }
-  return fette;
+  // periferia: casette e alberi sempre più radi, dove non ci sono già case o strade
+  const vie = VIE.map(([l, p]) => [l, coppie(p)]), lontano = (x, y, d) => vie.every(([l, p]) => p.every(([a, b], i) => {
+    if (!i) return true;
+    const [e, f] = p[i - 1], n = (a - e) ** 2 + (b - f) ** 2, t = n ? Math.max(0, Math.min(1, ((x - e) * (a - e) + (y - f) * (b - f)) / n)) : 0;
+    return Math.hypot(e + (a - e) * t - x, f + (b - f) * t - y) > d + l / 2;
+  }));
+  const messe = [];
+  for (let n = 0; n < 300; n++) {
+    const v = r() < 0.5 ? -1 : 1, x = (r() - 0.5) * 120, d = r() * r() * 30, y = v * (META - 6 + d), s = (CITTA.da + CITTA.a) / 2 + y, k = r();
+    if (inPeriferia(x, s, 5) || !lontano(x, y, 2.6) || Math.abs(x - strada(s)) < 5 || messe.some(([a, b]) => Math.hypot(a - x, b - y) < 5)) continue;
+    if (d > 6 && SPIANATE.some((q) => Math.abs(((s % 480) + 480) % 480 - q.s) < q.lungo)) continue;
+    messe.push([x, y]);
+    if (k < 0.6 && d < 7) {
+      const a = 0.45 + (r() - 0.5) * 0.3, c = Math.cos(a), e = Math.sin(a), lx = 1.5 + r() * 0.8, ly = 1.3 + r() * 0.6;
+      casa([[-lx, -ly], [lx, -ly], [lx, ly], [-lx, ly]].map(([p, q]) => [x + p * c - q * e, y + p * e + q * c]), 1.7 + r() * 0.9, scegli(MURI), scegli(COPPI), 0);
+    } else albero(x, y, 1.1 + r() * 1.3, k);
+  }
+  return { fette, voci };
 }
 
 function fossato() {
@@ -145,14 +218,16 @@ function fossato() {
   return g;
 }
 
-export function creaCitta(scena, matRilievi, grana) {
+export function creaCitta(scena, matRilievi, grana, rovine) {
   const g = new THREE.Group();
   g.add(dipingiSuolo(grana), fossato());
-  costruisci().forEach((u, i, l) => {
+  const { fette, voci } = costruisci();
+  fette.forEach((u, i, l) => {
     const m = new THREE.Mesh(u.geometria(), matRilievi);
     m.castShadow = m.receiveShadow = true;
-    m.userData = { s: (i + 0.5) * LUNGO / l.length - LUNGO / 2, meta: LUNGO / l.length / 2 + 14 };
+    m.userData = { s: (i + 0.5) * LUNGO / l.length - LUNGO / 2, meta: LUNGO / l.length / 2 + (i % (l.length - 1) ? 14 : BORDO + 6) };
     g.add(m);
+    rovine.aggiungi(m, voci[i], g);
   });
   scena.add(g);
   return g;

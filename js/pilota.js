@@ -41,7 +41,7 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     for (const p of [...m.colpiNemici, ...m.nemici]) {
       const lontano = p.f - u.f;
       if (!(qui(p) || p.sale) || lontano < -2 || lontano > 15) continue;
-      const xArrivo = p.x + p.vx * Math.max(0, lontano / -p.vf), scarto = u.x - xArrivo, largo = (p.largo || 0) + 3.8;
+      const xArrivo = p.x + p.vx * Math.max(0, lontano / Math.max(1, -p.vf)), scarto = u.x - xArrivo, largo = (p.largo || 0) + 3.8;
       if (Math.abs(scarto) < largo) dx += (scarto >= 0 ? 1 : -1) * (16 - lontano) * 0.8 * (Math.abs(u.x) > 25 ? -1 : 1);
     }
     const taglia = (v) => Math.max(-1, Math.min(1, v));

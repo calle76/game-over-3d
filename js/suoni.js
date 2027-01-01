@@ -90,6 +90,10 @@ export function creaSuoni() {
       // fischio della caduta
       nota({ da: 1250, a: 320, durata: 1.3, forza: 0.035, attacco: 0.15, ritardo: 0.15 });
     },
+    mira: () => { if (pronto('mira', 0.3)) for (const r of [0, 0.16, 0.32]) nota({ tipo: 'square', da: 880, a: 760, durata: 0.09, forza: 0.07, ritardo: r }); },
+    // sirena di chi si butta giù: sale mentre arriva, poi passa
+    picchiata: () => { if (pronto('picchiata', 0.3)) { nota({ tipo: 'sawtooth', da: 330, a: 980, durata: 1.1, forza: 0.09, attacco: 0.12 }); nota({ tipo: 'sawtooth', da: 337, a: 995, durata: 1.1, forza: 0.06, attacco: 0.12 }); nota({ da: 980, a: 300, durata: 0.5, forza: 0.05, ritardo: 1.1 }); } },
+    macerie: () => { if (pronto('macerie', 0.12)) { soffio({ da: 1300, a: 90, durata: 0.9, forza: 0.35 }); for (let i = 0; i < 4; i++) soffio({ filtro: 'bandpass', da: 500 + Math.random() * 700, a: 200, durata: 0.12, forza: 0.22, ritardo: 0.1 + i * 0.13, q: 3 }); } },
     schianto: () => { if (pronto('schianto', 0.08)) { soffio({ da: 700, a: 60, durata: 0.9, forza: 0.38 }); nota({ da: 80, a: 26, durata: 0.7, forza: 0.42 }); } },
     colpito: (e) => {
       if (e.danno === 'scudo') { nota({ da: 980, a: 240, durata: 0.5, forza: 0.22 }); nota({ tipo: 'triangle', da: 1470, a: 420, durata: 0.4, forza: 0.12 }); return; }

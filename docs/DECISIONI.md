@@ -27,3 +27,5 @@
 | 1 gen 2027 | Durante l'assalto l'orologio del livello si ferma; alla fine si risale da soli, anche con la quota bloccata | Claude |
 | 1 gen 2027 | Al castello il mondo si ferma a qualunque quota per 15 secondi, come nel 2D (il codice originale, non la nota in CLAUDE.md, che dice il contrario) | Ale |
 | 1 gen 2027 | Difensori visibili da lontano, niente bonus in mezzo alla scena | Ale |
+| 1 gen 2027 | Nemici con caratteri riconoscibili, più distruzione negli impatti, niente taglio fra campagna e città | Ale |
+| 1 gen 2027 | Case e alberi distrutti non contano per la «Terra impara», finché non decide Ale | Claude |

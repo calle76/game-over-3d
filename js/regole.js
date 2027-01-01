@@ -34,6 +34,11 @@ export const ASSALTO = {
   dopo: 3.2,                        // secondi per godersi il crollo finale
 };
 
+// ---- Caratteri: ognuno si riconosce da come vola, e avvisa prima di fare male ----
+export const PAZZO = { mira: 0.9, velocita: 34, da: 60 };                 // dondola le ali, sceglie dove buttarsi, poi non cambia più idea
+export const ASSO = { lontano: 47, resta: 10, segue: 10, schiva: 24, pausaSchivata: 1.7 };  // ti sta davanti, scarta i colpi, spara a coppie
+export const CACCIATORE = { lontano: 42, resta: 8, segue: 5, pausa: 2.6 };  // si ferma a mezz'aria e spara tre colpi; ferito, scappa
+
 // ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----
 export const GENERAZIONI = [
   { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },

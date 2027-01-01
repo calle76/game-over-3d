@@ -228,7 +228,13 @@ const quotaDi = (u) => (u.passaggio ? u.passaggio.a : u.quota);
 
 const ONDATE = {
   cuneo(m, o) { nasce(m, { x: o.x }); nasce(m, { x: o.x - 5.5, f: 5 }); nasce(m, { x: o.x + 5.5, f: 5 }); },
-  coppia(m, o) { nasce(m, { x: o.x - 5 }); nasce(m, { x: o.x + 5 }); },
+  // arrivano affiancati, sparano e si aprono, uno per parte
+  coppia(m, o) { for (const l of [-1, 1]) nasce(m, { x: o.x + l * 5, rotta: 'apertura', lato: l }); },
+  pazzo(m, o) { Object.assign(nasce(m, { x: o.x, rotta: 'punta' }), { aspetto: 'pazzo', hp: 1, punti: 150, velocita: 19, spara: 1e9 }); },
+  asso(m, o) { Object.assign(nasce(m, { x: o.x, rotta: 'asso' }), { aspetto: 'asso', hp: 4, punti: 400, velocita: 18, pausa: 1.9, spara: 2, resta: R.ASSO.resta, schiva: 0, coppia: false }); },
+  cacciatore(m, o) {
+    Object.assign(nasce(m, { x: o.lato * 36, rotta: 'cacciatore', lato: o.lato }), { aspetto: 'elicottero', f: 46 + m.caso() * 6, hp: 3, punti: 250, pausa: R.CACCIATORE.pausa, spara: 2.2, resta: R.CACCIATORE.resta, raffica: 0 });
+  },
   fila(m, o) { for (let i = 0; i < 4; i++) nasce(m, { x: o.x, f: i * 6, rotta: 'onda' }); },
   taglio(m, o) { nasce(m, { x: o.lato * 37, f: -9, rotta: 'taglio', lato: o.lato }); nasce(m, { x: o.lato * 42, f: -6, rotta: 'taglio', lato: o.lato }); },
   convoglio(m, o) {
@@ -330,12 +336,54 @@ function distruggi(m, b) {
   if (++m.obiettivi[b.tipo] === m.livello.richiesti) evento(m, 'obiettivo', { cosa: b.tipo });
 }
 
+// ---- I caratteri. Ognuno sposta n.x e restituisce la velocità in avanti (undefined: vola come prima) ----
+const verso = (da, a, passo) => da + Math.max(-passo, Math.min(passo, a - da));
+const CARATTERI = {
+  apertura(m, n, u, dt) { if (n.f > 48) return undefined; n.x += n.lato * Math.min(26, (48 - n.f) * 2) * dt; return -n.velocita * 0.75; },
+  fuga(m, n, u, dt) { n.x += n.lato * Math.min(30, n.t * 4) * dt; return -6; },
+  punta(m, n, u, dt) {
+    if (n.aspetta === undefined) {
+      if (n.f > R.PAZZO.da) return undefined;
+      n.aspetta = R.PAZZO.mira; evento(m, 'mira', { x: n.x });
+    }
+    n.aspetta -= dt;
+    if (n.aspetta > 0) return -3;
+    const ang = Math.max(-R.MIRA_MAX, Math.min(R.MIRA_MAX, Math.atan2(u.x - n.x, Math.max(1, n.f - u.f)))), v = R.PAZZO.velocita + m.generazione * 3;
+    n.rotta = 'picchiata'; n.tuffo = [Math.sin(ang) * v, -Math.cos(ang) * v];
+    evento(m, 'picchiata', { x: n.x });
+    return n.tuffo[1];
+  },
+  picchiata(m, n, u, dt) { n.x += n.tuffo[0] * dt; return n.tuffo[1]; },
+  asso(m, n, u, dt) {
+    const A = R.ASSO;
+    if (n.f > A.lontano + 8) return undefined;
+    n.resta -= dt; n.schiva -= dt;
+    if (n.resta <= 0) { n.x += (n.x < u.x ? -1 : 1) * 20 * dt; return 14; }  // se ne va risalendo: tornerà
+    // un colpo in arrivo: scarta di lato, ma non due volte di fila
+    const c = n.schiva <= 0 && m.colpi.find((k) => k.f < n.f && n.f - k.f < 16 && Math.abs(k.x - n.x) < 2.6);
+    if (c) { n.schiva = A.pausaSchivata; n.lato = Math.abs(n.x) > 20 ? -Math.sign(n.x) : c.x > n.x ? -1 : 1; }
+    if (n.schiva > A.pausaSchivata - 0.35) n.x += n.lato * A.schiva * dt;
+    else n.x = verso(n.x, Math.max(-24, Math.min(24, u.x + Math.sin(n.t * 1.1) * 6)), A.segue * dt);
+    return (A.lontano + Math.sin(n.t * 0.9) * 4 - n.f) * 1.5;
+  },
+  cacciatore(m, n, u, dt) {
+    const C = R.CACCIATORE;
+    n.resta -= dt;
+    if (n.hp <= 1 && n.resta > 0) { n.resta = 0; n.spara = 1e9; }
+    if (n.resta <= 0) { n.x += n.lato * 17 * dt; return -2; }
+    n.x = verso(n.x, Math.max(-22, Math.min(22, u.x)), (Math.abs(n.x) > 24 ? 16 : C.segue) * dt);
+    return (C.lontano - n.f) * 0.8;
+  },
+};
+
 function muoviNemici(m, dt) {
   const u = m.ufo;
   for (const n of m.nemici) {
     n.t += dt;
     const xPrima = n.x;
-    if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 1.6) * 7;
+    const mossa = CARATTERI[n.rotta]?.(m, n, u, dt);  // i caratteri decidono da soli x e velocità
+    if (mossa !== undefined) { /* già mosso */ }
+    else if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 1.6) * 7;
     else if (n.rotta === 'taglio') n.x -= n.lato * 15 * dt;
     else if (n.rotta === 'elicottero') n.x -= n.lato * 8 * dt;
     else if (n.rotta === 'via') n.x += n.lato * 45 * dt;
@@ -343,16 +391,20 @@ function muoviNemici(m, dt) {
       const passo = (da, a, v) => da + Math.max(-v * dt, Math.min(v * dt, a - da));
       n.x = passo(n.x, n.verso + Math.sin(n.t * 1.3 + n.id) * 4, 5); n.y = passo(n.y, n.f > 70 ? 24 : u.y, 6);
     } else if (n.rotta === 'scorta') {
-      if (n.capo.morto || n.capo.f <= R.CAMPO.fUscita) n.rotta = 'dritta';  // senza capo attaccano da sole
+      if (n.capo.morto) {  // abbattuto il capo: quella di mezzo lo vendica, le altre scappano di lato
+        if (n.ox) { n.rotta = 'fuga'; n.lato = Math.sign(n.ox); } else { n.rotta = 'punta'; n.aspetta = R.PAZZO.mira; n.spara = 1e9; evento(m, 'mira', { x: n.x }); }
+      } else if (n.capo.f <= R.CAMPO.fUscita) n.rotta = 'dritta';
       else n.x = n.capo.x + n.ox;
     }
     n.vx = (n.x - xPrima) / dt;
-    n.vf = { taglio: -12.5, elicottero: -2, scorta: -6.5 }[n.rotta] ?? -n.velocita;
+    n.vf = mossa ?? { taglio: -12.5, elicottero: -2, scorta: -6.5 }[n.rotta] ?? -n.velocita;
     n.f += n.vf * dt;
     n.spara -= dt;
     const difesa = n.rotta === 'difesa', inCampo = n.f < (difesa ? 90 : R.CAMPO.fVisibile) && Math.abs(n.x) < 29;
     if (n.spara <= 0 && inCampo && (difesa || Math.abs(n.y - u.y) < 2) && n.f > u.f + 4) {
       n.spara = n.pausa;
+      if (n.rotta === 'asso') { n.coppia = !n.coppia; if (n.coppia) n.spara = 0.22; }
+      if (n.rotta === 'cacciatore') { n.raffica = (n.raffica + 1) % 3; if (n.raffica) n.spara = 0.2; }
       // angolo 0 = dritto verso il giocatore in basso; oltre il cono si spara sul bordo
       const ang = Math.max(-R.MIRA_MAX, Math.min(R.MIRA_MAX, Math.atan2(u.x - n.x, n.f - u.f)));
       m.colpiNemici.push({
@@ -362,7 +414,7 @@ function muoviNemici(m, dt) {
       evento(m, 'sparoNemico', { x: n.x });
     }
   }
-  m.nemici = m.nemici.filter((n) => n.f > R.CAMPO.fUscita && Math.abs(n.x) < 46);
+  m.nemici = m.nemici.filter((n) => n.f > R.CAMPO.fUscita && n.f < 130 && Math.abs(n.x) < 46);
 }
 
 function muoviColpi(m, dt) {

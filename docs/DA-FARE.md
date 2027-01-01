@@ -5,12 +5,13 @@
 ## Passo 2: Ferrara completa (trama in `FERRARA.md`)
 Fatti nella 0.4.0: bombe, Trasportatore, radar, deposito, antenna, cannoni, elicotteri, scaletta, rapporto, fasce laterali.
 Fatto nella 0.5.0: castello visto da dietro, centro di Ferrara, abitacolo coi monitor.
-1. Ale prova il castello: si capisce come si vola? Troppo facile o difficile? Tasto T, che ora passa anche dal castello.
-2. Mettere ordine negli avvisi, quando ci sono tutti.
-3. Boss di prima generazione, indebolito dai bersagli colpiti; ritiro pacifista. Briefing.
-4. Kamikaze, Formazione corazzata, missili.
-5. Impulso EMP.
-6. Abbellimenti chiesti da Ale: case e alberi colpiti che si distruggono, più fuoco (acqua e incendi: fatti).
+Fatto nella 0.6.0: caratteri dei nemici (pazzo, asso, cacciatore, scorte, coppie), case e alberi che crollano, schegge, periferia fra campagna e città.
+1. Ale prova castello (0.5.1) e nemici (0.6.0): si riconoscono? Troppo facili o difficili? Tasto T.
+2. Boss di prima generazione, indebolito dai bersagli colpiti; ritiro pacifista. Briefing.
+3. Formazione corazzata, missili da terra all'antenna.
+4. Impulso EMP.
+5. Mettere ordine negli avvisi, quando ci sono tutti.
+6. Da decidere con Ale: le case distrutte contano nella «Terra impara»?
 7. Musica.
 
 ## Passo 3: il resto

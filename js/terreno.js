@@ -4,14 +4,15 @@ import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { creaCaso } from './regole.js';
 import { SPIANATE, CITTA } from './livelli.js';
-import { creaCitta } from './citta.js';
+import { creaCitta, inPeriferia } from './citta.js';
+import { creaRovine } from './rovine.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
 
 const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 64, LARGO = META * 2;
 const giro = (s) => ((s % GIRO) + GIRO) % GIRO;
 
 // Curve: tutte tornano uguali dopo un giro
-const strada = (s) => 23 + 6 * Math.sin((s / GIRO) * Math.PI * 2) + 3 * Math.sin((s / GIRO) * Math.PI * 6);
+export const strada = (s) => 23 + 6 * Math.sin((s / GIRO) * Math.PI * 2) + 3 * Math.sin((s / GIRO) * Math.PI * 6);
 const canale = (s) => -27 + 4 * Math.sin((s / GIRO) * Math.PI * 4 + 1);
 const FIUME = 228;
 const fiume = (x) => FIUME + 11 * Math.sin(x / 38) + 4 * Math.sin(x / 15 + 2);
@@ -83,7 +84,7 @@ export const inAcqua = (x, s) => !(s > CITTA.da && s < CITTA.a) && Math.abs(giro
 
 // ---- Il suolo dipinto: un foglio per riquadro ----
 function dipingi(i, k, { campi, confini }, tinte, velo) {
-  const c = foglio(Math.round(LARGO * k), Math.round(PROFONDO * k)), t = c.getContext('2d'), s1 = (i + 1) * PROFONDO, s0 = i * PROFONDO;
+  const c = foglio(Math.round(LARGO * k), Math.round(PROFONDO * k)), t = c.getContext('2d', { willReadFrequently: true }), s1 = (i + 1) * PROFONDO, s0 = i * PROFONDO;
   const base = () => t.setTransform(k, 0, 0, -k, META * k, s1 * k);
   const trame = {};
   for (const [nome, disegno] of Object.entries(tinte)) trame[nome] = t.createPattern(disegno, 'repeat');
@@ -169,7 +170,9 @@ function curva2(t, f, s, lungo) { t.beginPath(); t.fillStyle = '#d6d2c4'; t.fill
 
 // ---- Case, alberi, covoni: una forma sola per riquadro ----
 function rilievi({ campi, confini }) {
-  const tutti = Array.from({ length: RIQUADRI }, () => new Unione());
+  const tutti = Array.from({ length: RIQUADRI }, () => new Unione()), voci = tutti.map(() => []);
+  const occupati = new Map();  // dove arriva la periferia della città, niente cose di campagna
+  const occupato = (x, s) => { const k = Math.round(x) + ',' + Math.round(s); if (!occupati.has(k)) occupati.set(k, [GIRO, GIRO * 2].some((g) => inPeriferia(x, s + g, 4))); return occupati.get(k); };
   const r = creaCaso(77), scegli = (l) => l[Math.floor(r() * l.length)];
   const cella = (n, ripeti = 1) => { const ou = n % 2 ? 0.5 : 0, ov = n < 2 ? 0.5 : 0; return (x, y, z, u, v) => [ou + 0.01 + 0.48 * ((u * ripeti) % 1.0001), ov + 0.01 + 0.48 * v]; };
   const FOGLIE = (ox) => (x, y, z) => [0.01 + 0.48 * (((x * 0.17 + y * 0.11 + ox) % 1 + 1) % 1) , 0.51 + 0.48 * (((z * 0.17 - y * 0.13 + ox * 3) % 1 + 1) % 1)];
@@ -177,21 +180,32 @@ function rilievi({ campi, confini }) {
   const metti = (x, s, forma, colore, posto, pelle) => {
     s = giro(s);
     if (x > -24 && x < 17 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo - 3)) return;  // qui sorgono i siti
+    if (occupato(x, s)) return;
     const i = Math.floor(s / PROFONDO);
     tutti[i].aggiungi(forma, colore, { ...posto, x: x + (posto.x || 0), z: (i + 0.5) * PROFONDO - s + (posto.z || 0) }, pelle);
+  };
+  // ricorda quali vertici formano questa casa o quest'albero, perché possa crollare
+  const ricorda = (tipo, x, s, r, h, fai) => {
+    s = giro(s);
+    const i = Math.floor(s / PROFONDO), da = tutti[i].pos.length / 3;
+    fai();
+    const a = tutti[i].pos.length / 3;
+    if (a > da) voci[i].push({ tipo, x, z: (i + 0.5) * PROFONDO - s, r, h, da, a });
   };
   const VERDI = [0x66774a, 0x748150, 0x596c42, 0x828659, 0x52633e];
   const albero = (x, s, h = 1.5 + r() * 1.5) => {
     const verde = scegli(VERDI);
-    metti(x, s, scegli(h > 2.3 ? grandi : h > 1.1 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, FOGLIE(r()));
+    ricorda('albero', x, s, h * 0.8, h * 1.5, () => metti(x, s, scegli(h > 2.3 ? grandi : h > 1.1 ? chiome : cespugli), verde, { y: h * 0.75, sx: h * 0.85, sy: h * 0.85, sz: h * 0.8, ry: r() * 6 }, FOGLIE(r())));
   };
-  const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; metti(x, s, chiome[1], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, FOGLIE(r())); };
+  const pioppo = (x, s) => { const h = 4.2 + r() * 1.8; ricorda('albero', x, s, 1, h, () => metti(x, s, chiome[1], scegli([0x566a42, 0x61744a]), { y: h * 0.5, sx: 0.85, sy: h * 0.62, sz: 0.85, ry: r() * 6 }, FOGLIE(r()))); };
   const MURI = [0xe0cba4, 0xd2b189, 0xe8dec6, 0xc4906c, 0xd8c0a0], TEGOLE = [0xb08268, 0xa07460, 0xbd8f72, 0x94705f, 0xab8a76];
   const casa = (x, s, lx, lz, h, ry = 0, muro = scegli(MURI), tegole = scegli(TEGOLE)) => {
     const inZ = lz >= lx, a = inZ ? lx : lz, b = inZ ? lz : lx, gira = ry + (inZ ? 0 : Math.PI / 2);
-    metti(x, s, cubo, muro, { sx: a, sz: b, sy: h, ry: gira }, cella(2));
-    metti(x, s, falda, tegole, { y: h, sx: a, sz: b, sy: a * 0.36, ry: gira }, cella(1));
-    if (r() < 0.6) metti(x, s, cubo, 0x9a6a50, { x: 0.2 * a, y: h + a * 0.1, sx: 0.3, sz: 0.36, sy: a * 0.36 }, cella(3));
+    ricorda('casa', x, s, (a + b) * 0.3, h + a * 0.4, () => {
+      metti(x, s, cubo, muro, { sx: a, sz: b, sy: h, ry: gira }, cella(2));
+      metti(x, s, falda, tegole, { y: h, sx: a, sz: b, sy: a * 0.36, ry: gira }, cella(1));
+      if (r() < 0.6) metti(x, s, cubo, 0x9a6a50, { x: 0.2 * a, y: h + a * 0.1, sx: 0.3, sz: 0.36, sy: a * 0.36 }, cella(3));
+    });
   };
   const cascina = (x, s) => {
     const ry = (r() - 0.5) * 0.3;
@@ -242,7 +256,7 @@ function rilievi({ campi, confini }) {
   for (const d of [-9, -3, 3, 9]) metti(strada(sp + d), sp + d, cubo, 0x8b8579, { sx: 2.7, sz: 0.9, sy: 1.1 }, cella(3));
   metti(-16, fiume(-16) + 2, cubo, 0x4b3a33, { y: 0.1, sx: 10, sz: 2.3, sy: 0.7, ry: 0.25 }, cella(3));
   metti(-12.4, fiume(-13) + 2.6, cubo, 0xd9d5c8, { y: 0.8, sx: 1.7, sz: 1.6, sy: 1, ry: 0.25 }, cella(3));
-  return tutti;
+  return { tutti, voci };
 }
 
 export function creaTerreno(scena, qualita) {
@@ -250,7 +264,7 @@ export function creaTerreno(scena, qualita) {
   scena.add(gruppo);
   const mappa = disponi(), tinte = colture(), velo = macchie(), grana = dettaglio();
   const fitto = { bassa: 8, media: 16, alta: 24 }[qualita];
-  const casette = rilievi(mappa);
+  const { tutti: casette, voci } = rilievi(mappa), rovine = creaRovine();
   const matRilievi = new THREE.MeshLambertMaterial({ vertexColors: true, map: rivestimenti() });
   const piano = new THREE.PlaneGeometry(LARGO, PROFONDO).rotateX(-Math.PI / 2);
   const pezzi = [];
@@ -266,6 +280,7 @@ export function creaTerreno(scena, qualita) {
     p.add(suolo, sopra);
     gruppo.add(p);
     pezzi.push({ p, s: (i + 0.5) * PROFONDO, meta: PROFONDO / 2 });
+    rovine.aggiungi(sopra, voci[i], p);
   }
   // l'acqua del Po: increspata, riflette il cielo
   const a = rumore(128, 8, 4, 91), onde = immagine(punti(128, 128, (x, y) => {
@@ -285,15 +300,16 @@ export function creaTerreno(scena, qualita) {
   const pAcqua = new THREE.Group(); pAcqua.add(acqua); gruppo.add(pAcqua);
   pezzi.push({ p: pAcqua, s: FIUME, meta: 32 });
 
-  const citta = creaCitta(gruppo, matRilievi, grana);
+  const citta = creaCitta(gruppo, matRilievi, grana, rovine);
 
   return {
+    rovine,
     tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
     // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
     aggiorna(scorrimento, tempo = 0, lontano = 122) {
       const fc = (CITTA.da + CITTA.a) / 2 - scorrimento, mezza = (CITTA.a - CITTA.da) / 2;
       citta.position.z = -fc;
-      citta.visible = fc + mezza > 2 && fc - mezza < lontano;
+      citta.visible = fc + mezza > -32 && fc - mezza < lontano + 32;
       for (const c of citta.children) if (c.userData.meta) { const f = fc + c.userData.s; c.visible = f + c.userData.meta > 2 && f - c.userData.meta < lontano; }
       for (const { p, s, meta } of pezzi) {
         const f = giro(s - scorrimento + 60) - 60;
@@ -301,6 +317,7 @@ export function creaTerreno(scena, qualita) {
         const vero = scorrimento + f;
         p.visible = f + meta > 2 && f - meta < lontano && !(vero > CITTA.da && vero < CITTA.a);
       }
+      rovine.ripristina();
       onde.offset.set(tempo * 0.035, tempo * 0.012);
     },
   };

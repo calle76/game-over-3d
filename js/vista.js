@@ -115,6 +115,7 @@ export function creaVista(tela, qualita = 'media') {
   let scorso = 0, ultimo = null;
   const dopo = [];  // esplosioni a catena: [secondi, cosa fare]
   effetti.acqua = (x, z) => inAcqua(x, scorso - z);
+  effetti.urta = (x, z, y, raggio, massimo) => terreno.rovine.colpisci(x, z, y, raggio, massimo);
   for (const [chiave, o] of daScaldare) {
     o.chiave = chiave;
     (riserva[chiave] ||= []).push(o);
@@ -151,11 +152,19 @@ export function creaVista(tela, qualita = 'media') {
         for (let i = 0; i < 4; i++) dopo.push([0.5 + i * 0.35, () => effetti.polvere(e.x, 7, z + 3, corpo ? 12 : 4)]);
         dopo.push([1.6, () => effetti.incendio(e.x, z + 2, 30, 1.5)]);
         tremito = Math.max(tremito, corpo ? 1.8 : 1.2);
-      } else if (e.tipo === 'scoppio') { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); tremito = Math.max(tremito, 0.4); }
+      } else if (e.tipo === 'scoppio') {
+        if (effetti.acqua(e.x, -e.f)) effetti.tonfo(e.x, -e.f, 1.3);
+        else { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); effetti.bruciatura(e.x, -e.f, 7); effetti.abbatte(e.x, 0, -e.f, 2.5, 4); }
+        tremito = Math.max(tremito, 0.4); }
       else if (e.tipo === 'distrutto') {
         const g = e.cosa === 'deposito' ? 2.6 : e.cosa === 'cannone' ? 1.5 : 1.9;
         effetti.esplosione(e.x, 1.5, -e.f, g, VELOCITA_TERRENO);
         effetti.incendio(e.x, -e.f, 16, g * 0.8);
+        effetti.bruciatura(e.x, -e.f, 5 * g);
+        effetti.frammenti(e.x, 1.5, -e.f, e.cosa === 'deposito' ? 20 : 12, { deposito: [0xe8742a, 0x8a8f94, 0x2a2825], antenna: [0xd8d4cc, 0xc03020, 0x6a7078] }[e.cosa] || [0x6a7058, 0x8a8f94, 0x2a2825], { spinta: 12, su: 14, grandi: 0.7, vz: VELOCITA_TERRENO, fuma: 5 });
+        effetti.abbatte(e.x, 0, -e.f, 3 * g - 2, 3);
+        // il carburante salta una cisterna dopo l'altra
+        if (e.cosa === 'deposito') for (let i = 1; i < 4; i++) { const nato = m.scorrimento; dopo.push([i * 0.3, () => effetti.esplosione(e.x + (i - 2) * 2.4, 1.5 + i, -e.f + scorso - nato, 1.8, VELOCITA_TERRENO)]); }
         tremito = Math.max(tremito, e.cosa === 'deposito' ? 1.3 : 0.8);
       }
     }
@@ -189,7 +198,7 @@ export function creaVista(tela, qualita = 'media') {
     tempo += dt;
     const u = m.ufo;
     const nuovo = m !== ultimo;
-    if (nuovo) { ultimo = m; effetti.pulisci(); dopo.length = 0; dietro = 0; }
+    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); dopo.length = 0; dietro = 0; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (m.castello?.dentro ? dt : -dt) / DIETRO.passaggio));
@@ -231,8 +240,14 @@ export function creaVista(tela, qualita = 'media') {
       } else if (o.fuochi) {
         for (const q of o.ruote) q.rotation.z += dt * 37;
         o.fuochi.scale.setScalar(0.94 + Math.random() * 0.12);
-        g.rotation.z += (-cosa.vx * 0.045 - g.rotation.z) * Math.min(1, dt * 8);
-        g.rotation.y = Math.atan2(cosa.vx, -cosa.vf) * 0.8;
+        // chi sta prendendo la mira dondola le ali; chi si butta giù lascia fumo
+        const mira = cosa.rotta === 'punta' && cosa.aspetta !== undefined, fermo = cosa.rotta === 'asso' || cosa.rotta === 'cacciatore' || mira;
+        g.rotation.z += ((mira ? Math.sin(tempo * 24) * 0.7 : -cosa.vx * 0.045) - g.rotation.z) * Math.min(1, dt * (mira ? 25 : 8));
+        const giro = fermo ? Math.atan2(u.x - cosa.x, Math.max(4, cosa.f - u.f)) : Math.atan2(cosa.vx, -cosa.vf) * (cosa.rotta === 'picchiata' ? 1 : 0.8);
+        g.rotation.y = fermo ? g.rotation.y + (giro - g.rotation.y) * Math.min(1, dt * 6) : giro;
+        if (mira && Math.floor(tempo * 10) !== Math.floor((tempo - dt) * 10) && Math.floor(tempo * 10) % 2) effetti.vampa(cosa.x, cosa.y + 0.6, -cosa.f + 2, 0xff4020);
+        if (cosa.rotta === 'picchiata' && Math.random() < 0.5) effetti.scia(cosa.x, cosa.y, -cosa.f - 2.5);
+        if (cosa.rotta === 'cacciatore' && cosa.hp <= 1 && Math.random() < 0.25) effetti.scia(cosa.x, cosa.y + 0.5, -cosa.f);
       } else { o.pezzo.rotation.y += dt * 2.4; o.anello.scale.setScalar(1 + 0.12 * Math.sin(tempo * 6)); }
     }
     bombe.forEach((b, i) => {

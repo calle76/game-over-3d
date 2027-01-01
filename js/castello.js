@@ -11,14 +11,14 @@ const PIASTRA = 6;  // un foglio di mattoni copre 6 x 6 unità
 
 // Mattoni: a sinistra con finestre e persiane rosse, a destra lisci
 function mattoni() {
-  const n = 512, c = foglio(n * 2, n), t = c.getContext('2d'), r = creaCaso(1385);
+  const n = 512, c = foglio(n * 2, n), t = c.getContext('2d', { willReadFrequently: true }), r = creaCaso(1385);
   for (let y = 0; y < n; y += 6) for (let x = -12; x < n * 2; x += 15) {
     const v = 0.82 + r() * 0.3, d = (y / 6) % 2 ? 7 : 0;
     t.fillStyle = `rgb(${176 * v | 0},${112 * v | 0},${84 * v | 0})`; t.fillRect(x + d, y, 15, 6);
   }
   t.fillStyle = 'rgba(225,205,180,0.28)';
   for (let y = 0; y < n; y += 6) t.fillRect(0, y, n * 2, 1);
-  const a = rumore(256, 5, 5, 77), m = foglio(256), q = m.getContext('2d'), d = q.createImageData(256, 256);
+  const a = rumore(256, 5, 5, 77), m = foglio(256), q = m.getContext('2d', { willReadFrequently: true }), d = q.createImageData(256, 256);
   for (let i = 0; i < a.length; i++) { d.data.set([40, 24, 18, Math.max(0, a[i] - 0.45) * 190], i * 4); }
   q.putImageData(d, 0, 0); t.drawImage(m, 0, 0, n, n); t.drawImage(m, n, 0, n, n);
   for (const [x, y, rossa] of [[90, 70, 1], [330, 70, 1], [90, 300, 0], [330, 300, 1]]) {

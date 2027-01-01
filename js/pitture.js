@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { creaCaso } from './regole.js';
 
+// I fogli si dipingono con willReadFrequently: restano nella memoria normale. Sulla scheda di Ale, altrimenti,
+// occupano quella video e rallentano tutto il livello (misurato: da 6,5 a 9 ms per immagine).
 export function foglio(l, a = l) {
   const c = document.createElement('canvas');
   c.width = l; c.height = a;
@@ -34,7 +36,7 @@ export function rumore(n, maglia, strati, seme) {
 
 // Dipinge punto per punto: f(x, y, indice) restituisce [rosso, verde, blu, opacità].
 export function punti(l, a, f) {
-  const c = foglio(l, a), x = c.getContext('2d'), d = x.createImageData(l, a);
+  const c = foglio(l, a), x = c.getContext('2d', { willReadFrequently: true }), d = x.createImageData(l, a);
   for (let j = 0, i = 0; j < a; j++) for (let k = 0; k < l; k++, i++) {
     const p = f(k, j, i);
     d.data[i * 4] = p[0]; d.data[i * 4 + 1] = p[1]; d.data[i * 4 + 2] = p[2]; d.data[i * 4 + 3] = p[3] ?? 255;
@@ -89,7 +91,7 @@ export function dettaglio() {
 
 // ---- Quattro riquadri in un'immagine sola: 0 foglie, 1 tegole, 2 muro con finestre, 3 intonaco liscio ----
 export function rivestimenti() {
-  const c = foglio(1024), x = c.getContext('2d'), n = 512;
+  const c = foglio(1024), x = c.getContext('2d', { willReadFrequently: true }), n = 512;
   const a = rumore(n, 24, 4, 41), b = rumore(n, 90, 2, 42), d = rumore(n, 5, 5, 43);
   x.drawImage(punti(n, n, (i, j, k) => { const v = 90 + 165 * Math.pow(a[k] * 0.62 + b[k] * 0.38, 1.25) * 1.25; return [v, v, v * 0.9]; }), 0, 0);
   x.drawImage(punti(n, n, (i, j, k) => {
@@ -115,7 +117,7 @@ export class Livrea {
   constructor(lato, L, fondo, seme = 1) {
     this.n = lato; this.L = L; this.r = creaCaso(seme);
     this.c = foglio(lato); this.m = foglio(lato);        // colore; lucentezza (verde = ruvido, blu = metallo)
-    this.x = this.c.getContext('2d'); this.y = this.m.getContext('2d');
+    this.x = this.c.getContext('2d', { willReadFrequently: true }); this.y = this.m.getContext('2d', { willReadFrequently: true });
     for (const t of [this.x, this.y]) { const k = lato / (2 * L); t.setTransform(k, 0, 0, k, lato / 2, lato / 2); t.lineJoin = 'round'; }
     this.area([[-L, -L], [L, -L], [L, L], [-L, L]], fondo);
   }
@@ -171,7 +173,7 @@ export class Livrea {
 
 // ---- Cielo riflesso sul metallo ----
 export function cieloRiflesso(renderer) {
-  const c = foglio(64, 128), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
+  const c = foglio(64, 128), x = c.getContext('2d', { willReadFrequently: true }), g = x.createLinearGradient(0, 0, 0, 128);
   for (const [k, t] of [[0, '#4f86c6'], [0.3, '#8fb9e0'], [0.48, '#f3f1e6'], [0.52, '#a3a27e'], [1, '#55593a']]) g.addColorStop(k, t);
   x.fillStyle = g; x.fillRect(0, 0, 64, 128);
   const s = new THREE.Scene();

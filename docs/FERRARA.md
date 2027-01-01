@@ -57,12 +57,23 @@ Distruggere aiuta adesso e costa dopo: il boss si indebolisce, ma la Terra impar
 ## I nemici nel tempo
 Dentro Ferrara la generazione resta la prima, con l'elica; i jet della 0.3 diventano i nemici dei livelli dopo. Finché c'è un livello solo, arrivano nel giro successivo, secondo quanto si è distrutto.
 
+## I caratteri (0.6.0)
+Ognuno si riconosce da colore e volo, e avvisa prima di fare male.
+| Chi | Come si riconosce | Cosa fa | Come si batte |
+|---|---|---|---|
+| Pattuglia | verde, in gruppo | scende e spara; le coppie poi si aprono ai lati | sparare presto |
+| Pazzo | rosso, dondola le ali | si butta dove eri | spostarsi dopo la sirena, o colpirlo mentre mira |
+| Asso | bianco e blu | ti resta davanti, scarta un colpo ogni 1,7 secondi | insistere: il secondo colpo arriva |
+| Scorta | accanto al Trasportatore | morto il capo, una si vendica e due scappano | prima le scorte, o pronti a schivare |
+| Elicottero | attraversa | spara un colpo, innocuo: è il primo incontro | |
+| Cacciatore | si ferma a mezz'aria | tre colpi in fila, ferito scappa | spostarsi e finirlo in fretta |
+
 ## Il castello visto da dietro
 In quota bassa, arrivati al castello, la telecamera scende dietro la navicella in 2 secondi. Le mura crescono davanti; si vola e si spara in quella direzione per circa 20 secondi, fra cannoni sulle torri e missili. Le quattro torri crollano una per volta, poi il mastio. Poi la telecamera risale e si torna al gioco normale.
 Rischi: mirare in profondità è diverso, serve un mirino e colpi che si agganciano un po'; il castello va modellato bene perché si vede da vicino; il fondo fino all'orizzonte pesa di più sulla scheda.
 
 ## Ordine dei lavori
 1. Fatto (0.4.0): Trasportatore, bombe, tre siti, cannoni, elicotteri, tasto X, scaletta intera. Da provare se il ciclo diverte.
-2. Missili, kamikaze, formazione.
+2. In parte (0.6.0): kamikaze («il pazzo»), asso, elicottero cacciatore. Mancano missili e formazione.
 3. Fatto (0.5.0): castello con la visuale da dietro.
 4. Boss che si indebolisce, briefing e rapporto finale.

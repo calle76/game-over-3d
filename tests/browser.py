@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Apre il gioco in Chrome, lo gioca coi tasti veri e fa le foto in tests/uscite/.
-Uso: python3 tests/browser.py [comandi|foto]   (senza parola: tutto; serve playwright; su GitHub lo installa il giro)"""
+Uso: python3 tests/browser.py [comandi|foto|livelli]   (senza parola: tutto; foto e livelli si possono lanciare insieme; serve playwright; su GitHub lo installa il giro)"""
 import functools, http.server, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         pag.on('pageerror', lambda e: guai.append('errore: ' + str(e)))
         pagina.on('console', lambda m: guai.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'GL Driver' not in m.text else None)
     ascolta(pagina)
-    if PARTE != 'foto':
+    if PARTE in ('tutto', 'comandi'):
         pagina.goto(base)
         pagina.wait_for_timeout(2500)
         controlla(pagina.locator('#titolo').is_visible(), 'si vede il titolo')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     pagina.wait_for_function('window.__gioco')
     stato = lambda e: pagina.evaluate('(() => { const g = __gioco, m = g.mondo, u = m.ufo; return ' + e + '; })()')
 
-    if PARTE != 'foto':
+    if PARTE in ('tutto', 'comandi'):
         # Tasti veri
         pagina.keyboard.press('Space')
         pagina.evaluate('__gioco.inizia(3)')
@@ -124,11 +124,11 @@ with sync_playwright() as p:
         pagina.keyboard.press('Escape'); pagina.wait_for_timeout(300)
         controlla(stato('g.fase') == 'titolo' and pagina.locator('#avviso').inner_text() == '', 'ESC chiude la misura')
 
-    if PARTE != 'comandi':
+    def foto(nome):
+        pagina.screenshot(path=FOTO / f'{nome}.png')
+    if PARTE in ('tutto', 'foto'):
         # Foto dei momenti chiave, a tempo fermo
         pagina.evaluate('__gioco.ferma(true); __gioco.inizia(11)')
-        def foto(nome):
-            pagina.screenshot(path=FOTO / f'{nome}.png')
         avanza = lambda n: pagina.evaluate(f'__gioco.avanza({n})')
         avanza(330); foto('2-quota-alta')
         for cosa, x, f in (('navicella nell\'angolo basso', 27, 13), ('navicella in alto', -27, 57), ('nemico appena colpibile', 0, 72)):
@@ -179,6 +179,13 @@ with sync_playwright() as p:
         controlla(stato('m.castello.parti.every((p) => p.giu)') and pagina.locator('#o-castello').get_attribute('class') == 'fatto', 'il castello crolla e l\'obiettivo si accende')
         pagina.evaluate('__gioco.avanza(420)'); foto('21-rovine')
         controlla(stato('u.quota') == 'alta' and abs(pagina.evaluate('__gioco.vista.sulloSchermo(0, 34, 72)')[1]) < 1, 'dopo il castello la visuale torna dall\'alto')
+        # I caratteri, e una casa di città centrata da un elicottero
+        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.mondo.t = 30.4; __gioco.avanza(5, false); for (let i = 0; i < 20 && !__gioco.mondo.nemici.some((n) => n.aspetta !== undefined); i++) __gioco.avanza(15, false); __gioco.avanza(10, false)"); foto('22-pazzo')
+        controlla(stato("m.nemici.some((n) => n.aspetto === 'pazzo')"), 'arriva il pazzo')
+        pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.castello.fatto = true; __gioco.mondo.base = 1e9; __gioco.mondo.scorrimento = 700; __gioco.avanza(1, false); __gioco.vista.effetti.rotte = 0; const q = __gioco.vista.effetti.urta; __gioco.vista.effetti.urta = (...a) => { const r = q(...a); __gioco.vista.effetti.rotte += r.length; return r; }; for (const x of [-9, 8, 14]) __gioco.vista.effetti.precipita({ x, y: 14, f: 45, vx: 0, vf: -9, aspetto: 'elicottero' }); __gioco.avanza(95, false)"); foto('23-casa-colpita')
+        controlla(stato('g.vista.effetti.rotte') > 0, 'un aereo caduto sulle case le fa crollare')
+        for s, q, y in ((650, 'alta', 34), (890, 'alta', 34)):
+            pagina.evaluate(f"__gioco.inizia(11); __gioco.mondo.base = 1e9; __gioco.mondo.castello.fatto = true; __gioco.mondo.scorrimento = {s}; __gioco.avanza(1, false)"); foto(f'24-confine-{s}')
         # Aereo caduto nel fiume: affonda
         pagina.evaluate("__gioco.inizia(11); __gioco.vista.effetti.acqua = () => true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.avanza(1, false); __gioco.vista.effetti.precipita({ x: 6, y: 12, f: 45, vx: 0, vf: -13, aspetto: 'elica' })")
         pagina.evaluate('__gioco.avanza(70, false)'); foto('16-acqua')
@@ -190,11 +197,12 @@ with sync_playwright() as p:
         pesi = pagina.evaluate("Array.from({ length: 24 }, (_, k) => { __gioco.mondo.scorrimento = k * 20; __gioco.avanza(1, false); return __gioco.vista.info().triangoli; })")
         print('triangoli lungo il giro:', min(pesi), '-', max(pesi))
         controlla(0 < min(pesi) and max(pesi) < 95000 and i['chiamate'] < 90, 'peso del disegno nei limiti su tutto il giro')
-        pagina.evaluate('__gioco.vista.effetti.acqua = () => false')
-        memoria = (i['geometrie'], i['immagini'])
+    if PARTE in ('tutto', 'livelli'):
+        pagina.evaluate('__gioco.ferma(true); __gioco.vista.effetti.acqua = () => false')
         # memoria: tante entrate e uscite non devono accumulare oggetti
         giro = 'for (let n = 0; n < 1; n++) { __gioco.inizia(11 + n); __gioco.mondo.immortale = true; while (!__gioco.mondo.finita) __gioco.avanza(600, true, null, true); }'
-        pagina.evaluate(giro); i = stato('g.vista.info()'); memoria = (i['geometrie'], i['immagini'])
+        # le prime due partite caricano le forme al primo uso (provato: da 119 a 127, poi ferme per altre tre)
+        pagina.evaluate(giro.replace('11 + n', '13 + n')); pagina.evaluate(giro); i = stato('g.vista.info()'); memoria = (i['geometrie'], i['immagini'])
         pagina.evaluate(giro.replace('11 + n', '12 + n'))
         controlla(stato('m.bersagli') > 6, 'il pilota gioca il livello intero anche nel browser')
         c = stato('g.vista.info().chiamate')
@@ -212,4 +220,4 @@ with sync_playwright() as p:
 
 controlla(not guai, 'nessun errore o avviso del browser' + (': ' + ' | '.join(guai[:4]) if guai else ''))
 print(f'{prove} controlli, {len(errori)} falliti')
-sys.exit(1 if errori or prove < 9 else 0)
+sys.exit(1 if errori or prove < 6 else 0)
