@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.14.0 (1 gennaio 2027): quota veloce, e si esplode davvero
+- Il cambio di quota si fa con Z (non più Q) e parte subito, in poco più di un secondo. Dopo l'arrivo Z riposa due secondi.
+- Persa una vita la navicella esplode, vola a pezzi e sparisce; dopo un secondo e mezzo la nuova entra dal basso, protetta per due secondi e mezzo.
+
 ## 0.13.2 (1 gennaio 2027): il fumo che non si vedeva
 - Fumo e fuoco rifatti con quadratini normali: sulla scheda di Ale quelli di prima non si vedevano quasi per niente.
 - I nemici feriti ma non abbattuti fumano; con un colpo solo rimasto il fumo è nero.

@@ -34,3 +34,4 @@
 | 1 gen 2027 | Visto da dietro comandi da cloche: giù per salire, su per scendere. Via il puntino blu, resta il cerchio | Ale |
 | 1 gen 2027 | L'altezza sul viale si tiene: chi la cambia prende circa 1 colpo, chi sta fermo più di 2 (40 partite simulate) | Claude |
 | 1 gen 2027 | Mondo vissuto, grado medio: colori spenti e sporchi, ma strade dritte e tetti ancora rossi | Ale |
+| 1 gen 2027 | Tasti: IJKL, Z quota, X bombe, barra spara. Il cambio di quota parte subito e poi riposa 2 secondi, senza scritte | Ale |

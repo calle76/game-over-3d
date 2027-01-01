@@ -49,7 +49,7 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     const scendere = !inBasso && u.bombe > 0 && aTerra.some((b) => b.f < 85 && b.f > 45);
     const k = m.castello, castelloVicino = k && !k.fatto && k.f < ASSALTO.entra + 70 && k.parti.some((p) => !p.giu);
     const risalire = inBasso && (!u.bombe || !aTerra.some((b) => b.f < 100)) && !castelloVicino;
-    const quota = quote && !pacifista && (scendere || risalire) && !u.passaggio && u.attesa === null && !haDanno(u.danni, 'quota') && m.t - ultimoCambio > 6;
+    const quota = quote && !pacifista && (scendere || risalire) && !u.passaggio && u.riposoQuota <= 0 && !haDanno(u.danni, 'quota') && m.t - ultimoCambio > 6;
     if (quota) ultimoCambio = m.t;
     return { dx: taglia(dx * 0.6), df: taglia(df), fuoco: !pacifista && nemici.length > 0, quota, bomba: !pacifista && !!m.aggancio && m.aggancio.tipo !== 'cannone' };
   };

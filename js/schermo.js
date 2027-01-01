@@ -52,7 +52,6 @@ export function creaSchermo(suona) {
         else if (e.tipo === 'obiettivo') messaggio(FATTO[e.cosa], 'bene');
         else if (e.tipo === 'assalto') messaggio('VIALE CAVOUR. COME UNA CLOCHE: GIÙ PER SALIRE, SU PER SCENDERE. CAMBIA ALTEZZA PER SCHIVARE', 'avviso');
         else if (e.tipo === 'quotaBloccata') messaggio(NOMI.quota, 'male');
-        else if (e.tipo === 'quotaAnnullata') messaggio('CAMBIO QUOTA ANNULLATO');
         else if (e.tipo === 'raccolta' && e.cosa !== 'bomba') messaggio({ arma: 'ARMA POTENZIATA', riparazione: 'RIPARATO', medaglia: 'ENCOMIO +300' }[e.cosa], 'bene');
       }
     },
@@ -68,7 +67,7 @@ export function creaSchermo(suona) {
       if (prima.allarme !== !!q) { prima.allarme = !!q; $('allarme').hidden = !q; }
       disturbi(u.danni.applicati.length, dt);
       scrivi('quota', k?.dentro ? (k.f > ASSALTO.planata.a ? 'PLANATA' : k.f > ASSALTO.ferma + 60 ? 'VIALE CAVOUR' : 'ASSALTO') : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
-      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : k.f > ASSALTO.ferma ? 'Q PER RISALIRE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : k && k.aspetta !== null && u.attesa === null && !u.passaggio ? `SCENDI CON Q: ${Math.ceil(k.aspetta)}` : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
+      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : k.f > ASSALTO.ferma ? 'Z PER RISALIRE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Z ORA`) : k && k.aspetta !== null && !u.passaggio ? `SCENDI CON Z: ${Math.ceil(k.aspetta)}` : '');
       for (const [id] of DANNI) $('d-' + id).classList.toggle('rotto', u.danni.applicati.includes(id));
       // da che parte si va piano resta scritto, e si accende mentre si spinge da quella parte
       for (const [id, v] of [['stabilizzatori', u.vx], ['motore', u.vf]]) {

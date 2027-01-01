@@ -106,8 +106,8 @@ export function creaSuoni() {
       if (e.danno === 'nucleo') { soffio({ da: 900, a: 40, durata: 1.6, forza: 0.6 }); nota({ da: 110, a: 24, durata: 1.5, forza: 0.6 }); }
     },
     raccolta: (e) => { const base = e.cosa === 'arma' ? 440 : 523; [1, 1.25, 1.5, 2].forEach((k, i) => nota({ tipo: 'triangle', da: base * k, durata: 0.18, forza: 0.16, ritardo: i * 0.06 })); },
-    quotaPrenotata: () => { nota({ da: 520, durata: 0.1, forza: 0.14 }); nota({ da: 700, durata: 0.12, forza: 0.14, ritardo: 0.11 }); },
-    quotaAnnullata: () => { nota({ da: 600, a: 300, durata: 0.2, forza: 0.14 }); },
+    quotaPresto: () => { nota({ da: 300, a: 220, durata: 0.1, forza: 0.12 }); },
+    rinasce: () => { soffio({ da: 300, a: 1600, durata: 0.8, forza: 0.25 }); },
     quotaBloccata: () => { if (pronto('bloccata', 0.3)) for (const r of [0, 0.14]) nota({ tipo: 'square', da: 150, durata: 0.1, forza: 0.12, ritardo: r }); },
     passaggio: (e) => {
       const giu = e.a === 'bassa';

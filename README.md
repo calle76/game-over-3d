@@ -9,9 +9,9 @@ Sparatutto 3D che si gioca nel browser. Tu sei l'invasore.
 | I J K L, W A S D o frecce | muovi la navicella |
 | Spazio | spara |
 | X | sgancia una bomba (solo in quota bassa) |
-| Q | cambia quota |
+| Z | cambia quota |
 | P / M | pausa / audio |
 
-Versione 0.8: primo livello, Ferrara, con bombe, bersagli a terra, planata su viale Cavour e assalto al castello; il boss deve ancora arrivare. Usa [three.js](https://threejs.org) (licenza MIT, in `lib/LICENZA-three.txt`).
+Primo livello, Ferrara, con bombe, bersagli a terra, planata su viale Cavour e assalto al castello; il boss deve ancora arrivare. Usa [three.js](https://threejs.org) (licenza MIT, in `lib/LICENZA-three.txt`).
 
 La pianta di Ferrara in `js/pianta.js` viene da [OpenStreetMap](https://www.openstreetmap.org/copyright), © contributori di OpenStreetMap, licenza ODbL.

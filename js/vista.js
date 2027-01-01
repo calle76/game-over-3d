@@ -141,6 +141,17 @@ export function creaVista(tela, qualita = 'media') {
   let tremito = 0, lampoScudo = 0, tempo = 0, guasti = '', rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
   const punto = new THREE.Vector3();
 
+  // Una vita persa: la navicella salta in aria, scoppia ancora due volte e vola a pezzi.
+  let rientro = 0;  // da 1 a 0 mentre quella nuova arriva
+  function esplodeNavicella(u) {
+    const { x, y } = u, z = -u.f, g = quanto > 0 ? 0.75 : 1, vola = { spinta: 15, su: 12, fuma: 2 };  // da dietro è vicinissima
+    effetti.esplosione(x, y, z, 2.4 * g);
+    effetti.frammenti(x, y, z, 16, [0xe6e1d2, 0xb3161a, 0x2b2f35], { ...vola, grandi: 0.9, vz: 4 });
+    effetti.frammenti(x, y, z, 5, [0xd9dcdf, 0x8a1014], { ...vola, grandi: 1.7, vz: 2 });
+    effetti.scintille(x, y, z, 0x7fc4ff);
+    for (const [quando, dx, dz, forza] of [[0.16, 1.8, 0.8, 1.5], [0.34, -1.9, -0.6, 1.7], [0.6, 0.3, 1.4, 1.2]]) dopo.push([quando, () => { effetti.esplosione(x + dx, y, z + dz, forza * g); effetti.suoni.push('schianto'); }]);
+  }
+
   function leggiEventi(m) {
     const u = m.ufo;
     for (const e of m.eventi) {
@@ -148,16 +159,17 @@ export function creaVista(tela, qualita = 'media') {
       else if (e.tipo === 'sparo') effetti.vampa(u.x, u.y, -u.f - 2.9, e.livello === 5 ? 0xff6a50 : 0x7fc4ff);
       else if (e.tipo === 'ammaccato') effetti.scintille(e.x, e.y + 0.3, -e.f, 0xffc27a);
       else if (e.tipo === 'colpito') {
-        tremito = e.danno === 'nucleo' ? 1.6 : 0.8;
+        tremito = e.danno === 'nucleo' ? 2 : 0.8;
         if (e.danno === 'scudo') lampoScudo = 1;
-        else if (e.danno === 'nucleo') effetti.esplosione(u.x, u.y, -u.f, 1.5);
+        else if (e.danno === 'nucleo') esplodeNavicella(u);
         else {
           // il pezzo colpito scoppia dov'è, e qualcosa vola via
           const l = e.lato || 1, [x, z] = { stabilizzatori: [l * 2.2, 0.9], motore: [-l * 0.9, 1.2], arma: [0, -2.2] }[e.danno] || [0, 0.9];
           effetti.scintille(u.x + x, u.y, -u.f + z, 0xffb36b);
           effetti.frammenti(u.x + x, u.y + 0.3, -u.f + z, e.danno === 'stabilizzatori' ? 7 : 4, [0xd9dcdf, 0xb3161a, 0x2b2f35], { spinta: 7, su: 6, grandi: 0.45, vz: 8, fuma: 2 });
         }
-      } else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
+      } else if (e.tipo === 'rinasce') rientro = 1;
+      else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
       else if (e.tipo === 'crollo') {
         const corpo = e.nome === 'corpo', z = -e.f;
         for (let i = 0; i < (corpo ? 7 : 3); i++) dopo.push([i * 0.28, () => effetti.esplosione(e.x + (Math.random() - 0.5) * (corpo ? 22 : 4), corpo ? 3 + Math.random() * 6 : 14 - i * 4.5, z + 3, 1.7, 1)]);
@@ -184,8 +196,12 @@ export function creaVista(tela, qualita = 'media') {
 
   function disegnaUfo(m, dt) {
     const u = m.ufo;
-    ufo.gruppo.visible = !m.finita && (u.invulnerabile <= 0 || Math.floor(tempo * 14) % 2 === 0 || u.invulnerabile > 2.4);
-    ufo.gruppo.position.set(u.x, u.y + Math.sin(tempo * 2.2) * 0.12, -u.f);
+    const intera = !m.finita && !u.esploso;
+    ufo.gruppo.visible = intera && (u.invulnerabile <= 0 || Math.floor(tempo * 14) % 2 === 0 || u.invulnerabile > 2.4 || rientro > 0);
+    // la navicella nuova entra dal basso dello schermo e frena al suo posto
+    rientro = intera ? Math.max(0, rientro - dt * 1.3) : 0;
+    const manca = rientro * rientro;
+    ufo.gruppo.position.set(u.x, u.y + Math.sin(tempo * 2.2) * 0.12 - manca * (quanto > 0 ? 7 : 0), -u.f + manca * (quanto > 0 ? 6 : 34));
     // si inclina perché sta virando, non perché si sposta: conta quanto accelera di lato
     const spinta = Math.max(-1, Math.min(1, (u.vx - vxPrima) / dt / 130)); vxPrima = u.vx;
     const volo = VOLI[m.volo];
@@ -193,7 +209,7 @@ export function creaVista(tela, qualita = 'media') {
     else rollio += (-u.vx * 0.021 - spinta * 0.42 - rollio) * Math.min(1, dt * 8);
     // virata stretta: l'aria si condensa alle punte delle ali
     const carico = volo.ala ? Math.abs(u.ala - u.vx / VELOCITA_UFO) : 0;
-    if (carico > 0.42 && !m.finita) for (const k of [-1, 1]) if (!u.danni.applicati.includes('stabilizzatori') || u.danni.dettagli.stabilizzatori !== k) effetti.condensa(u.x + k * 2.9 * Math.cos(rollio), u.y + k * 2.9 * Math.sin(rollio), -u.f + 1.2, Math.min(1, carico));
+    if (carico > 0.42 && intera) for (const k of [-1, 1]) if (!u.danni.applicati.includes('stabilizzatori') || u.danni.dettagli.stabilizzatori !== k) effetti.condensa(u.x + k * 2.9 * Math.cos(rollio), u.y + k * 2.9 * Math.sin(rollio), -u.f + 1.2, Math.min(1, carico));
     const picchiata = u.passaggio ? Math.sin(u.passaggio.t * Math.PI) * (u.passaggio.a === 'bassa' ? -0.5 : 0.5) : 0;
     const cala = m.castello?.dentro ? Math.max(-0.5, Math.min(0.4, (u.y - yPrima) / dt * 0.05)) : 0; yPrima = u.y;  // nella planata il muso segue la discesa
     beccheggio += (-u.vf * 0.008 - (volo.ala ? (u.gas - u.vf / VELOCITA_UFO) * 0.16 : 0) + picchiata + cala - beccheggio) * Math.min(1, dt * 7);
@@ -202,7 +218,7 @@ export function creaVista(tela, qualita = 'media') {
     const rotto = u.danni.applicati.includes('motore');
     ufo.fiamme.forEach((f, i) => {
       const guasto = rotto && (i ? 1 : -1) === (u.danni.dettagli.motore || 1);
-      const k = (0.8 + u.vf * 0.014 + u.gas * 0.45 + (u.passaggio ? 0.5 : 0) + Math.random() * 0.22) * (guasto ? 0.25 + 0.35 * Math.random() : 1);
+      const k = (0.8 + u.vf * 0.014 + u.gas * 0.45 + (u.passaggio ? 0.5 : 0) + rientro * 0.9 + Math.random() * 0.22) * (guasto ? 0.25 + 0.35 * Math.random() : 1);
       f.scale.set(0.9 + Math.random() * 0.12, 0.9 + Math.random() * 0.12, Math.max(0.15, k));
     });
     lampoScudo = Math.max(0, lampoScudo - dt * 2);

@@ -24,7 +24,8 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       x: 0, f: 22, y: R.QUOTA_ALTA, vx: 0, vf: 0, quota: 'alta',
       ala: 0, gas: 0, ariaX: 0, ariaF: 0, orologio: 0,  // inclinazione da -1 a 1, motore, sobbalzi e il loro tempo: solo nei modi di volare col peso
       passaggio: null,      // { da, a, t } mentre si cambia quota
-      attesa: null,         // secondi mancanti alla partenza, se il cambio è prenotato
+      riposoQuota: 0,       // secondi in cui il cambio di quota non risponde ancora
+      esploso: 0,           // secondi che mancano alla navicella nuova, dopo aver perso una vita
       danni: R.creaDanni(caso), vite: seguito.vite || R.VITE, arma: seguito.arma || 1, armaPersa: 0,
       bombe: seguito.bombe || 0, pausaBomba: 0,
       invulnerabile: 2, pausaSparo: 0,
@@ -41,6 +42,10 @@ const altezza = (quota) => (quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA);
 export function passo(m, comandi, dt) {
   m.eventi.length = 0;
   if (m.finita) return;
+  if (m.ufo.esploso > 0) {  // la navicella non c'è: niente comandi finché non arriva la nuova
+    comandi = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false };
+    if ((m.ufo.esploso -= dt) <= 0) { m.ufo.esploso = 0; evento(m, 'rinasce'); }
+  }
   // Davanti al castello il mondo si ferma, e con lui l'orologio della scaletta: il resto del livello non si perde.
   const k = m.castello, fermo = k && (k.dentro ? k.f <= R.ASSALTO.ferma : k.aspetta !== null);
   const corre = fermo ? 0 : k?.dentro ? dt * R.ASSALTO.corsa : dt;
@@ -98,21 +103,17 @@ function muoviUfo(m, c, dt) {
   if (u.invulnerabile > 0) u.invulnerabile -= dt;
 }
 
-// ---- Cambio di quota: Q prenota, dopo 3 secondi si parte; Q di nuovo annulla ----
+// ---- Cambio di quota: Z parte subito; dopo l'arrivo riposa un po' ----
 function gestisciQuota(m, c, dt) {
   const u = m.ufo;
+  if (u.riposoQuota > 0) u.riposoQuota -= dt;
   if (m.castello?.dentro) return;
   if (c.quota && !u.passaggio) {
     if (u.quota === 'alta' && m.castello && (m.castello.fatto || castelloGiu(m)) && m.castello.f > 20 && m.castello.f < 90) evento(m, 'comunicato', { testo: 'CASTELLO QUI SOTTO: SCENDI FRA POCO', tono: 'male' });
     else if (R.haDanno(u.danni, 'quota')) evento(m, 'quotaBloccata');
-    else if (u.attesa !== null) { u.attesa = null; evento(m, 'quotaAnnullata'); }
-    else { u.attesa = R.ATTESA_QUOTA; evento(m, 'quotaPrenotata'); }
-  }
-  if (u.attesa !== null) {
-    u.attesa -= dt;
-    if (u.attesa <= 0) {
-      u.attesa = null;
-      if (u.quota === 'alta' && vialeSotto(m)) { entraNelCastello(m); return; }  // qui la discesa è la planata
+    else if (u.riposoQuota > 0) evento(m, 'quotaPresto');
+    else if (u.quota === 'alta' && vialeSotto(m)) { entraNelCastello(m); return; }  // qui la discesa è la planata
+    else {
       const a = u.quota === 'alta' ? 'bassa' : 'alta';
       u.passaggio = { da: u.quota, a, t: 0, y0: u.y };
       evento(m, 'passaggio', { a });
@@ -123,7 +124,7 @@ function gestisciQuota(m, c, dt) {
     p.t = Math.min(1, p.t + dt / R.DURATA_PASSAGGIO);
     const s = p.t * p.t * (3 - 2 * p.t);
     u.y = p.y0 + (altezza(p.a) - p.y0) * s;
-    if (p.t >= 1) { u.quota = p.a; u.passaggio = null; evento(m, 'arrivoQuota', { quota: p.a }); }
+    if (p.t >= 1) { u.quota = p.a; u.passaggio = null; u.riposoQuota = R.RIPOSO_QUOTA; evento(m, 'arrivoQuota', { quota: p.a }); }
   }
 }
 
@@ -132,12 +133,11 @@ function gestisciQuota(m, c, dt) {
 export function allarmeDi(m) {
   const c = m.castello, u = m.ufo, di = (testo) => ({ titolo: 'CASTELLO ESTENSE', testo });
   if (m.finita || !c?.annunciato || c.dentro || c.fatto || castelloGiu(m)) return null;
-  if (u.quota === 'bassa' && !u.passaggio) return c.avviso > 0 ? di('RESTA IN QUOTA BASSA') : u.attesa !== null ? di('Q PER RESTARE BASSO') : null;
+  if (u.quota === 'bassa' && !u.passaggio) return c.avviso > 0 ? di('RESTA IN QUOTA BASSA') : null;
   if (u.passaggio) return null;
-  if (u.attesa !== null) return di(`SI SCENDE FRA ${Math.ceil(u.attesa)}`);
   if (c.atteso && c.f > R.ASSALTO.ultima + 50) return null;  // ha scelto di restare su: si riavvisa solo in fondo al viale
   if (R.haDanno(u.danni, 'quota')) return di('QUOTA BLOCCATA: PRENDI UNA RIPARAZIONE');
-  return di(c.atteso ? 'ULTIMA OCCASIONE: PREMI Q' : c.aspetta === null ? 'SCENDI: PREMI Q' : `SCENDI: PREMI Q   ${Math.max(0, Math.ceil(c.aspetta))}`);
+  return di(c.atteso ? 'ULTIMA OCCASIONE: PREMI Z' : c.aspetta === null ? 'SCENDI: PREMI Z' : `SCENDI: PREMI Z   ${Math.max(0, Math.ceil(c.aspetta))}`);
 }
 
 export const castelloGiu = (m) => !!m.castello && m.castello.parti.every((p) => p.giu);
@@ -147,7 +147,7 @@ function planata(f) {
   const P = R.ASSALTO.planata, k = Math.max(0, Math.min(1, (P.da - f) / (P.da - P.a)));
   return f > P.a ? P.alta + (P.bassa - P.alta) * k * k * (3 - 2 * k) : null;
 }
-// Da in alto, qui Q porta sul viale invece che nella solita quota bassa.
+// Da in alto, qui Z porta sul viale invece che nella solita quota bassa.
 const vialeSotto = (m) => { const c = m.castello; return !!c && !c.fatto && c.f <= R.ASSALTO.entra + R.ASSALTO.anticipo && c.f > 0; };
 
 function assalto(m, comandi, dt) {
@@ -160,22 +160,22 @@ function assalto(m, comandi, dt) {
   if (!c.annunciato && !macerie && c.f < A.entra + 8 * R.VELOCITA_TERRENO) {
     c.annunciato = true; c.avviso = inBasso ? 4 : 0;
     evento(m, 'allarme');
-    evento(m, 'comunicato', { testo: inBasso ? 'VIALE CAVOUR IN VISTA: RESTA BASSO' : 'VIALE CAVOUR IN VISTA: SCENDI CON Q', tono: 'avviso' });
+    evento(m, 'comunicato', { testo: inBasso ? 'VIALE CAVOUR IN VISTA: RESTA BASSO' : 'VIALE CAVOUR IN VISTA: SCENDI CON Z', tono: 'avviso' });
   }
   if (c.avviso > 0) c.avviso -= dt;
   if (!c.dentro) {
-    if (inBasso && u.attesa === null && c.f <= A.entra) { entraNelCastello(m); return; }
-    if (c.f <= A.ultima && u.attesa === null && !u.passaggio) {
+    if (inBasso && c.f <= A.entra) { entraNelCastello(m); return; }
+    if (c.f <= A.ultima) {
       c.fatto = true;
       if (!macerie) evento(m, 'comunicato', { testo: 'CASTELLO SORVOLATO' });
       return;
     }
     if (c.f > A.entra || c.atteso || macerie) return;
-    // Il mondo si ferma davanti ai grattacieli e aspetta chi è ancora in alto. Chi ha già premuto Q finisce di scendere.
-    if (c.aspetta === null) { c.aspetta = A.pazienza; c.sirena = 5; evento(m, 'allarme'); evento(m, 'comunicato', { testo: 'GRATTACIELI SOTTO DI TE: SCENDI CON Q', tono: 'avviso' }); }
+    // Il mondo si ferma davanti ai grattacieli e aspetta chi è ancora in alto. Chi ha già premuto Z finisce di scendere.
+    if (c.aspetta === null) { c.aspetta = A.pazienza; c.sirena = 5; evento(m, 'allarme'); evento(m, 'comunicato', { testo: 'GRATTACIELI SOTTO DI TE: SCENDI CON Z', tono: 'avviso' }); }
     c.aspetta -= dt; c.sirena -= dt;
-    if (c.sirena <= 0 && c.aspetta > 1 && u.attesa === null && !u.passaggio) { c.sirena = 5; evento(m, 'allarme'); }  // finché non ci si decide
-    if (c.aspetta <= 0 && u.attesa === null && !u.passaggio) { c.aspetta = null; c.atteso = true; evento(m, 'comunicato', { testo: 'SI SORVOLA IL VIALE: Q PER SCENDERE, FINO AL CASTELLO' }); }
+    if (c.sirena <= 0 && c.aspetta > 1 && !u.passaggio) { c.sirena = 5; evento(m, 'allarme'); }  // finché non ci si decide
+    if (c.aspetta <= 0 && !u.passaggio) { c.aspetta = null; c.atteso = true; evento(m, 'comunicato', { testo: 'SI SORVOLA IL VIALE: Z PER SCENDERE, FINO AL CASTELLO' }); }
     return;
   }
   // fra i grattacieli si passa stretti, poi il campo si allarga
@@ -189,7 +189,7 @@ function assalto(m, comandi, dt) {
     for (const x of aerei ? [-7, 7] : [-9, 0, 9]) Object.assign(nasce(m, { x, rotta: 'difesa' }), { f: Math.min(c.f - 8, 125), y: 17, verso: x + (m.caso() - 0.5) * 6, aspetto: aerei ? 'elica' : 'elicottero', hp: 2, punti: 200, velocita: aerei ? 20 : 15, pausa: 2.2, spara: 1.4 + m.caso() });
   }
   if (c.chiude !== null) { c.chiude -= dt; if (c.chiude <= 0) lasciaCastello(m); return; }
-  if (comandi.quota) { lasciaCastello(m); return; }
+  if (comandi.quota && u.riposoQuota <= 0) { lasciaCastello(m); return; }
   if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }  // già distrutto: lo si sorvola e basta
   const nemico = inquadra(m);
   const vivi = c.parti.filter((p) => !p.giu), bersagli = vivi.filter((p) => p.nome !== 'corpo');
@@ -207,7 +207,7 @@ function assalto(m, comandi, dt) {
     for (const k of corpo ? [-7, 0, 7] : [0]) m.colpiNemici.push({ x: p.x, f, y, vx: (u.x + k - p.x) / t, vy: (u.y - y) / t, vf: -R.VELOCITA_COLPO_NEMICO });
     evento(m, 'sparoNemico', { x: p.x });
   }
-  if (c.f <= R.ASSALTO.ferma) { c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
+  if (c.f <= R.ASSALTO.ferma) { if (!u.esploso) c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
 }
 
 // Il difensore da agganciare: quello più in linea col muso. La finestra si apre con la distanza, e chi è già preso si tiene un po' di più.
@@ -222,7 +222,7 @@ function entraNelCastello(m) {
   c.dentro = true; c.aspetta = null; c.atteso = true; c.durata = 0; c.respiro = R.ASSALTO.respiro; c.stretta = Math.max(R.ASSALTO.xMax, Math.abs(m.ufo.x));
   // chi arriva a metà viale trova comunque gli ultimi due gruppi
   c.ondate = Math.min(R.ASSALTO.difesa.length - 2, R.ASSALTO.difesa.filter((d) => d > c.f).length);
-  Object.assign(m.ufo, { quota: 'bassa', attesa: null, passaggio: null });
+  Object.assign(m.ufo, { quota: 'bassa', passaggio: null, riposoQuota: R.RIPOSO_QUOTA });
   m.colpiNemici = [];
   for (const q of m.raccolte.splice(0)) if (q.tipo !== 'riparazione' || m.ufo.danni.applicati.length) raccogli(m, q);
   for (const n of m.nemici) { n.rotta = 'via'; n.lato = n.x < 0 ? -1 : 1; n.spara = 1e9; }
@@ -237,7 +237,7 @@ function lasciaCastello(m) {
   m.colpiNemici = []; m.nemici = [];
   u.passaggio = { da: 'bassa', a: 'alta', t: 0, y0: u.y };
   evento(m, 'passaggio', { a: 'alta' });
-  evento(m, 'comunicato', castelloGiu(m) ? { testo: 'CASTELLO ESTENSE ELIMINATO', tono: 'bene' } : { testo: c.fatto ? 'IL CASTELLO RESISTE: SI RISALE' : 'SI RISALE: Q PER TORNARE SUL VIALE' });
+  evento(m, 'comunicato', castelloGiu(m) ? { testo: 'CASTELLO ESTENSE ELIMINATO', tono: 'bene' } : { testo: c.fatto ? 'IL CASTELLO RESISTE: SI RISALE' : 'SI RISALE: Z PER TORNARE SUL VIALE' });
 }
 
 // I colpi arrivati alle mura.
@@ -267,7 +267,7 @@ export function portaAlCastello(m, f = 150) {
   m.t = (m.livello.castello.s - f) / R.VELOCITA_TERRENO;
   m.scorrimento = m.t * R.VELOCITA_TERRENO;
   m.livello.scaletta.forEach((o, i) => { if (o.t < m.t - 3) m.fatte.add(i); });
-  Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA, passaggio: null, attesa: null });
+  Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA, passaggio: null, riposoQuota: 0 });
   m.nemici = []; m.colpiNemici = []; m.castello.annunciato = true;
 }
 
@@ -575,7 +575,7 @@ function raccogli(m, r) {
     const prima = u.bombe;
     u.bombe = Math.min(R.BOMBE_MAX, u.bombe + 1);
     evento(m, 'raccolta', { cosa: 'bomba' });
-    if (!prima) evento(m, 'comunicato', { testo: 'BOMBE A BORDO: SCENDI CON Q', tono: 'bene' });
+    if (!prima) evento(m, 'comunicato', { testo: 'BOMBE A BORDO: SCENDI CON Z', tono: 'bene' });
     return;
   }
   if (r.tipo === 'arma' && u.arma < R.LIVELLO_ARMA_MAX) {
@@ -595,12 +595,12 @@ export function colpisciUfo(m) {
   const danno = R.subisci(u.danni, m.caso);
   u.invulnerabile = R.INVULNERABILE;
   if (danno === 'arma') { u.armaPersa = u.arma > 1 ? 1 : 0; u.arma -= u.armaPersa; }
-  if (danno === 'quota' && u.attesa !== null) { u.attesa = null; evento(m, 'quotaAnnullata'); }
   if (danno === 'nucleo') {
     u.vite--;
     u.danni = R.creaDanni(m.caso);
     u.armaPersa = 0;  // il livello d'arma perso con la vita non torna più, come nel 2D
-    u.invulnerabile = 2.5;
+    u.esploso = R.RINASCITA;
+    u.invulnerabile = R.RINASCITA + 2.5;
     m.colpiNemici = [];
   }
   evento(m, 'colpito', { danno, lato: u.danni.dettagli[danno] });

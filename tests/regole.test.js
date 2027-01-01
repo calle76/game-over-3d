@@ -51,39 +51,44 @@ test('armi: colpi e danno per livello', () => {
   assert.ok(R.raffica(5).every((c) => c.danno === 2));
 });
 
-test('quota: Q prenota, parte dopo 3 secondi, si arriva in basso e si torna su', () => {
+test('quota: Z parte subito, si arriva in basso e si torna su', () => {
   const m = vuoto();
-  passo(m, Q, 1 / 60);
-  corri(m, 2.9);
-  assert.equal(m.ufo.y, R.QUOTA_ALTA);
-  assert.equal(m.ufo.passaggio, null);
-  const ev = corri(m, 2.2);
+  passo(m, Q, 1 / 60); assert.ok(m.ufo.passaggio, 'parte nello stesso istante');
+  const ev = corri(m, 1.3);
   assert.ok(ev.some((e) => e.tipo === 'arrivoQuota'));
-  assert.equal(m.ufo.quota, 'bassa');
-  assert.equal(m.ufo.y, R.QUOTA_BASSA);
-  passo(m, Q, 1 / 60); corri(m, 5);
+  assert.deepEqual([m.ufo.quota, m.ufo.y], ['bassa', R.QUOTA_BASSA]);
+  corri(m, 2.1); passo(m, Q, 1 / 60); corri(m, 1.3);
   assert.equal(m.ufo.y, R.QUOTA_ALTA);
 });
 
-test('quota: Q due volte annulla', () => {
-  const m = vuoto();
-  passo(m, Q, 1 / 60); corri(m, 1); passo(m, Q, 1 / 60); corri(m, 5);
-  assert.equal(m.ufo.quota, 'alta');
+test('quota: dopo l\'arrivo Z riposa due secondi, senza scritte; a tenerla premuta di continuo si resta colpibili', () => {
+  const m = vuoto(); passo(m, Q, 1 / 60); finche(m, () => !m.ufo.passaggio);
+  for (let t = 0; t < 1.9; t += 1 / 60) { passo(m, Q, 1 / 60); assert.equal(m.ufo.passaggio, null); assert.ok(!m.eventi.some((e) => e.tipo === 'comunicato')); }
+  corri(m, 0.2); passo(m, Q, 1 / 60); assert.ok(m.ufo.passaggio);
+  const n = vuoto(); let al_sicuro = 0; for (let k = 0; k < 1200; k++) { passo(n, Q, 1 / 60); if (n.ufo.passaggio) al_sicuro++; }
+  assert.ok(al_sicuro / 1200 < 0.45, `al sicuro ${al_sicuro / 12}% del tempo`);
 });
 
-test('quota: il danno alla quota annulla la prenotazione e blocca Q; la riparazione sblocca', () => {
+test('quota: il danno blocca Z; la riparazione sblocca', () => {
   const m = vuoto();
-  for (let i = 0; i < 4; i++) colpisciUfo(m);
-  passo(m, Q, 1 / 60);
-  assert.notEqual(m.ufo.attesa, null);
-  colpisciUfo(m);
-  assert.equal(m.ufo.attesa, null);
-  passo(m, Q, 1 / 60); corri(m, 5);
+  for (let i = 0; i < 5; i++) colpisciUfo(m);
+  passo(m, Q, 1 / 60); assert.ok(m.eventi.some((e) => e.tipo === 'quotaBloccata')); corri(m, 2);
   assert.equal(m.ufo.quota, 'alta');
   m.raccolte.push({ tipo: 'riparazione', x: m.ufo.x, f: m.ufo.f, y: m.ufo.y, t: 0 });
   passo(m, FERMO, 1 / 60);
-  passo(m, Q, 1 / 60); corri(m, 5);
+  passo(m, Q, 1 / 60); corri(m, 2);
   assert.equal(m.ufo.quota, 'bassa');
+});
+
+test('persa una vita la navicella non c\'è per un momento: non spara, non si muove, non si colpisce; poi torna protetta', () => {
+  const m = vuoto(); m.ufo.invulnerabile = 0; corri(m, 0.5); for (let i = 0; i < 6; i++) colpisciUfo(m);
+  assert.equal(m.ufo.vite, R.VITE - 1); assert.ok(m.ufo.esploso > 0);
+  const tutto = { dx: 1, df: 1, fuoco: true, quota: true, bomba: true }, x = m.ufo.x;
+  const ev = corri(m, R.RINASCITA - 0.1, tutto);
+  assert.ok(!ev.some((e) => ['sparo', 'passaggio', 'bomba', 'rinasce'].includes(e.tipo))); assert.ok(Math.abs(m.ufo.x - x) < 1);
+  const poi = corri(m, 0.3, tutto);
+  assert.equal(poi.filter((e) => e.tipo === 'rinasce').length, 1); assert.ok(poi.some((e) => e.tipo === 'sparo'));
+  assert.ok(m.ufo.invulnerabile > 2, 'due secondi buoni per riprendersi');
 });
 
 test('arma: il danno toglie un livello, la riparazione lo ridà', () => {
@@ -165,10 +170,10 @@ test('scontro con un aereo: danno, ma non è un atto ostile né un abbattimento'
 
 test('durante il passaggio di quota non si viene colpiti', () => {
   const m = vuoto();
-  passo(m, Q, 1 / 60); corri(m, 3.1);
+  passo(m, Q, 1 / 60); corri(m, 0.1);
   assert.ok(m.ufo.passaggio);
   m.ufo.invulnerabile = 0;
-  for (let i = 0; i < 60; i++) { m.colpiNemici = [{ x: m.ufo.x, f: m.ufo.f, y: m.ufo.y, vx: 0, vf: 0 }]; passo(m, FERMO, 1 / 60); }
+  for (let i = 0; i < 55; i++) { m.colpiNemici = [{ x: m.ufo.x, f: m.ufo.f, y: m.ufo.y, vx: 0, vf: 0 }]; passo(m, FERMO, 1 / 60); }
   assert.equal(m.ufo.danni.applicati.length, 0);
 });
 
@@ -383,18 +388,18 @@ test('chi è in alto viene avvisato 8 secondi prima, poi il mondo lo aspetta 15 
   const m = inAlto(); let avviso = null, fermata = null, ripresa = null;
   for (let t = 0; t < 50 && ripresa === null; t += 1 / 60) {
     const prima = m.scorrimento; passo(m, FERMO, 1 / 60);
-    if (avviso === null && m.eventi.some((e) => e.tipo === 'comunicato' && e.testo.includes('SCENDI CON Q'))) avviso = t;
+    if (avviso === null && m.eventi.some((e) => e.tipo === 'comunicato' && e.testo.includes('SCENDI CON Z'))) avviso = t;
     if (fermata === null && m.scorrimento === prima) fermata = t; else if (fermata !== null && m.scorrimento > prima) ripresa = t;
   }
   assert.ok(Math.abs(fermata - avviso - 8) < 0.2, `avviso ${avviso}, fermata ${fermata}`);
   assert.ok(Math.abs(ripresa - fermata - 15) < 0.2, `fermata ${fermata}, ripresa ${ripresa}`);
 });
 
-test('chi preme Q durante l\'attesa, anche all\'ultimo, non perde il castello', () => {
+test('chi preme Z durante l\'attesa, anche all\'ultimo, non perde il castello', () => {
   for (const quando of [1, 14.5]) {
     const m = inAlto(); finche(m, () => m.castello.aspetta !== null);
     corri(m, quando); passo(m, Q, 1 / 60);
-    assert.ok(corri(m, 6).some((e) => e.tipo === 'assalto'), `Q dopo ${quando} secondi`);
+    assert.ok(m.castello.dentro && m.eventi.some((e) => e.tipo === 'assalto'), `Z dopo ${quando} secondi`);
     assert.ok(m.castello.f > R.ASSALTO.ferma - 1);
   }
 });
@@ -424,7 +429,7 @@ test('i difensori si alzano dal castello e si vedono arrivare; le torri sparano 
   assert.ok(torre > 7.5, `torri già a ${torre} secondi`);
   // anche per chi scende all'ultimo, già davanti alle mura: entra lo stesso, e trova prima i difensori, poi le torri
   const v = inAlto(140); v.castello.atteso = true; finche(v, () => v.castello.f < R.ASSALTO.ultima + 0.5); passo(v, Q, 1 / 60); finche(v, () => v.castello.dentro || v.castello.fatto);
-  assert.ok(v.castello.dentro && v.castello.f < 75, 'Q all\'ultimo momento vale');
+  assert.ok(v.castello.dentro && v.castello.f < 86, 'Z all\'ultimo momento vale');
   assert.ok(!corri(v, 7.5).some((e) => e.tipo === 'sparoNemico' && v.castello.parti.some((p) => p.x === e.x)));
 });
 
@@ -449,7 +454,7 @@ test('prima le quattro torri, poi il corpo: 60 colpi, 2250 punti, e si risale', 
   assert.deepEqual([m.castello.dentro, m.castello.fatto, m.ufo.quota, m.ufo.y], [false, true, 'alta', R.QUOTA_ALTA]);
 });
 
-test('dall\'assalto si esce con Q, allo scadere, e anche con la quota bloccata', () => {
+test('dall\'assalto si esce con Z, allo scadere, e anche con la quota bloccata', () => {
   for (const modo of ['Q', 'tempo', 'bloccata']) {
     const m = finoAlleMura(davantiAlCastello());
     if (modo === 'bloccata') m.ufo.danni.applicati.push('quota');
@@ -481,10 +486,10 @@ test('un castello distrutto resta distrutto nel giro dopo: il viale si percorre,
   assert.deepEqual(seguitoDi(m).castello, tutte);
 });
 
-test('ripartiti, sopra il castello Q non fa scendere: ci si finirebbe dentro', () => {
+test('ripartiti, sopra il castello Z non fa scendere: ci si finirebbe dentro', () => {
   const m = inAlto(); finche(m, () => m.castello.fatto);
-  passo(m, Q, 1 / 60); assert.equal(m.ufo.attesa, null);
-  finche(m, () => m.castello.f < 19); passo(m, Q, 1 / 60); assert.notEqual(m.ufo.attesa, null);
+  passo(m, Q, 1 / 60); assert.equal(m.ufo.passaggio, null);
+  finche(m, () => m.castello.f < 19); passo(m, Q, 1 / 60); assert.ok(m.ufo.passaggio);
 });
 
 // ---- Viale Cavour (0.8.0) ----
@@ -513,8 +518,8 @@ test('chi lascia passare i grattacieli può scendere a metà viale, e chi risale
   passo(m, Q, 1 / 60); corri(m, 3.1); assert.ok(m.castello.dentro);
   assert.ok(corri(m, 4).length >= 0 && m.nemici.some((n) => n.rotta === 'difesa'));
   passo(m, Q, 1 / 60); assert.ok(!m.castello.dentro && !m.castello.fatto);
-  corri(m, 2); assert.equal(m.ufo.quota, 'alta');
-  passo(m, Q, 1 / 60); corri(m, 3.1); assert.ok(m.castello.dentro);
+  corri(m, 1.3); assert.equal(m.ufo.quota, 'alta');
+  corri(m, 2.1); passo(m, Q, 1 / 60); corri(m, 1); assert.ok(m.castello.dentro);
   const u = inAlto(); finche(u, () => u.castello.atteso && u.castello.f < 120); assert.match(allarmeDi(u).testo, /ULTIMA/);
 });
 
@@ -698,14 +703,13 @@ test('a ogni giro gli aerei reggono più colpi', () => {
 test('l\'avviso del castello: grande, con la sirena, e dice sempre la cosa giusta', () => {
   const m = inAlto(); assert.equal(allarmeDi(m), null);
   finche(m, () => m.eventi.some((e) => e.tipo === 'allarme'));
-  assert.match(allarmeDi(m).testo, /PREMI Q$/);
+  assert.match(allarmeDi(m).testo, /PREMI Z$/);
   finche(m, () => m.castello.aspetta !== null);
   const sirene = corri(m, 11).filter((e) => e.tipo === 'allarme').length;
   assert.equal(sirene, 2, 'la sirena insiste');
-  assert.match(allarmeDi(m).testo, /PREMI Q +[34]$/);
+  assert.match(allarmeDi(m).testo, /PREMI Z +[34]$/);
   m.ufo.danni.applicati.push('scudo', 'quota'); assert.match(allarmeDi(m).testo, /BLOCCATA/); m.ufo.danni.applicati.length = 0;
-  passo(m, Q, 1 / 60); assert.match(allarmeDi(m).testo, /SI SCENDE FRA 3/);
-  finche(m, () => m.castello.dentro); assert.equal(allarmeDi(m), null);
+  passo(m, Q, 1 / 60); assert.ok(m.castello.dentro); assert.equal(allarmeDi(m), null);
   const g = inAlto(); finche(g, () => g.castello.fatto); assert.equal(allarmeDi(g), null);
 });
 

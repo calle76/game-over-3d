@@ -4,8 +4,9 @@
 export const CAMPO = { xMax: 27, fMin: 13, fMax: 57, fNascita: 82, fUscita: 3, fVisibile: 72 };  // fVisibile: bordo alto dello schermo
 export const QUOTA_ALTA = 34;
 export const QUOTA_BASSA = 8;
-export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza del cambio
-export const DURATA_PASSAGGIO = 1.8;  // secondi per scendere o salire
+export const RIPOSO_QUOTA = 2.0;      // secondi dopo l'arrivo in cui Z non risponde: nel passaggio non si viene colpiti, sarebbe una schivata gratis
+export const DURATA_PASSAGGIO = 1.2;  // secondi per scendere o salire
+export const RINASCITA = 1.5;         // secondi fra l'esplosione e la navicella nuova
 export const VELOCITA_UFO = 25;
 export const INERZIA_UFO = 0.15;     // secondi per prendere velocità: la navicella ha un peso
 // Modi di volare, si cambiano con V. Il primo è quello semplice: il tasto comanda la velocità.
@@ -36,7 +37,7 @@ export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44 };  // bersaglio agganciato:
 // ---- Viale Cavour e castello, visti da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----
 export const ASSALTO = {
   entra: 415, ferma: 62,            // distanza dal castello: dove comincia la scena (prima dei grattacieli) e dove ci si ferma
-  anticipo: 50, ultima: 85,         // in alto: Q vale già un po' prima dei grattacieli, e fin quasi al castello
+  anticipo: 50, ultima: 85,         // in alto: Z vale già un po' prima dei grattacieli, e fin quasi al castello
   corsa: 1.8,                       // ci si avvicina più in fretta del volo normale
   pazienza: 15,                     // secondi in cui il mondo aspetta chi è ancora in alto, come nel 2D
   planata: { da: 345, a: 265, alta: 20, bassa: 9, stretto: 5 },  // fra i grattacieli si passa alti e dritti, poi si scende sul viale

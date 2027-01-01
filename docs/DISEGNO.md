@@ -4,9 +4,9 @@
 
 **Due strati** (deciso nell'ottobre 2026): uno di base, leggero e sempre presente nella quota in cui si trova il giocatore («dove sto, gioco»); sopra, le coreografie: raccogli le bombe in alto, scendi a spenderle, risali. Il blocco della quota fa perdere la coreografia, non la partita.
 
-**Quote:** alta (34) e bassa (8). Q prenota, dopo 3 secondi si parte, Q annulla. Nel passaggio non si viene colpiti.
+**Quote:** alta (34) e bassa (8). Z parte subito (1,2 secondi); nel passaggio non si viene colpiti, quindi dopo l'arrivo Z riposa 2 secondi, senza dirlo a schermo.
 
-**Danni:** scudo, poi stabilizzatori, motore e arma in ordine sparso, poi quota (blocca Q), poi nucleo (una vita). La riparazione parte sempre dalla quota.
+**Danni:** scudo, poi stabilizzatori, motore e arma in ordine sparso, poi quota (blocca Z), poi nucleo (una vita: la navicella esplode e dopo 1,5 secondi arriva la nuova). La riparazione parte sempre dalla quota.
 
 **Armi:** cinque livelli di proiettili. Niente laser, niente missili a ricerca per il giocatore.
 
