@@ -4,7 +4,7 @@ import * as R from './regole.js';
 import { FERRARA, POSTI } from './livelli.js';
 
 // seguito: ciò che ci si porta dal giro prima { giro, generazione, punti, vite, arma, bombe, castello: parti già crollate }
-export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {} } = {}) {
+export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {}, volo = 0 } = {}) {
   const caso = R.creaCaso(seme);
   let id = 1;
   const terra = livello.siti.flatMap((q) => [
@@ -19,8 +19,10 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
     } : null,
     bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
+    volo,  // modo di volare: posto in R.VOLI
     ufo: {
       x: 0, f: 22, y: R.QUOTA_ALTA, vx: 0, vf: 0, quota: 'alta',
+      ala: 0, gas: 0, ariaX: 0, ariaF: 0,  // inclinazione da -1 a 1, motore, sobbalzi: solo nei modi di volare col peso
       passaggio: null,      // { da, a, t } mentre si cambia quota
       attesa: null,         // secondi mancanti alla partenza, se il cambio è prenotato
       danni: R.creaDanni(caso), vite: seguito.vite || R.VITE, arma: seguito.arma || 1, armaPersa: 0,
@@ -68,17 +70,28 @@ function muoviUfo(m, c, dt) {
   const df = (u[asse] <= min && c.df < 0) || (u[asse] >= max && c.df > 0) ? 0 : c.df;
   const lungo = Math.hypot(dx, df);
   const k = lungo > 1 ? 1 / lungo : 1;
-  const morbido = 1 - Math.exp(-dt / R.INERZIA_UFO);
-  u.vx += (dx * k * R.VELOCITA_UFO - u.vx) * morbido;
-  u.vf += (df * k * R.VELOCITA_UFO - u.vf) * morbido;
+  const V = R.VELOCITA_UFO, volo = R.VOLI[m.volo], quanto = (tempo) => 1 - Math.exp(-dt / tempo);
+  if (!volo.ala) {
+    u.vx += (dx * k * V - u.vx) * quanto(R.INERZIA_UFO);
+    u.vf += (df * k * V - u.vf) * quanto(R.INERZIA_UFO);
+  } else {
+    u.ala += (dx * k - u.ala) * quanto(volo.ala);
+    u.gas = df * k;
+    u.vx += (u.ala * V - u.vx) * quanto(volo.slancio);
+    u.vf += (u.gas * V - u.vf) * quanto(volo.spinta);
+    // l'aria non è mai ferma: in basso balla di più
+    const forza = volo.aria * (u.quota === 'bassa' ? 1 : 0.55), t = m.t;
+    u.ariaX = forza * (Math.sin(t * 2.1) + Math.sin(t * 5.3 + 1) * 0.6 + Math.sin(t * 11.7 + 2) * 0.3);
+    u.ariaF = forza * 0.6 * (Math.sin(t * 1.7 + 3) + Math.sin(t * 6.1) * 0.5);
+  }
   // Danni a stabilizzatori e motore: si va piano da un lato solo.
-  const lato = u.danni.dettagli.stabilizzatori, verso = u.danni.dettagli.motore;
+  const lato = u.danni.dettagli.stabilizzatori, spinge = u.danni.dettagli.motore;
   const fx = lato && Math.sign(u.vx) === lato ? R.LENTO_SE_ROTTO : 1;
-  const ff = verso && Math.sign(u.vf) === verso ? R.LENTO_SE_ROTTO : 1;
-  u.x = Math.max(-xMax, Math.min(xMax, u.x + u.vx * fx * dt));
+  const ff = spinge && Math.sign(u.vf) === spinge ? R.LENTO_SE_ROTTO : 1;
+  u.x = Math.max(-xMax, Math.min(xMax, u.x + (u.vx * fx + u.ariaX) * dt));
   const guida = A && planata(m.castello.f);
   if (guida) u.y += Math.max(-9 * dt, Math.min(11 * dt, (guida - u.y) * dt * 2.5));  // sull'imbocco del viale l'altezza la tiene il mezzo
-  else u[asse] = Math.max(min, Math.min(max, u[asse] + u.vf * ff * dt * (A ? 0.6 : 1)));
+  else u[asse] = Math.max(min, Math.min(max, u[asse] + (u.vf * ff + u.ariaF) * dt * (A ? 0.6 : 1)));
   if (A) u.f += (A.f - u.f) * Math.min(1, dt * 2);
   if (u.invulnerabile > 0) u.invulnerabile -= dt;
 }

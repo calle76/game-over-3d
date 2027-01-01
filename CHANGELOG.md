@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.9.0 (1 gennaio 2027): tre modi di volare
+- Il tasto V cambia il modo di volare, anche a metà partita: 1 PRONTO (quello di sempre), 2 PESANTE, 3 SIMULAZIONE. La scelta resta.
+- Nei modi 2 e 3 la navicella prima si inclina e poi scivola, l'aria la fa sobbalzare (di più in basso), le punte delle ali lasciano scie nelle virate strette, motori e visuale seguono.
+- Il tasto T mostra anche i grattacieli.
+
 ## 0.8.2 (1 gennaio 2027): si colpisce ciò che sta nel cerchio
 - Visto da dietro, l'aggancio è più largo: basta puntare verso l'aereo, e resta su di lui mentre si sposta. I colpi gli vanno incontro anche di lato.
 - Senza bersaglio il cerchio sparisce: resta solo il puntino davanti al muso. Di fronte a una torre, un aereo di lato non ruba la mira.

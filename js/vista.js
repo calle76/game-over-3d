@@ -6,7 +6,7 @@ import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
 import { creaCastello } from './castello.js';
 import { creaEffetti, suolo } from './effetti.js';
 import { cieloRiflesso, traccia, globo } from './pitture.js';
-import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, ASSALTO } from './regole.js';
+import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, VELOCITA_UFO, VOLI, ASSALTO } from './regole.js';
 
 const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
 const DIETRO = { fov: 62, alto: 5.5, indietro: 15, passaggio: 2 };  // visuale da dietro la navicella, per il castello
@@ -135,7 +135,7 @@ export function creaVista(tela, qualita = 'media') {
     orizzonte.visible = mirino.visible = puntino.visible = false;
   }
 
-  let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0, vxPrima = 0, yPrima = 0;
+  let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
   const punto = new THREE.Vector3();
 
   function leggiEventi(m) {
@@ -180,16 +180,21 @@ export function creaVista(tela, qualita = 'media') {
     ufo.gruppo.position.set(u.x, u.y + Math.sin(tempo * 2.2) * 0.12, -u.f);
     // si inclina perché sta virando, non perché si sposta: conta quanto accelera di lato
     const spinta = Math.max(-1, Math.min(1, (u.vx - vxPrima) / dt / 130)); vxPrima = u.vx;
-    rollio += (-u.vx * 0.021 - spinta * 0.42 - rollio) * Math.min(1, dt * 8);
+    const volo = VOLI[m.volo];
+    if (volo.ala) rollio = -u.ala * volo.piega - u.ariaX * 0.035;  // qui l'inclinazione è vera: è lei che fa virare
+    else rollio += (-u.vx * 0.021 - spinta * 0.42 - rollio) * Math.min(1, dt * 8);
+    // virata stretta: l'aria si condensa alle punte delle ali
+    const carico = volo.ala ? Math.abs(u.ala - u.vx / VELOCITA_UFO) : 0;
+    if (carico > 0.42 && !m.finita) for (const k of [-1, 1]) effetti.condensa(u.x + k * 2.9 * Math.cos(rollio), u.y + k * 2.9 * Math.sin(rollio), -u.f + 1.2, Math.min(1, carico));
     const picchiata = u.passaggio ? Math.sin(u.passaggio.t * Math.PI) * (u.passaggio.a === 'bassa' ? -0.5 : 0.5) : 0;
     const cala = m.castello?.dentro ? Math.max(-0.5, Math.min(0.4, (u.y - yPrima) / dt * 0.05)) : 0; yPrima = u.y;  // nella planata il muso segue la discesa
-    beccheggio += (-u.vf * 0.008 + picchiata + cala - beccheggio) * Math.min(1, dt * 7);
+    beccheggio += (-u.vf * 0.008 - (volo.ala ? (u.gas - u.vf / VELOCITA_UFO) * 0.16 : 0) + picchiata + cala - beccheggio) * Math.min(1, dt * 7);
     ufo.gruppo.rotation.set(beccheggio + Math.sin(tempo * 1.3) * 0.012, -u.vx * 0.006, rollio + Math.sin(tempo * 1.7) * 0.02);
     // fiamme: si allungano andando avanti; coi motori rovinati singhiozzano
     const rotto = u.danni.applicati.includes('motore');
     ufo.fiamme.forEach((f, i) => {
       const guasto = rotto && (i ? 1 : -1) === (u.danni.dettagli.motore || 1);
-      const k = (0.8 + u.vf * 0.014 + (u.passaggio ? 0.5 : 0) + Math.random() * 0.22) * (guasto ? 0.25 + 0.35 * Math.random() : 1);
+      const k = (0.8 + u.vf * 0.014 + u.gas * 0.45 + (u.passaggio ? 0.5 : 0) + Math.random() * 0.22) * (guasto ? 0.25 + 0.35 * Math.random() : 1);
       f.scale.set(0.9 + Math.random() * 0.12, 0.9 + Math.random() * 0.12, Math.max(0.15, k));
     });
     lampoScudo = Math.max(0, lampoScudo - dt * 2);
@@ -205,7 +210,7 @@ export function creaVista(tela, qualita = 'media') {
     tempo += dt;
     const u = m.ufo;
     const nuovo = m !== ultimo;
-    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); dopo.length = 0; dietro = 0; }
+    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); dopo.length = 0; dietro = 0; segue = u.x; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (m.castello?.dentro ? dt : -dt) / DIETRO.passaggio));
@@ -288,12 +293,14 @@ export function creaVista(tela, qualita = 'media') {
     // ---- Telecamera e sole ----
     tremito = Math.max(0, tremito - dt * 2.6);
     const t = tremito * tremito * 0.55;
-    camera.position.set(Math.max(-LATO_MAX, Math.min(LATO_MAX, u.x)) + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
+    // col peso la telecamera resta un po' indietro nelle virate
+    segue = VOLI[m.volo].ala ? segue + (u.x - segue) * (1 - Math.exp(-dt / 0.14)) : u.x;
+    camera.position.set(Math.max(-LATO_MAX, Math.min(LATO_MAX, segue)) + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
     orizzonte.visible = quanto > 0;
     if (quanto > 0) {
       // dietro e un po' sopra la navicella, guardando le mura
-      occhio.position.set(u.x * 0.86 + (Math.random() - 0.5) * t, Math.min(u.y, 15) * 0.55 + Math.max(0, u.y - 15) * 1.1 + 4.4 + DIETRO.alto + (Math.random() - 0.5) * t, -u.f + DIETRO.indietro);
+      occhio.position.set(segue * 0.86 + (Math.random() - 0.5) * t, Math.min(u.y, 15) * 0.55 + Math.max(0, u.y - 15) * 1.1 + 4.4 + DIETRO.alto + (Math.random() - 0.5) * t, -u.f + DIETRO.indietro);
       occhio.lookAt(u.x * 0.62, 8.5, -62);
       camera.position.lerp(occhio.position, quanto);
       camera.quaternion.slerp(occhio.quaternion, quanto);

@@ -8,6 +8,14 @@ export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza de
 export const DURATA_PASSAGGIO = 1.8;  // secondi per scendere o salire
 export const VELOCITA_UFO = 25;
 export const INERZIA_UFO = 0.15;     // secondi per prendere velocità: la navicella ha un peso
+// Modi di volare, si cambiano con V. Il primo è quello semplice: il tasto comanda la velocità.
+// Negli altri il tasto comanda l'ala e il motore: prima ci si inclina, poi si scivola. Secondi per inclinarsi (ala),
+// per prendere e perdere velocità di lato (slancio) e in avanti (spinta); aria: forza dei sobbalzi; piega: quanto si inclina.
+export const VOLI = [
+  { nome: 'PRONTO' },
+  { nome: 'PESANTE', ala: 0.09, slancio: 0.26, spinta: 0.28, aria: 1, piega: 0.75 },
+  { nome: 'SIMULAZIONE', ala: 0.18, slancio: 0.45, spinta: 0.5, aria: 2.4, piega: 1 },
+];
 export const SPINTA_NEMICI = 90;     // quanto in fretta un aereo può cambiare velocità di lato: niente scatti da insetto
 export const VELOCITA_TERRENO = 5.5;  // ben più lento dei nemici: altrimenti sembrano fermi sul terreno e l'ombra non si muove
 export const VELOCITA_COLPO = 62;

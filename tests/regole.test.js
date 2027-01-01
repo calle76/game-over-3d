@@ -648,6 +648,36 @@ test('gli aerei hanno un peso: di lato nessuno scatta, e la navicella prende vel
   corri(u, 0.4, { ...FERMO, dx: 1 }); assert.ok(u.ufo.vx > R.VELOCITA_UFO * 0.9);
 });
 
+test('modi di volare: col peso prima ci si inclina e poi si scivola, e più è simulazione più si scivola', () => {
+  const prova = (volo) => {
+    const m = creaMondo({ seme: 1, volo, immortale: true }); m.livello = { ...m.livello, scaletta: [] }; m.ufo.x = -12;
+    passo(m, { ...FERMO, dx: 1 }, 1 / 60); const inizio = { ala: m.ufo.ala, vx: m.ufo.vx };
+    for (let i = 0; i < 24; i++) passo(m, { ...FERMO, dx: 1 }, 1 / 60);
+    const ala = m.ufo.ala, x = m.ufo.x; assert.ok(x > -10, `volo ${volo}: dopo 0,4 secondi si è già spostata`);
+    for (let i = 0; i < 90; i++) passo(m, FERMO, 1 / 60);
+    return { inizio, ala, scivola: m.ufo.x - x, resta: Math.abs(m.ufo.ala) };
+  };
+  const [pronto, pesante, simula] = [0, 1, 2].map(prova);
+  assert.equal(pronto.ala, 0, 'il primo modo è quello di sempre');
+  for (const p of [pesante, simula]) { assert.ok(p.inizio.ala > 0.05 && p.inizio.vx / R.VELOCITA_UFO < p.inizio.ala / 3, 'prima l\'ala, poi la velocità'); assert.ok(p.ala > 0.8 && p.resta < 0.02); }
+  assert.ok(pronto.scivola + 1.5 < pesante.scivola && pesante.scivola + 1.5 < simula.scivola, `${pronto.scivola} ${pesante.scivola} ${simula.scivola}`);
+});
+
+test('modi di volare: aria e bordi', () => {
+  const balla = (volo, quota) => {
+    const m = creaMondo({ seme: 1, volo, immortale: true }); m.livello = { ...m.livello, scaletta: [] }; Object.assign(m.ufo, { quota, y: quota === 'bassa' ? 8 : 34 });
+    let min = 99, max = -99; for (let i = 0; i < 900; i++) { passo(m, FERMO, 1 / 60); min = Math.min(min, m.ufo.x); max = Math.max(max, m.ufo.x); }
+    return max - min;
+  };
+  assert.equal(balla(0, 'bassa'), 0);
+  assert.ok(balla(2, 'bassa') > balla(2, 'alta') && balla(2, 'alta') > balla(1, 'alta') && balla(2, 'bassa') < 6, 'sobbalza, ma resta dov\'è');
+  for (const volo of [1, 2]) {  // dopo aver spinto contro il bordo si torna indietro subito, senza smaltire lo slancio
+    const m = creaMondo({ seme: 1, volo, immortale: true }); m.livello = { ...m.livello, scaletta: [] };
+    corri(m, 4, { ...FERMO, dx: 1, df: 1 }); assert.ok(m.ufo.x >= R.CAMPO.xMax - 1 && m.ufo.x <= R.CAMPO.xMax && m.ufo.f <= R.CAMPO.fMax);
+    corri(m, 0.6, { ...FERMO, dx: -1, df: -1 }); assert.ok(m.ufo.x < R.CAMPO.xMax - 2 && m.ufo.f < R.CAMPO.fMax - 2);
+  }
+});
+
 test('a ogni giro gli aerei reggono più colpi', () => {
   const hp = (generazione, aspetto) => { const m = creaMondo({ seme: 4, seguito: { generazione } }); m.livello = { ...m.livello, scaletta: ['pazzo', 'asso', 'convoglio'].map((cosa) => ({ t: 0, quota: 'alta', cosa, x: 0 })) }; passo(m, FERMO, 1 / 60); return m.nemici.find((n) => n.aspetto === aspetto).hp; };
   for (const a of ['pazzo', 'asso', 'trasportatore']) assert.ok(hp(1, a) > hp(0, a), a);

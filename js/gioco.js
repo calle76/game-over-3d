@@ -1,6 +1,6 @@
 // GIOCO: tiene insieme tutto. Fasi: titolo, partita, pausa, fine, misura.
 import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello } from './mondo.js';
-import { GENERAZIONI, premio } from './regole.js';
+import { GENERAZIONI, VOLI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
 import { creaSuoni } from './suoni.js';
@@ -9,11 +9,15 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.8.2';
+export const VERSIONE = '0.9.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
   try { const q = localStorage.getItem('go3d-qualita'); return QUALITA.includes(q) ? q : 'media'; } catch { return 'media'; }
+}
+
+function leggiVolo() {
+  try { return VOLI[localStorage.getItem('go3d-volo')] ? Number(localStorage.getItem('go3d-volo')) : 0; } catch { return 0; }
 }
 
 export function avviaGioco() {
@@ -25,6 +29,22 @@ export function avviaGioco() {
   const tempo = creaTempo();
   $('versione').textContent = VERSIONE;
   $('qualita').textContent = leggiQualita();
+  let volo = leggiVolo();
+  function scriviVolo() {
+    $('volo').textContent = `${volo + 1} ${VOLI[volo].nome}`;
+    $('danni').parentElement.dataset.nome = `STATO DEL MEZZO · VOLO ${volo + 1}`;
+  }
+  scriviVolo();
+  // V: il modo di volare cambia subito, anche a metà partita, e resta scelto
+  function cambiaVolo() {
+    volo = (volo + 1) % VOLI.length;
+    try { localStorage.setItem('go3d-volo', volo); } catch { /* memoria del browser non disponibile */ }
+    scriviVolo();
+    if (fase === 'titolo') return;
+    mondo.volo = volo;
+    Object.assign(mondo.ufo, { ala: 0, gas: 0, ariaX: 0, ariaF: 0 });
+    schermo.messaggio(`VOLO ${volo + 1}: ${VOLI[volo].nome}`);
+  }
 
   function vai(nuova) {
     fase = nuova;
@@ -38,7 +58,7 @@ export function avviaGioco() {
     schermo.riquadro({ titolo: 'titolo', pausa: 'pausa', fine: 'fine', esito: 'misura' }[fase] || '');
   }
   function inizia(seme = (Math.random() * 1e9) | 0, seguito = {}) {
-    mondo = creaMondo({ seme, seguito });
+    mondo = creaMondo({ seme, seguito, volo });
     schermo.pulisci();
     schermo.messaggio(mondo.giro > 1 ? `GIRO ${mondo.giro}: IN VOLO ${GENERAZIONI[mondo.generazione].nome}` : 'SORVOLO AUTORIZZATO', mondo.generazione ? 'male' : '');
     avvisoAudio = false;
@@ -77,6 +97,7 @@ export function avviaGioco() {
     const t = c.premuti;
     if (t.size) suoni.avvia();
     if (t.has('KeyM')) schermo.messaggio(suoni.alternaMuto() ? 'AUDIO SPENTO' : 'AUDIO ACCESO');
+    if (t.has('KeyV') && ['titolo', 'partita', 'pausa'].includes(fase)) cambiaVolo();
     // alla fine si aspetta un secondo: chi sta ancora sparando non deve saltare il rapporto
     const via = (t.has('Space') || t.has('Enter')) && (fase !== 'fine' || performance.now() - daQuando > 1000);
     if (fase === 'titolo' || fase === 'fine') {
@@ -138,8 +159,8 @@ export function avviaGioco() {
     prima = ora;
     fotogramma(Math.min(ms / 1000, 0.1));
     if (misura) {
-      // a metà misura si va al castello, la parte più pesante
-      if (!misuraCastello && misura.secondi() > 32) { misuraCastello = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlCastello(mondo, 290); }
+      // presto si va ai grattacieli, poi viale e castello: la parte più pesante
+      if (!misuraCastello && misura.secondi() > 22) { misuraCastello = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlCastello(mondo, 400); }
       const testo = misura.segna(ms, VERSIONE);
       if (testo) mostraEsito(testo);
     }

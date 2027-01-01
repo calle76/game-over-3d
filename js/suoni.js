@@ -149,7 +149,7 @@ export function creaSuoni() {
     motore(m, acceso) {
       if (!motore || ctx.state !== 'running') return;
       const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 28);
-      const spinta = v * 0.4 + (m.ufo.passaggio ? 0.45 : 0);
+      const spinta = v * 0.4 + Math.max(0, m.ufo.gas) * 0.3 + Math.abs(m.ufo.ala) * 0.15 + (m.ufo.passaggio ? 0.45 : 0);
       motore.g.gain.setTargetAtTime(acceso ? 0.14 + spinta * 0.08 : 0, t, 0.1);
       for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + spinta * 0.3), t, 0.35);
       motore.filtri[1].f.frequency.setTargetAtTime(motore.filtri[1].hz * (1 + spinta * 1.2), t, 0.3);

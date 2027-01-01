@@ -57,6 +57,14 @@ test(`partite normali, ${SEMI} semi`, () => {
   assert.ok(riga.vuotoMax < 4, `buco di ${riga.vuotoMax.toFixed(1)} secondi`);
 });
 
+test('con ogni modo di volare il livello si gioca fino in fondo', () => {
+  for (const volo of [1, 2]) {
+    const p = [1, 2, 3].map((seme) => gioca(seme, {}, { volo }));
+    console.log(`volo ${volo}: colpiti`, media(p.map((r) => r.colpiti)).toFixed(1));
+    for (const r of p) assert.ok(r.m.esito === 'compiuta' && r.m.castello.parti.every((q) => q.giu) && r.colpiti < 20, `volo ${volo}`);
+  }
+});
+
 test('pacifista: nessun atto ostile, ma i nemici sparano', () => {
   const p = Array.from({ length: SEMI }, (_, i) => gioca(i + 1, { pacifista: true }));
   assert.ok(p.every((r) => r.m.attiOstili === 0 && r.m.abbattuti === 0 && r.spari === 0));

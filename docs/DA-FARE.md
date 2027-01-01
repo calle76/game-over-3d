@@ -8,8 +8,9 @@ Fatto nella 0.5.0: castello visto da dietro, centro di Ferrara, abitacolo coi mo
 Fatto nella 0.6.0: caratteri dei nemici (pazzo, asso, cacciatore, scorte, coppie), case e alberi che crollano, schegge, periferia fra campagna e città.
 Fatto nella 0.7.0: fuoco e rottami veri, avviso grande con la sirena, inerzia e virate, scorte e pazzo che fanno in tempo ad agire, motore a turbina.
 Fatto nella 0.8.0: entrata da viale Cavour fra i grattacieli, castello, Giovecca, arco e mura.
-1. Ale prova la 0.8.0: la planata è come la immaginava? Durata del viale? il volo è più credibile? Scorte e pazzo si fanno sentire? Tasto T anche con la grafica alta.
-2. Boss di prima generazione, indebolito dai bersagli colpiti; ritiro pacifista. Briefing.
+Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va avanti solo col suo sì. L'idea completa è in `STORIA.md`.
+1. Fondamenta, in quest'ordine: a) volo con il peso: fatto nella 0.9.0 con tre modi (tasto V), Ale deve provarli e scegliere; b) scorrimento più lento, meno nemici e più duri; c) spari, da vedere e da sentire; d) visuale e durata.
+2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Poi boss del 1946 indebolito dai bersagli colpiti, ritiro pacifista, briefing. Piante che si piegano, vetri.
 3. Formazione corazzata, missili da terra all'antenna.
 4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).
    Suoni: da rivedere tutti, uno per uno.

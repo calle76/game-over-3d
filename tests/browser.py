@@ -66,6 +66,11 @@ with sync_playwright() as p:
             controlla((stato(asse) - prima) * verso > 0.3, f'il tasto {tasto} muove l\'UFO')
         pagina.keyboard.down('Space'); pagina.wait_for_timeout(500)
         controlla(stato('m.colpi.length') > 0, 'SPAZIO spara')
+        # V cambia il modo di volare e dopo tre si torna al primo
+        voli = []
+        for _ in range(3):
+            pagina.keyboard.press('KeyV'); pagina.wait_for_timeout(200); voli.append(stato('m.volo'))
+        controlla(voli == [1, 2, 0] and pagina.locator('#volo').text_content() == '1 PRONTO', f'V cambia il modo di volare {voli}')
         # diagonali, mentre si spara
         for v, o, sv, so in (('KeyK', 'KeyJ', -1, -1), ('KeyI', 'KeyL', 1, 1), ('ArrowDown', 'ArrowLeft', -1, -1), ('KeyS', 'KeyA', -1, -1)):
             pagina.evaluate('__gioco.mondo.ufo.f = 35; __gioco.mondo.ufo.x = 0'); pagina.keyboard.down(v); pagina.wait_for_timeout(150); pagina.keyboard.down(o); pagina.wait_for_timeout(300)
