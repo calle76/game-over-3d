@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.11.1 (1 gennaio 2027): l'aria calda si vede davvero
+- Sulla scheda di Ale l'aria calda non compariva affatto: corretta e controllata lì.
+- Da dietro si vede un solo segno per volta, dove vanno i colpi: il cerchio sul bersaglio, oppure il puntino se non c'è bersaglio.
+
 ## 0.11.0 (1 gennaio 2027): aria calda
 - Dietro i motori l'aria calda fa tremare ciò che si vede attraverso, di più quando si accelera e dietro un motore rotto. Con la grafica bassa non c'è.
 

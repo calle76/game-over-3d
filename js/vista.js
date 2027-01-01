@@ -61,7 +61,7 @@ export function creaVista(tela, qualita = 'media') {
   orizzonte.add(new THREE.Mesh(volta, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })), pianura);
   orizzonte.visible = false;
   scena.add(orizzonte);
-  // Mirino in due pezzi: il puntino sta davanti al muso, il cerchio salta sul bersaglio agganciato, dove vanno i colpi
+  // Mirino in due pezzi: uno solo per volta, dove vanno i colpi. Il puntino davanti al muso se non c'è bersaglio, il cerchio su quello agganciato
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
   const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), puntino = segnale(new THREE.CircleGeometry(0.5, 16), 0x7fe0ff), meta = new THREE.Vector3();
   let agganciato = null, salto = 0;
@@ -258,6 +258,7 @@ export function creaVista(tela, qualita = 'media') {
       const q = m.castello.mira;
       puntino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
       mirino.visible = puntino.visible && !!q;  // niente da colpire, niente cerchio
+      if (q) puntino.visible = false;           // se ne vede uno solo: quello dove vanno i colpi
       const lontano = Math.min(f - 20, 60);
       puntino.position.set(u.x, u.y, -lontano);
       // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo)
