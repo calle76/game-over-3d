@@ -1,6 +1,6 @@
 // SCHERMO: tutto ciò che è scritto sta nelle fasce ai lati, lo schermo di gioco resta libero.
 import { VITE, BOMBE_MAX, GENERAZIONI, generazioneDopo } from './regole.js';
-import { allertaDi } from './mondo.js';
+import { allertaDi, allarmeDi } from './mondo.js';
 
 const $ = (id) => document.getElementById(id);
 const DANNI = [['scudo', 'SCUDO'], ['stabilizzatori', 'STABILIZZATORI'], ['motore', 'MOTORE'], ['arma', 'ARMA'], ['quota', 'QUOTA']];
@@ -58,7 +58,9 @@ export function creaSchermo(suona) {
       scrivi('arma', `LIVELLO ${u.arma}`);
       scrivi('bombe', '●'.repeat(u.bombe) + '○'.repeat(BOMBE_MAX - u.bombe));
       scrivi('abbattuti', String(m.abbattuti));
-      const k = m.castello;
+      const k = m.castello, q = allarmeDi(m);
+      if (q) { scrivi('allarme-titolo', q.titolo); scrivi('allarme-testo', q.testo); }
+      if (prima.allarme !== !!q) { prima.allarme = !!q; $('allarme').hidden = !q; }
       disturbi(u.danni.applicati.length, dt);
       scrivi('quota', k?.dentro ? 'ASSALTO' : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
       scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : k && k.aspetta !== null && u.attesa === null && !u.passaggio ? `SCENDI CON Q: ${Math.ceil(k.aspetta)}` : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');

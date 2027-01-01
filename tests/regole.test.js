@@ -3,7 +3,7 @@ import { creaRovine } from '../js/rovine.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello } from '../js/mondo.js';
+import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, allarmeDi } from '../js/mondo.js';
 import { FERRARA } from '../js/livelli.js';
 import { creaTempo } from '../js/tempo.js';
 
@@ -243,15 +243,15 @@ const sotto = (livello, bombe = 5) => {
 };
 const abbatti = (m) => { for (let i = 0; i < 40 && m.nemici.length; i++) { const n = m.nemici[0]; m.colpi.push({ x: n.x, f: n.f, y: n.y, vx: 0, vf: 0, danno: 2 }); passo(m, FERMO, 1 / 60); } };
 
-test('il Trasportatore regge sei colpi e lascia cinque bombe; se ne portano dieci', () => {
+test('il Trasportatore regge otto colpi e lascia cinque bombe; se ne portano dieci', () => {
   const m = vuoto({ livello: { ...VUOTO, scaletta: [{ t: 0, quota: 'alta', cosa: 'convoglio', x: 0 }] } });
   passo(m, FERMO, 1 / 60);
   assert.equal(m.nemici.length, 4, 'uno grosso e tre scorte');
   const capo = m.nemici.find((n) => n.aspetto === 'trasportatore');
   m.nemici = [capo]; capo.f = 50;
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 8; i++) {
     m.colpi.push({ x: capo.x, f: capo.f, y: capo.y, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60);
-    assert.equal(m.raccolte.length, i === 6 ? 5 : 0, `dopo ${i} colpi`);
+    assert.equal(m.raccolte.length, i === 8 ? 5 : 0, `dopo ${i} colpi`);
   }
   assert.ok(m.raccolte.every((r) => r.tipo === 'bomba'));
   for (let i = 0; i < 12; i++) raccogli(m, 'bomba');
@@ -535,6 +535,62 @@ test('abbattuto il Trasportatore, una scorta lo vendica e le altre scappano', ()
   assert.deepEqual(m.nemici.map((n) => n.rotta).sort(), ['fuga', 'fuga', 'punta']);
   assert.ok(quando(m, 'picchiata') > 0);
   corri(m, 6); assert.equal(m.nemici.length, 0);
+});
+
+test('le scorte stanno dietro al Trasportatore e reagiscono al primo colpo, una alla volta', () => {
+  const m = scena('convoglio'); corri(m, 3);
+  const capo = m.nemici[0], scorte = m.nemici.filter((n) => n.capo);
+  assert.ok(scorte.length === 3 && scorte.every((n) => n.f > capo.f + 1), 'non devono fare da bersaglio per prime');
+  capo.hp = 99; m.colpi.push({ x: capo.x, f: capo.f, y: capo.y, vx: 0, vf: 0, danno: 1 });
+  corri(m, 0.1); assert.ok(scorte.every((n) => n.rotta === 'scorta'), 'non tutte di colpo');
+  corri(m, 1.2); assert.deepEqual(scorte.map((n) => n.rotta).sort().filter((r) => r !== 'picchiata' && r !== 'punta'), ['attacco', 'attacco']);
+  const lato = scena('convoglio'); corri(lato, 3);
+  const [una, ...altre] = lato.nemici.filter((n) => n.capo); una.hp = 99;
+  lato.colpi.push({ x: una.x, f: una.f, y: una.y, vx: 0, vf: 0, danno: 1 }); corri(lato, 1.4);
+  assert.ok(altre.every((n) => n.rotta !== 'scorta'), 'colpita una, reagiscono tutte');
+  const quieto = scena('convoglio'); corri(quieto, 4);
+  assert.ok(quieto.nemici.filter((n) => n.capo).every((n) => n.rotta === 'scorta'), 'chi non attacca non le provoca');
+});
+
+test('il pazzo ferito mentre prende la mira si butta subito', () => {
+  const m = scena('pazzo', { x: -9 }), n = m.nemici[0], da = quando(m, 'mira');
+  m.colpi.push({ x: n.x, f: n.f, y: n.y, vx: 0, vf: 0, danno: 1 });
+  assert.ok(quando(m, 'picchiata') - da < 0.3);
+  assert.ok(!n.morto && n.hp === R.PAZZO.hp - 1);
+});
+
+test('gli aerei hanno un peso: di lato nessuno scatta, e la navicella prende velocità in fretta ma non di colpo', () => {
+  for (const cosa of ['coppia', 'asso', 'convoglio', 'pazzo']) {
+    const m = scena(cosa), prima = new Map();
+    for (let i = 0; i < 500; i++) {
+      if (i === 200) for (const n of m.nemici) m.colpi.push({ x: n.x + 0.5, f: n.f - 3, y: n.y, vx: 0, vf: 20, danno: 0.01 });
+      passo(m, FERMO, 1 / 60);
+      for (const n of m.nemici) { assert.ok(Math.abs(n.vx - (prima.get(n) ?? 0)) < 2.6, `${cosa} ${n.rotta}: ${n.vx - prima.get(n)}`); prima.set(n, n.vx); }
+    }
+  }
+  const u = creaMondo({ seme: 1 }); passo(u, { ...FERMO, dx: 1 }, 1 / 60);
+  assert.ok(u.ufo.vx < R.VELOCITA_UFO * 0.2);
+  corri(u, 0.4, { ...FERMO, dx: 1 }); assert.ok(u.ufo.vx > R.VELOCITA_UFO * 0.9);
+});
+
+test('a ogni giro gli aerei reggono più colpi', () => {
+  const hp = (generazione, aspetto) => { const m = creaMondo({ seme: 4, seguito: { generazione } }); m.livello = { ...m.livello, scaletta: ['pazzo', 'asso', 'convoglio'].map((cosa) => ({ t: 0, quota: 'alta', cosa, x: 0 })) }; passo(m, FERMO, 1 / 60); return m.nemici.find((n) => n.aspetto === aspetto).hp; };
+  for (const a of ['pazzo', 'asso', 'trasportatore']) assert.ok(hp(1, a) > hp(0, a), a);
+  assert.ok(R.GENERAZIONI[1].hp > R.GENERAZIONI[0].hp);
+});
+
+test('l\'avviso del castello: grande, con la sirena, e dice sempre la cosa giusta', () => {
+  const m = inAlto(); assert.equal(allarmeDi(m), null);
+  finche(m, () => m.eventi.some((e) => e.tipo === 'allarme'));
+  assert.match(allarmeDi(m).testo, /PREMI Q$/);
+  finche(m, () => m.castello.aspetta !== null);
+  const sirene = corri(m, 11).filter((e) => e.tipo === 'allarme').length;
+  assert.equal(sirene, 2, 'la sirena insiste');
+  assert.match(allarmeDi(m).testo, /PREMI Q +[34]$/);
+  m.ufo.danni.applicati.push('scudo', 'quota'); assert.match(allarmeDi(m).testo, /BLOCCATA/); m.ufo.danni.applicati.length = 0;
+  passo(m, Q, 1 / 60); assert.match(allarmeDi(m).testo, /SI SCENDE FRA 3/);
+  finche(m, () => m.castello.dentro); assert.equal(allarmeDi(m), null);
+  const g = inAlto(); finche(g, () => g.castello.fatto); assert.equal(allarmeDi(g), null);
 });
 
 test('case e alberi: si rompe quello colpito, e poi torna com\'era', () => {

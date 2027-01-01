@@ -7,6 +7,8 @@ export const QUOTA_BASSA = 8;
 export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza del cambio
 export const DURATA_PASSAGGIO = 1.8;  // secondi per scendere o salire
 export const VELOCITA_UFO = 25;
+export const INERZIA_UFO = 0.15;     // secondi per prendere velocità: la navicella ha un peso
+export const SPINTA_NEMICI = 90;     // quanto in fretta un aereo può cambiare velocità di lato: niente scatti da insetto
 export const VELOCITA_TERRENO = 5.5;  // ben più lento dei nemici: altrimenti sembrano fermi sul terreno e l'ombra non si muove
 export const VELOCITA_COLPO = 62;
 export const VELOCITA_COLPO_NEMICO = 21;  // più dei jet più veloci, se no superano i loro colpi
@@ -35,16 +37,17 @@ export const ASSALTO = {
 };
 
 // ---- Caratteri: ognuno si riconosce da come vola, e avvisa prima di fare male ----
-export const PAZZO = { mira: 0.9, velocita: 34, da: 60 };                 // dondola le ali, sceglie dove buttarsi, poi non cambia più idea
+export const PAZZO = { mira: 0.85, velocita: 34, da: 67, hp: 3, slancio: 0.4 };  // dondola le ali, sceglie dove buttarsi, poi non cambia più idea. Ferito, parte subito
+export const SCORTA = { hp: 2, parte: [0.5, 0.2, 0.9] };                 // secondi dal primo colpo al convoglio: sinistra, centro, destra
 export const ASSO = { lontano: 47, resta: 10, segue: 10, schiva: 24, pausaSchivata: 1.7 };  // ti sta davanti, scarta i colpi, spara a coppie
 export const CACCIATORE = { lontano: 42, resta: 8, segue: 5, pausa: 2.6 };  // si ferma a mezz'aria e spara tre colpi; ferito, scappa
 
 // ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----
 export const GENERAZIONI = [
   { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
-  { aspetto: 'pattuglia', velocita: 15, pausa: 1.8, hp: 1, punti: 150, nome: 'PRIMI JET' },
-  { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 2, punti: 200, nome: 'JET A FRECCIA' },
-  { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 2, punti: 250, nome: 'CACCIA NERI' },
+  { aspetto: 'pattuglia', velocita: 15, pausa: 1.8, hp: 2, punti: 150, nome: 'PRIMI JET' },
+  { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 3, punti: 200, nome: 'JET A FRECCIA' },
+  { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 3, punti: 250, nome: 'CACCIA NERI' },
 ];
 export function allerta(bersagli, abbattuti, castello = false) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4 + (castello ? 10 : 0))); }
 export function generazioneDopo(generazione, allertaFinale) {

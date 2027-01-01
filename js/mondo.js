@@ -68,7 +68,7 @@ function muoviUfo(m, c, dt) {
   const df = (u[asse] <= min && c.df < 0) || (u[asse] >= max && c.df > 0) ? 0 : c.df;
   const lungo = Math.hypot(dx, df);
   const k = lungo > 1 ? 1 / lungo : 1;
-  const morbido = 1 - Math.pow(0.82, dt * 60);
+  const morbido = 1 - Math.exp(-dt / R.INERZIA_UFO);
   u.vx += (dx * k * R.VELOCITA_UFO - u.vx) * morbido;
   u.vf += (df * k * R.VELOCITA_UFO - u.vf) * morbido;
   // Danni a stabilizzatori e motore: si va piano da un lato solo.
@@ -110,6 +110,17 @@ function gestisciQuota(m, c, dt) {
 }
 
 // ---- Il castello ----
+// L'avviso grande da mostrare sopra il gioco, o null. Solo per ciò che non si può perdere.
+export function allarmeDi(m) {
+  const c = m.castello, u = m.ufo;
+  if (m.finita || !c?.annunciato || c.dentro || c.fatto || castelloGiu(m)) return null;
+  if (u.quota === 'bassa' && !u.passaggio) return c.avviso > 0 ? { titolo: 'CASTELLO ESTENSE', testo: 'RESTA IN QUOTA BASSA' } : u.attesa !== null ? { titolo: 'CASTELLO ESTENSE', testo: 'Q PER RESTARE BASSO' } : null;
+  if (u.passaggio) return u.passaggio.a === 'bassa' ? null : { titolo: 'CASTELLO ESTENSE', testo: 'APPENA SU, TORNA GIÙ CON Q' };
+  if (u.attesa !== null) return { titolo: 'CASTELLO ESTENSE', testo: `SI SCENDE FRA ${Math.ceil(u.attesa)}` };
+  if (R.haDanno(u.danni, 'quota')) return { titolo: 'CASTELLO ESTENSE', testo: 'QUOTA BLOCCATA: PRENDI UNA RIPARAZIONE' };
+  return { titolo: 'CASTELLO ESTENSE', testo: c.aspetta === null ? 'SCENDI: PREMI Q' : `SCENDI: PREMI Q   ${Math.max(0, Math.ceil(c.aspetta))}` };
+}
+
 export const castelloGiu = (m) => !!m.castello && m.castello.parti.every((p) => p.giu);
 
 function assalto(m, comandi, dt) {
@@ -120,15 +131,18 @@ function assalto(m, comandi, dt) {
   const inBasso = u.quota === 'bassa' && !u.passaggio, sotto = inBasso && u.attesa === null;
   // in basso lo si dice presto (chi ha finito le bombe non deve risalire), in alto 8 secondi prima della fermata
   if (!c.annunciato && c.f < (inBasso ? 250 : R.ASSALTO.ferma + 8 * R.VELOCITA_TERRENO)) {
-    c.annunciato = true;
+    c.annunciato = true; c.avviso = inBasso ? 4 : 0;
+    evento(m, 'allarme');
     evento(m, 'comunicato', { testo: inBasso ? 'CASTELLO ESTENSE IN VISTA: RESTA BASSO' : 'CASTELLO ESTENSE IN VISTA: SCENDI CON Q', tono: 'avviso' });
   }
+  if (c.avviso > 0) c.avviso -= dt;
   if (!c.dentro) {
     if (sotto && c.f <= R.ASSALTO.entra) { entraNelCastello(m); return; }
     if (c.f > R.ASSALTO.ferma) return;
     // Il mondo si ferma e aspetta chi è ancora in alto. Chi ha già premuto Q finisce di scendere.
-    if (c.aspetta === null) { c.aspetta = R.ASSALTO.pazienza; evento(m, 'comunicato', { testo: 'CASTELLO SOTTO DI TE: SCENDI CON Q', tono: 'avviso' }); }
-    c.aspetta -= dt;
+    if (c.aspetta === null) { c.aspetta = R.ASSALTO.pazienza; c.sirena = 5; evento(m, 'allarme'); evento(m, 'comunicato', { testo: 'CASTELLO SOTTO DI TE: SCENDI CON Q', tono: 'avviso' }); }
+    c.aspetta -= dt; c.sirena -= dt;
+    if (c.sirena <= 0 && c.aspetta > 1 && u.attesa === null && !u.passaggio) { c.sirena = 5; evento(m, 'allarme'); }  // finché non ci si decide
     if (c.aspetta <= 0 && u.attesa === null && !u.passaggio) { c.aspetta = null; c.fatto = true; evento(m, 'comunicato', { testo: 'CASTELLO SORVOLATO' }); }
     return;
   }
@@ -230,17 +244,18 @@ const ONDATE = {
   cuneo(m, o) { nasce(m, { x: o.x }); nasce(m, { x: o.x - 5.5, f: 5 }); nasce(m, { x: o.x + 5.5, f: 5 }); },
   // arrivano affiancati, sparano e si aprono, uno per parte
   coppia(m, o) { for (const l of [-1, 1]) nasce(m, { x: o.x + l * 5, rotta: 'apertura', lato: l }); },
-  pazzo(m, o) { Object.assign(nasce(m, { x: o.x, rotta: 'punta' }), { aspetto: 'pazzo', hp: 1, punti: 150, velocita: 19, spara: 1e9 }); },
-  asso(m, o) { Object.assign(nasce(m, { x: o.x, rotta: 'asso' }), { aspetto: 'asso', hp: 4, punti: 400, velocita: 18, pausa: 1.9, spara: 2, resta: R.ASSO.resta, schiva: 0, coppia: false }); },
+  pazzo(m, o) { Object.assign(nasce(m, { x: o.x, rotta: 'punta' }), { aspetto: 'pazzo', hp: R.PAZZO.hp + m.generazione, punti: 150, velocita: 19, spara: 1e9 }); },
+  asso(m, o) { Object.assign(nasce(m, { x: o.x, rotta: 'asso' }), { aspetto: 'asso', hp: 4 + m.generazione, punti: 400, velocita: 18, pausa: 1.9, spara: 2, resta: R.ASSO.resta, schiva: 0, coppia: false }); },
   cacciatore(m, o) {
-    Object.assign(nasce(m, { x: o.lato * 36, rotta: 'cacciatore', lato: o.lato }), { aspetto: 'elicottero', f: 46 + m.caso() * 6, hp: 3, punti: 250, pausa: R.CACCIATORE.pausa, spara: 2.2, resta: R.CACCIATORE.resta, raffica: 0 });
+    Object.assign(nasce(m, { x: o.lato * 36, rotta: 'cacciatore', lato: o.lato }), { aspetto: 'elicottero', f: 46 + m.caso() * 6, hp: 3 + m.generazione, punti: 250, pausa: R.CACCIATORE.pausa, spara: 2.2, resta: R.CACCIATORE.resta, raffica: 0 });
   },
   fila(m, o) { for (let i = 0; i < 4; i++) nasce(m, { x: o.x, f: i * 6, rotta: 'onda' }); },
   taglio(m, o) { nasce(m, { x: o.lato * 37, f: -9, rotta: 'taglio', lato: o.lato }); nasce(m, { x: o.lato * 42, f: -6, rotta: 'taglio', lato: o.lato }); },
   convoglio(m, o) {
     const capo = nasce(m, { x: o.x, f: 7, rotta: 'convoglio' });
-    Object.assign(capo, { aspetto: 'trasportatore', hp: 6, punti: 500, velocita: 6.5, pausa: 1e9, spara: 1e9, largo: 6, lungo: 4 });
-    for (const ox of [-9, 0, 9]) Object.assign(nasce(m, { x: o.x + ox, f: 0, rotta: 'scorta' }), { capo, ox });
+    Object.assign(capo, { aspetto: 'trasportatore', hp: 8 + m.generazione * 2, punti: 500, velocita: 6.5, pausa: 1e9, spara: 1e9, largo: 6, lungo: 4 });
+    // dietro al capo, non davanti: cadrebbero prima di poter reagire
+    for (const ox of [-9, 0, 9]) Object.assign(nasce(m, { x: o.x + ox, f: ox ? 10 : 15, rotta: 'scorta' }), { capo, ox, hp: R.SCORTA.hp + m.generazione, punti: 150, reagisce: R.SCORTA.parte[Math.sign(ox) + 1] });
     evento(m, 'comunicato', { testo: 'TRASPORTATORE IN ARRIVO: PORTA BOMBE', tono: 'avviso' });
   },
   elicottero(m, o) {
@@ -349,11 +364,16 @@ const CARATTERI = {
     n.aspetta -= dt;
     if (n.aspetta > 0) return -3;
     const ang = Math.max(-R.MIRA_MAX, Math.min(R.MIRA_MAX, Math.atan2(u.x - n.x, Math.max(1, n.f - u.f)))), v = R.PAZZO.velocita + m.generazione * 3;
-    n.rotta = 'picchiata'; n.tuffo = [Math.sin(ang) * v, -Math.cos(ang) * v];
+    n.rotta = 'picchiata'; n.tuffo = [Math.sin(ang) * v, -Math.cos(ang) * v]; n.slancio = 0;
     evento(m, 'picchiata', { x: n.x });
-    return n.tuffo[1];
+    return -3;
   },
-  picchiata(m, n, u, dt) { n.x += n.tuffo[0] * dt; return n.tuffo[1]; },
+  // prende velocità nelle due direzioni insieme: la traiettoria resta quella che ha scelto
+  picchiata(m, n, u, dt) { n.slancio = Math.min(1, n.slancio + dt / R.PAZZO.slancio); n.x += n.tuffo[0] * n.slancio * dt; return n.tuffo[1] * n.slancio; },
+  // arriva di lato e vira verso il basso, come un aereo vero: la velocità è sempre la stessa, cambia la direzione
+  taglio(m, n, u, dt) { const a = Math.min(1.4, 0.3 + n.t * 0.34), v = n.velocita * 1.35; n.x -= n.lato * Math.cos(a) * v * dt; return -Math.sin(a) * v; },
+  // la scorta che molla il convoglio: si allarga, poi rientra puntando la navicella
+  attacco(m, n, u, dt) { n.x += (n.t < 0.9 ? n.lato * 15 : Math.max(-12, Math.min(12, (u.x - n.x) * 1.5))) * dt; return -n.velocita * Math.min(1, 0.5 + n.t * 0.4); },
   asso(m, n, u, dt) {
     const A = R.ASSO;
     if (n.f > A.lontano + 8) return undefined;
@@ -384,7 +404,7 @@ function muoviNemici(m, dt) {
     const mossa = CARATTERI[n.rotta]?.(m, n, u, dt);  // i caratteri decidono da soli x e velocità
     if (mossa !== undefined) { /* già mosso */ }
     else if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 1.6) * 7;
-    else if (n.rotta === 'taglio') n.x -= n.lato * 15 * dt;
+    else if (n.rotta === 'dritta') n.x += Math.sin(n.t * 0.9) * 2.4 * dt;  // nessuno vola su un righello; il gruppo ondeggia insieme
     else if (n.rotta === 'elicottero') n.x -= n.lato * 8 * dt;
     else if (n.rotta === 'via') n.x += n.lato * 45 * dt;
     else if (n.rotta === 'difesa') {  // si alzano sopra le torri, contro il cielo, poi scendono verso la navicella
@@ -394,10 +414,16 @@ function muoviNemici(m, dt) {
       if (n.capo.morto) {  // abbattuto il capo: quella di mezzo lo vendica, le altre scappano di lato
         if (n.ox) { n.rotta = 'fuga'; n.lato = Math.sign(n.ox); } else { n.rotta = 'punta'; n.aspetta = R.PAZZO.mira; n.spara = 1e9; evento(m, 'mira', { x: n.x }); }
       } else if (n.capo.f <= R.CAMPO.fUscita) n.rotta = 'dritta';
+      else if (n.capo.allarme && (n.reagisce -= dt) <= 0) {  // colpito il convoglio: una alla volta si staccano e attaccano
+        if (n.ox) { n.rotta = 'attacco'; n.lato = Math.sign(n.ox); n.t = 0; n.spara = 1.1; } else { n.rotta = 'punta'; n.aspetta = R.PAZZO.mira; n.spara = 1e9; evento(m, 'mira', { x: n.x }); }
+      }
       else n.x = n.capo.x + n.ox;
     }
-    n.vx = (n.x - xPrima) / dt;
-    n.vf = mossa ?? { taglio: -12.5, elicottero: -2, scorta: -6.5 }[n.rotta] ?? -n.velocita;
+    // un aereo ha un peso: di lato accelera e frena, non scatta
+    const voluta = (n.x - xPrima) / dt, scatto = (n.rotta === 'asso' ? 1.6 : 1) * R.SPINTA_NEMICI * dt;
+    n.vx = ['onda', 'picchiata', 'taglio', 'elicottero'].includes(n.rotta) ? voluta : verso(n.vx, voluta, scatto);
+    n.x = xPrima + n.vx * dt;
+    n.vf = mossa ?? { elicottero: -2, scorta: -6.5 }[n.rotta] ?? -n.velocita;
     n.f += n.vf * dt;
     n.spara -= dt;
     const difesa = n.rotta === 'difesa', inCampo = n.f < (difesa ? 90 : R.CAMPO.fVisibile) && Math.abs(n.x) < 29;
@@ -446,6 +472,8 @@ function controllaUrti(m) {
     c.usato = true;
     n.hp -= c.danno;
     m.attiOstili++;
+    if (n.capo) n.capo.allarme = true; else if (n.aspetto === 'trasportatore') n.allarme = true;
+    if (n.rotta === 'punta' && n.aspetta > 0.1) n.aspetta = 0.1;  // colpito mentre prende la mira: si butta subito
     if (n.hp <= 0) abbatti(m, n);
     else evento(m, 'ammaccato', { id: n.id, x: n.x, f: n.f, y: n.y });
   }

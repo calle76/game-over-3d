@@ -57,14 +57,14 @@ Distruggere aiuta adesso e costa dopo: il boss si indebolisce, ma la Terra impar
 ## I nemici nel tempo
 Dentro Ferrara la generazione resta la prima, con l'elica; i jet della 0.3 diventano i nemici dei livelli dopo. Finché c'è un livello solo, arrivano nel giro successivo, secondo quanto si è distrutto.
 
-## I caratteri (0.6.0)
+## I caratteri (0.6.0, rivisti nella 0.7.0)
 Ognuno si riconosce da colore e volo, e avvisa prima di fare male.
 | Chi | Come si riconosce | Cosa fa | Come si batte |
 |---|---|---|---|
 | Pattuglia | verde, in gruppo | scende e spara; le coppie poi si aprono ai lati | sparare presto |
-| Pazzo | rosso, dondola le ali | si butta dove eri | spostarsi dopo la sirena, o colpirlo mentre mira |
+| Pazzo | rosso, dondola le ali | si butta dove eri | spostarsi dopo la sirena; regge 3 colpi, e se lo ferisci parte subito |
 | Asso | bianco e blu | ti resta davanti, scarta un colpo ogni 1,7 secondi | insistere: il secondo colpo arriva |
-| Scorta | accanto al Trasportatore | morto il capo, una si vendica e due scappano | prima le scorte, o pronti a schivare |
+| Scorta | dietro al Trasportatore | al primo colpo sul convoglio una si butta, due si allargano e attaccano; se il capo muore prima, due scappano | schivare appena si è sparato |
 | Elicottero | attraversa | spara un colpo, innocuo: è il primo incontro | |
 | Cacciatore | si ferma a mezz'aria | tre colpi in fila, ferito scappa | spostarsi e finirlo in fretta |
 

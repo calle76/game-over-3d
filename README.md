@@ -12,6 +12,6 @@ Sparatutto 3D che si gioca nel browser. Tu sei l'invasore.
 | Q | cambia quota |
 | P / M | pausa / audio |
 
-Versione 0.5: primo livello, Ferrara, con bombe, bersagli a terra e assalto al castello; il boss deve ancora arrivare. Usa [three.js](https://threejs.org) (licenza MIT, in `lib/LICENZA-three.txt`).
+Versione 0.7: primo livello, Ferrara, con bombe, bersagli a terra e assalto al castello; il boss deve ancora arrivare. Usa [three.js](https://threejs.org) (licenza MIT, in `lib/LICENZA-three.txt`).
 
 La pianta di Ferrara in `js/pianta.js` viene da [OpenStreetMap](https://www.openstreetmap.org/copyright), © contributori di OpenStreetMap, licenza ODbL.

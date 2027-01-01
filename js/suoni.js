@@ -55,23 +55,26 @@ export function creaSuoni() {
     s.start(t, Math.random()); s.stop(t + durata + 0.02);
   }
 
-  // Motori della navicella: due note quasi uguali che battono fra loro, più il soffio del getto.
+  // Motori della navicella: una turbina. Getto di rumore liscio, fischio acuto che sale con la velocità, un fondo grave.
+  // Niente onde a dente di sega basse: a 60 colpi al secondo l'orecchio sente un'elica.
   function accendiMotore() {
-    const g = ctx.createGain(), f = ctx.createBiquadFilter();
-    g.gain.value = 0;
-    f.type = 'lowpass'; f.frequency.value = 420;
-    const note = [62, 62.9, 124.6].map((hz, i) => {
-      const o = ctx.createOscillator();
-      o.type = i === 2 ? 'triangle' : 'sawtooth';
-      o.frequency.value = hz;
-      o.connect(f); o.start();
+    const g = ctx.createGain(), soffiante = ctx.createBufferSource();
+    g.gain.value = 0; g.connect(uscita);
+    soffiante.buffer = rumore; soffiante.loop = true;
+    const filtri = [['lowpass', 260, 0.5, 1.5], ['bandpass', 950, 0.5, 0.75], ['highpass', 4200, 0.4, 0.05]].map(([tipo, hz, q, forza]) => {
+      const f = ctx.createBiquadFilter(), v = ctx.createGain();
+      f.type = tipo; f.frequency.value = hz; f.Q.value = q; v.gain.value = forza;
+      soffiante.connect(f).connect(v).connect(g);
+      return { f, hz };
+    });
+    soffiante.start();
+    const note = [[1480, 0.05], [2217, 0.022], [110, 0.22]].map(([hz, forza]) => {
+      const o = ctx.createOscillator(), v = ctx.createGain();
+      o.frequency.value = hz; v.gain.value = forza;
+      o.connect(v).connect(g); o.start();
       return { o, hz };
     });
-    const soffiante = ctx.createBufferSource(), fs = ctx.createBiquadFilter(), gs = ctx.createGain();
-    soffiante.buffer = rumore; soffiante.loop = true; fs.type = 'bandpass'; fs.frequency.value = 700; fs.Q.value = 0.6; gs.gain.value = 0.55;
-    soffiante.connect(fs).connect(gs).connect(g); soffiante.start();
-    f.connect(g).connect(uscita);
-    motore = { g, f, note };
+    motore = { g, note, filtri };
   }
 
   const S = {
@@ -117,6 +120,8 @@ export function creaSuoni() {
       soffio({ da: 2200, a: 45, durata: 2.2 * g, forza: 0.6 }); nota({ da: 90, a: 20, durata: 1.8 * g, forza: 0.6 });
       for (let i = 1; i < 6 * g; i++) { soffio({ da: 700 + Math.random() * 900, a: 80, durata: 0.35, forza: 0.28, ritardo: 0.2 + i * 0.22 }); nota({ da: 130 - i * 8, a: 30, durata: 0.25, forza: 0.25, ritardo: 0.2 + i * 0.22 }); }
     },
+    // avviso importante: due toni alternati, come l'allarme di una cabina. Serve al castello, servirà al boss.
+    allarme: () => { if (pronto('allarme', 1)) for (let i = 0; i < 6; i++) { nota({ tipo: 'square', da: i % 2 ? 587 : 880, durata: 0.2, forza: 0.1, ritardo: i * 0.21 }); nota({ tipo: 'triangle', da: i % 2 ? 294 : 440, durata: 0.2, forza: 0.2, ritardo: i * 0.21 }); } },
     disturbo: () => { if (pronto('disturbo', 2)) soffio({ filtro: 'highpass', da: 3800, a: 2600, durata: 0.16, forza: 0.035 }); },
     bomba: () => { nota({ da: 900, a: 260, durata: 0.55, forza: 0.1 }); soffio({ filtro: 'bandpass', da: 1400, a: 400, durata: 0.25, forza: 0.16 }); },
     scoppio: () => { soffio({ da: 1600, a: 70, durata: 0.8, forza: 0.5 }); nota({ da: 110, a: 28, durata: 0.6, forza: 0.5 }); },
@@ -140,12 +145,14 @@ export function creaSuoni() {
     sospendi(si) { if (ctx) si ? ctx.suspend() : ctx.resume(); },
     // Ad audio spento non si prepara nulla, altrimenti partirebbe tutto insieme alla riaccensione.
     suona(tipo, e = {}) { if (this.attivo && S[tipo]) S[tipo](e); },
-    // Il ronzio sale con la velocità; zero quando non si gioca.
+    // La turbina sale con la velocità; zero quando non si gioca.
     motore(m, acceso) {
       if (!motore || ctx.state !== 'running') return;
       const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 28);
-      motore.g.gain.setTargetAtTime(acceso ? 0.045 + v * 0.03 : 0, t, 0.1);
-      for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + v * 0.35 + (m.ufo.passaggio ? 0.3 : 0)), t, 0.12);
+      const spinta = v * 0.4 + (m.ufo.passaggio ? 0.45 : 0);
+      motore.g.gain.setTargetAtTime(acceso ? 0.14 + spinta * 0.08 : 0, t, 0.1);
+      for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + spinta * 0.3), t, 0.35);
+      motore.filtri[1].f.frequency.setTargetAtTime(motore.filtri[1].hz * (1 + spinta * 1.2), t, 0.3);
     },
     alternaMuto() { muto = !muto; if (uscita) uscita.gain.value = muto ? 0 : 0.6; return muto; },
     get contesto() { return ctx; },

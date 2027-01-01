@@ -6,10 +6,13 @@
 Fatti nella 0.4.0: bombe, Trasportatore, radar, deposito, antenna, cannoni, elicotteri, scaletta, rapporto, fasce laterali.
 Fatto nella 0.5.0: castello visto da dietro, centro di Ferrara, abitacolo coi monitor.
 Fatto nella 0.6.0: caratteri dei nemici (pazzo, asso, cacciatore, scorte, coppie), case e alberi che crollano, schegge, periferia fra campagna e città.
-1. Ale prova castello (0.5.1) e nemici (0.6.0): si riconoscono? Troppo facili o difficili? Tasto T.
+Fatto nella 0.7.0: fuoco e rottami veri, avviso grande con la sirena, inerzia e virate, scorte e pazzo che fanno in tempo ad agire, motore a turbina.
+0. Entrata da viale Cavour (idea di Ale): planata fra i due grattacieli, viale, castello, poi Giovecca e mura. Sulla pianta vera sono tutti sulla stessa linea. Prova fatta, foto mostrate: si fa se Ale conferma. Copia della prova in `tests/uscite/prova-cavour` (solo su questo PC).
+1. Ale prova la 0.7.0: il volo è più credibile? Scorte e pazzo si fanno sentire? Tasto T anche con la grafica alta.
 2. Boss di prima generazione, indebolito dai bersagli colpiti; ritiro pacifista. Briefing.
 3. Formazione corazzata, missili da terra all'antenna.
-4. Impulso EMP.
+4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).
+   Suoni: da rivedere tutti, uno per uno.
 5. Mettere ordine negli avvisi, quando ci sono tutti.
 6. Da decidere con Ale: le case distrutte contano nella «Terra impara»?
 7. Musica.

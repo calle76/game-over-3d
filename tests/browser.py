@@ -164,6 +164,7 @@ with sync_playwright() as p:
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(1020, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Q' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')
+        controlla(pagina.locator('#allarme').is_visible() and 'PREMI Q' in pagina.locator('#allarme').inner_text(), 'e l\'avviso grande sta sopra il gioco')
         # Castello: arrivo, assalto, torri a terra, rovine dall'alto
         pagina.evaluate('__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.immortale = true; __gioco.avanza(60, false)'); foto('18-castello-arrivo')
         pagina.evaluate('__gioco.avanza(225, false)'); foto('18-difensori'); pagina.evaluate('__gioco.avanza(130, false)'); foto('18-difensori-2')

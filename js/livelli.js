@@ -28,7 +28,7 @@ export const FERRARA = {
     // impara a sparare e schivare
     { t: 0.5, quota: 'alta', cosa: 'cuneo', x: 0 }, { t: 4.5, quota: 'alta', cosa: 'coppia', x: -6 }, { t: 8.5, quota: 'alta', cosa: 'fila', x: 6 },
     // primo convoglio: le bombe
-    { t: 13, quota: 'alta', finestra: 12, cosa: 'convoglio', x: -4 },
+    { t: 11.5, quota: 'alta', finestra: 13.5, cosa: 'convoglio', x: -4 },
     { t: 27, quota: 'alta', cosa: 'taglio', lato: 1 },
     { t: 33, quota: 'alta', cosa: 'coppia', x: 5 },
     // il primo pazzo, da solo: si impara a riconoscerlo
@@ -38,7 +38,7 @@ export const FERRARA = {
     // ritorno in alto
     { t: 56, quota: 'alta', cosa: 'cuneo', x: 7 }, { t: 60, quota: 'alta', cosa: 'taglio', lato: -1 }, { t: 64, quota: 'alta', cosa: 'fila', x: -6 }, { t: 68, quota: 'alta', cosa: 'cuneo', x: -5 }, { t: 71, quota: 'alta', cosa: 'pazzo', x: 9 },
     // secondo convoglio, con avanguardia
-    { t: 74, quota: 'alta', finestra: 14, cosa: 'taglio', lato: 1 }, { t: 76, quota: 'alta', finestra: 14, cosa: 'convoglio', x: 5 },
+    { t: 74, quota: 'alta', finestra: 14, cosa: 'taglio', lato: 1 }, { t: 75, quota: 'alta', finestra: 15, cosa: 'convoglio', x: 5 },
     { t: 91, quota: 'alta', finestra: 8, cosa: 'asso', x: -7 },
     // sotto: il deposito, difeso dagli elicotteri
     { t: 101, quota: 'bassa', finestra: 10, cosa: 'elicottero', lato: 1 }, { t: 103, quota: 'bassa', finestra: 10, cosa: 'cacciatore', lato: -1 }, { t: 106, quota: 'bassa', finestra: 8, cosa: 'elicottero', lato: 1 },

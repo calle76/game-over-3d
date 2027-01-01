@@ -1,7 +1,7 @@
 // VISTA: disegna lo stato del mondo con three.js. Non decide nulla della partita.
 // Nel disegno: x a destra, y in alto, z = -f (avanti è verso il fondo).
 import * as THREE from 'three';
-import { creaUfo, creaCaccia, creaRaccolta, creaTerra, creaBomba, ASPETTI, TERRA } from './modelli.js';
+import { creaUfo, creaCaccia, creaPezzi, creaRaccolta, creaTerra, creaBomba, ASPETTI, TERRA } from './modelli.js';
 import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
 import { creaCastello } from './castello.js';
 import { creaEffetti, suolo } from './effetti.js';
@@ -102,6 +102,7 @@ export function creaVista(tela, qualita = 'media') {
       o = (riserva[chiave] ||= []).pop() || (cosa.tipo === 'caccia' ? creaCaccia(cosa.aspetto) : TERRA.includes(cosa.tipo) ? creaTerra(cosa.tipo) : creaRaccolta(cosa.tipo));
       if (o.rovina) o.rovina(cosa.distrutto);
       if (o.brucia) o.brucia(false);
+      o.vx = undefined; o.vira = 0;
       o.chiave = chiave;
       legati.set(cosa, o);
       scena.add(o.gruppo);
@@ -122,16 +123,20 @@ export function creaVista(tela, qualita = 'media') {
     o.gruppo.position.set(0, 0, -40);
     scena.add(o.gruppo);
   }
+  // anche i pezzi in cui si rompono gli aerei di questa generazione
+  const pezzi = ['elica', 'pazzo', 'asso'].flatMap((a) => ['destra', 'sinistra', 'muso', 'coda', 'senza-destra', 'senza-sinistra'].map((q) => creaPezzi(a, q)));
+  for (const o of pezzi) { o.gruppo.position.set(0, 0, -40); scena.add(o.gruppo); }
   function scalda() {
     terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
+    for (const o of pezzi) scena.remove(o.gruppo);
     orizzonte.visible = mirino.visible = false;
   }
 
-  let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0;
+  let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0, vxPrima = 0;
   const punto = new THREE.Vector3();
 
   function leggiEventi(m) {
@@ -174,10 +179,12 @@ export function creaVista(tela, qualita = 'media') {
     const u = m.ufo;
     ufo.gruppo.visible = !m.finita && (u.invulnerabile <= 0 || Math.floor(tempo * 14) % 2 === 0 || u.invulnerabile > 2.4);
     ufo.gruppo.position.set(u.x, u.y + Math.sin(tempo * 2.2) * 0.12, -u.f);
-    rollio += (-u.vx * 0.026 - rollio) * Math.min(1, dt * 9);
+    // si inclina perché sta virando, non perché si sposta: conta quanto accelera di lato
+    const spinta = Math.max(-1, Math.min(1, (u.vx - vxPrima) / dt / 130)); vxPrima = u.vx;
+    rollio += (-u.vx * 0.021 - spinta * 0.42 - rollio) * Math.min(1, dt * 8);
     const picchiata = u.passaggio ? Math.sin(u.passaggio.t * Math.PI) * (u.passaggio.a === 'bassa' ? -0.5 : 0.5) : 0;
     beccheggio += (-u.vf * 0.008 + picchiata - beccheggio) * Math.min(1, dt * 7);
-    ufo.gruppo.rotation.set(beccheggio, 0, rollio);
+    ufo.gruppo.rotation.set(beccheggio + Math.sin(tempo * 1.3) * 0.012, -u.vx * 0.006, rollio + Math.sin(tempo * 1.7) * 0.02);
     // fiamme: si allungano andando avanti; coi motori rovinati singhiozzano
     const rotto = u.danni.applicati.includes('motore');
     ufo.fiamme.forEach((f, i) => {
@@ -242,7 +249,12 @@ export function creaVista(tela, qualita = 'media') {
         o.fuochi.scale.setScalar(0.94 + Math.random() * 0.12);
         // chi sta prendendo la mira dondola le ali; chi si butta giù lascia fumo
         const mira = cosa.rotta === 'punta' && cosa.aspetta !== undefined, fermo = cosa.rotta === 'asso' || cosa.rotta === 'cacciatore' || mira;
-        g.rotation.z += ((mira ? Math.sin(tempo * 24) * 0.7 : -cosa.vx * 0.045) - g.rotation.z) * Math.min(1, dt * (mira ? 25 : 8));
+        // in virata si corica sull'ala, in rettilineo torna piatto; l'aria lo fa ballare un po'
+        const vira = (cosa.vx - (o.vx ?? cosa.vx)) / dt; o.vx = cosa.vx;
+        o.vira = (o.vira || 0) + (vira - (o.vira || 0)) * Math.min(1, dt * 7);
+        const ali = Math.max(-1.1, Math.min(1.1, -o.vira * (cosa.rotta === 'asso' ? 0.03 : 0.05) - cosa.vx * 0.016)) + Math.sin(tempo * 2.1 + cosa.id) * 0.05;
+        g.position.y += Math.sin(tempo * 1.7 + cosa.id * 2) * 0.18;
+        g.rotation.z += ((mira ? Math.sin(tempo * 24) * 0.7 : ali) - g.rotation.z) * Math.min(1, dt * (mira ? 25 : 6));
         const giro = fermo ? Math.atan2(u.x - cosa.x, Math.max(4, cosa.f - u.f)) : Math.atan2(cosa.vx, -cosa.vf) * (cosa.rotta === 'picchiata' ? 1 : 0.8);
         g.rotation.y = fermo ? g.rotation.y + (giro - g.rotation.y) * Math.min(1, dt * 6) : giro;
         if (mira && Math.floor(tempo * 10) !== Math.floor((tempo - dt) * 10) && Math.floor(tempo * 10) % 2) effetti.vampa(cosa.x, cosa.y + 0.6, -cosa.f + 2, 0xff4020);

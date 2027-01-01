@@ -353,6 +353,37 @@ export function creaCaccia(aspetto = 'pattuglia') {
     brucia(si) { corpo.material = si ? p.bruciato : p.materiale; fuochi.visible = !si; for (const q of ruote) q.g.visible = !si; },
   };
 }
+// Un pezzo del modello vero, tagliato dove si spezza un aereo: destra, sinistra (ali), muso, coda, oppure tutto senza un'ala.
+const tagli = {};
+export function creaPezzi(aspetto, quale) {
+  if (!pronti[aspetto]) preparaCaccia(aspetto);
+  const p = pronti[aspetto], t = tagli[aspetto + quale] ||= tagliaPezzo(p, quale);
+  const gruppo = new THREE.Group(), corpo = new THREE.Mesh(t.geo, p.spezzato ||= Object.assign(p.bruciato.clone(), { side: THREE.DoubleSide }));
+  corpo.castShadow = true; corpo.rotation.y = Math.PI;
+  gruppo.add(corpo); gruppo.scale.setScalar(p.scala);
+  return { gruppo, centro: t.centro, aspetto };
+}
+function tagliaPezzo(p, quale) {
+  const g = p.geo.index ? p.geo.toNonIndexed() : p.geo, pos = g.attributes.position.array, tieni = [];
+  g.computeBoundingBox();
+  const b = g.boundingBox, ala = (b.max.x - b.min.x) * 0.13, mezzo = (b.max.z + b.min.z) / 2;
+  for (let i = 0; i < pos.length; i += 9) {
+    const x = (pos[i] + pos[i + 3] + pos[i + 6]) / 3, z = (pos[i + 2] + pos[i + 5] + pos[i + 8]) / 3;
+    // il modello guarda al contrario: la sua destra è la nostra sinistra
+    const pezzo = x < -ala ? 'destra' : x > ala ? 'sinistra' : z < mezzo ? 'muso' : 'coda';
+    if (quale.startsWith('senza-') ? pezzo !== quale.slice(6) : pezzo === quale) tieni.push(i / 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  for (const [nome, a] of Object.entries(g.attributes)) {
+    const n = a.itemSize, v = new Float32Array(tieni.length * 3 * n);
+    tieni.forEach((da, k) => v.set(a.array.subarray(da * n, (da + 3) * n), k * 3 * n));
+    geo.setAttribute(nome, new THREE.BufferAttribute(v, n));
+  }
+  geo.computeBoundingBox();
+  const c = geo.boundingBox.getCenter(new THREE.Vector3());
+  geo.translate(-c.x, -c.y, -c.z);
+  return { geo, centro: [-c.x * p.scala, c.y * p.scala, -c.z * p.scala] };
+}
 export const ASPETTI = Object.keys(COSTRUTTORI);
 
 // ---- Oggetti da raccogliere: casse di metallo col segno luminoso ----

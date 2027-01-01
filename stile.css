@@ -66,3 +66,10 @@ button:focus-visible { outline: 3px solid #ffe08a; }
 
 #avviso { color: #ffe08a; font-weight: bold; font-size: 14px; line-height: 1.35; margin-bottom: 6px; } #avviso:empty { display: none; }
 .riquadro a { color: var(--verde); }
+
+/* Avviso grande sopra il gioco: solo per ciò che non si può perdere */
+#allarme { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); width: min(calc(var(--w) - 40px), 420px); padding: 10px 14px; text-align: center; background: rgba(20, 6, 4, .78); border: 3px solid #ffb62e; border-radius: 6px; color: #ffe08a; animation: bordo .84s steps(2) infinite; }
+#allarme b { display: block; font-size: clamp(14px, 2.4vh, 20px); letter-spacing: 2px; } #allarme span { display: block; margin-top: 4px; font-size: clamp(16px, 3.1vh, 26px); font-weight: bold; color: #fff; white-space: pre-wrap; }
+@keyframes bordo { 50% { border-color: #ff3b1f; background: rgba(70, 10, 4, .85); } }
+.in-pausa #allarme { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { #allarme { animation: none; } }

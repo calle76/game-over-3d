@@ -1,5 +1,13 @@
 # Versioni
 
+## 0.7.0 (1 gennaio 2027): fuoco vero, allarme e peso
+- Gli aerei abbattuti si spezzano nei loro pezzi veri (ali, muso, coda), in fiamme e con la scia di fumo. Via i mattoncini. Il fuoco è arancione e si vede anche sui campi chiari.
+- **Avviso grande sopra il gioco**, con la sirena, per il castello: «SCENDI: PREMI Q» e il conto dei secondi. Insiste finché non si decide, e dice se la quota è bloccata. Servirà anche per il boss.
+- La navicella e gli aerei hanno un peso: si prende velocità, non si scatta; in virata ci si corica sull'ala. Chi arriva di lato curva davvero.
+- Le scorte stanno dietro al Trasportatore e reagiscono al primo colpo: una si butta, due si allargano e attaccano. Il Trasportatore regge 8 colpi.
+- Il pazzo regge 3 colpi e, se ferito mentre prende la mira, si butta subito. A ogni giro gli aerei reggono più colpi.
+- Motore nuovo: una turbina, non più un'elica.
+
 ## 0.6.0 (1 gennaio 2027): ognuno col suo carattere
 - **Il pazzo** (rosso): dondola le ali, suona la sirena e ti si butta addosso. Scelta la direzione non la cambia più.
 - **L'asso** (bianco e blu): ti resta davanti, scarta i colpi, spara a coppie. Dopo dieci secondi se ne va.

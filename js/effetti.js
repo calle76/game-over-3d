@@ -1,7 +1,7 @@
 // EFFETTI: fuoco, fumo, scintille, onde d'urto, rottami che cadono e si schiantano a terra.
 import * as THREE from 'three';
 import { VELOCITA_TERRENO } from './regole.js';
-import { creaCaccia } from './modelli.js';
+import { creaCaccia, creaPezzi } from './modelli.js';
 import { batuffolo, immagine } from './pitture.js';
 
 // Quanto corre il suolo in questo momento: davanti al castello è fermo.
@@ -27,8 +27,10 @@ class Particelle {
         void main() { vec2 p = gl_PointCoord - 0.5;
           gl_FragColor = vTinta * texture2D(macchia, vec2(p.x * vGiro.x - p.y * vGiro.y, p.x * vGiro.y + p.y * vGiro.x) + 0.5);
           #include <colorspace_fragment>
+          ${somma ? 'gl_FragColor.rgb += vec3(0.5, 0.42, 0.18) * pow(gl_FragColor.a, 3.0) * vTinta.r; gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a * 0.72);' : ''}
         }`,
-      transparent: true, depthWrite: false, blending: somma ? THREE.AdditiveBlending : THREE.NormalBlending,
+      // il fuoco illumina ma copre anche: solo sommato, sui campi chiari diventava una macchia bianca
+      transparent: true, depthWrite: false, ...(somma ? { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}),
     });
     this.punti = new THREE.Points(g, this.mat);
     this.punti.frustumCulled = false;
@@ -66,7 +68,7 @@ const sbuffo = {};
 export function creaEffetti(scena) {
   sbuffo.fumo = immagine(batuffolo(128, 61, 1.5));
   sbuffo.fuoco = immagine(batuffolo(128, 71, 1.9));
-  const fumo = new Particelle(scena, 620, false), fuoco = new Particelle(scena, 760, true);
+  const fumo = new Particelle(scena, 620, false), fuoco = new Particelle(scena, 1000, true);
   const caso = (a) => (Math.random() * 2 - 1) * a;
   const onde = Array.from({ length: 6 }, () => {
     const o = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2),
@@ -76,8 +78,11 @@ export function creaEffetti(scena) {
     return o;
   });
   let prossimaOnda = 0;
-  // Schegge: lamiere e mattoni che volano, rimbalzano una volta e restano a terra.
-  const QUANTE = 110, schegge = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.35, 0.7), new THREE.MeshLambertMaterial(), QUANTE), pezzi = Array.from({ length: QUANTE }, () => ({ vita: 0 }));
+  // Schegge: lamiere e mattoni che volano, rimbalzano una volta e restano a terra. Forma spezzata e storta, mai un mattoncino.
+  const scheggia = new THREE.OctahedronGeometry(0.62), vert = scheggia.attributes.position;
+  for (let i = 0; i < vert.count; i++) { const x = vert.getX(i), y = vert.getY(i), z = vert.getZ(i); vert.setXYZ(i, x * (z > 0 ? 1.5 : 0.7) + y * 0.5, y * (x > 0 ? 0.9 : 0.35), z * (x > 0.1 ? 0.55 : 1.25) + x * 0.3); }
+  scheggia.computeVertexNormals();
+  const QUANTE = 110, schegge = new THREE.InstancedMesh(scheggia, new THREE.MeshLambertMaterial(), QUANTE), pezzi = Array.from({ length: QUANTE }, () => ({ vita: 0 }));
   schegge.frustumCulled = false; schegge.castShadow = true; scena.add(schegge);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), dove = new THREE.Vector3(), mis = new THREE.Vector3(), tinta = new THREE.Color();
   schegge.setColorAt(0, tinta.set(0x444444));  // prepara i colori
@@ -85,7 +90,7 @@ export function creaEffetti(scena) {
   function frammenti(x, y, z, quanti, colori, { spinta = 9, su = 9, grandi = 0.5, vz = 0, fuma = 0 } = {}) {
     for (let i = 0; i < quanti; i++) {
       const n = prossimaScheggia++ % QUANTE, g = grandi * (0.5 + Math.random());
-      Object.assign(pezzi[n], { x: x + caso(0.6), y: Math.max(0.3, y + caso(0.4)), z: z + caso(0.6), vx: caso(spinta), vy: su * (0.4 + Math.random() * 0.8), vz: vz + caso(spinta), a: caso(3), b: caso(3), va: caso(11), vb: caso(11), g, vita: 4.5, salti: 0, fuma: i < fuma, colore: colori[i % colori.length] });
+      Object.assign(pezzi[n], { x: x + caso(0.6), y: Math.max(0.3, y + caso(0.4)), z: z + caso(0.6), vx: caso(spinta), vy: su * (0.4 + Math.random() * 0.8), vz: vz + caso(spinta), a: caso(3), b: caso(3), va: caso(11), vb: caso(11), g, l: 0.4 + Math.random() * 0.8, s: 0.25 + Math.random() * 0.6, vita: 4.5, salti: 0, fuma: i < fuma, colore: colori[i % colori.length] });
     }
   }
   // Si disegnano solo quelle vive: le copie vuote pesano sulla scheda quanto le altre.
@@ -98,13 +103,13 @@ export function creaEffetti(scena) {
       const fermo = p.salti > 1;
       if (!fermo) {
         p.vy -= 24 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += p.va * dt; p.b += p.vb * dt;
-        if (p.fuma && Math.random() < 0.5) fuoco.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.3, da: 0.9, a: 0.3, colore: 0xffb050, fine: 0xb02a05, forza: 0.8 });
+        if (p.fuma && Math.random() < 0.5) fuoco.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.4, da: 1.1, a: 0.3, colore: 0xffa040, fine: 0xa02404, forza: 0.9 });
         if (p.y < 0.15 && p.vy < 0) { p.y = 0.15; p.vy *= -0.35; p.vx *= 0.4; p.vz = p.vz * 0.4 + suolo.v * 0.6; p.va *= 0.3; p.vb *= 0.3; if (++p.salti > 1) p.a = p.b = 0; }
       } else p.z += suolo.v * dt;
       const g = p.vita <= 0 || p.z > 4 ? 0 : p.g * Math.min(1, p.vita * 1.5);
       if (!g) { p.vita = 0; continue; }
       schegge.setColorAt(vive, tinta.set(p.colore));
-      schegge.setMatrixAt(vive++, m4.compose(dove.set(p.x, p.y, p.z), q4.setFromEuler(e4.set(p.a, p.b, 0)), mis.setScalar(g)));
+      schegge.setMatrixAt(vive++, m4.compose(dove.set(p.x, p.y, p.z), q4.setFromEuler(e4.set(p.a, p.b, 0)), mis.set(g, g * p.s, g * p.l)));
     }
     schegge.count = vive; schegge.visible = vive > 0;
     if (vive) schegge.instanceMatrix.needsUpdate = schegge.instanceColor.needsUpdate = true;
@@ -120,7 +125,7 @@ export function creaEffetti(scena) {
     segni.count = vivi; segni.visible = vivi > 0;
     if (vivi) segni.instanceMatrix.needsUpdate = true;
   }
-  const LAMIERE = { elica: [0x5d6340, 0x2a2825, 0x8d8a7a], pazzo: [0xa83020, 0x2a2825, 0xd8c8a0], asso: [0xd9d0b4, 0x3a5f86, 0x2a2825], elicottero: [0x59603f, 0x2a2825, 0x777a6a], trasportatore: [0xb4b6aa, 0xe8641a, 0x2a2825] };
+  const LAMIERE = { elica: [0x454a30, 0x1c1a18, 0x5d5b50], pazzo: [0x5c1c14, 0x1c1a18, 0x6a6250], asso: [0x7a7566, 0x2a4058, 0x1c1a18], elicottero: [0x59603f, 0x2a2825, 0x777a6a], trasportatore: [0xb4b6aa, 0xe8641a, 0x2a2825] };
   const MATTONI = [0xa35a3e, 0xc9a77c, 0x8a4a36, 0xd8c0a0], LEGNO = [0x4a3a26, 0x55683a, 0x3c4a28];
   // Ciò che sta a terra e viene investito: la casa si sbriciola e brucia, l'albero prende fuoco.
   function abbatte(x, y, z, raggio, massimo) {
@@ -136,23 +141,25 @@ export function creaEffetti(scena) {
     return presi;
   }
   const rottami = [], magazzino = {};
+  const prendi = (chiave, crea) => { const r = (magazzino[chiave] ||= []).pop() || crea(); r.chiave = chiave; return r; };
+  const riponi = (r) => { scena.remove(r.gruppo); magazzino[r.chiave].push(r); };
   const suoni = [];  // schianti a terra, letti da chi gestisce i suoni
 
   // porta: velocità con cui il terreno trascina via fuoco e fumo di uno schianto
   function esplosione(x, y, z, grande = 1, porta = 0) {
     const pezzo = Math.min(grande, 1 + (grande - 1) * 0.35);  // i pezzi grandi e sovrapposti pesano sulla scheda: crescono meno
-    fuoco.nuova({ porta, x, y, z, vita: 0.12, da: 9 * pezzo, a: 6 * pezzo, colore: 0xffe9b8, forza: 0.9 });
+    fuoco.nuova({ porta, x, y, z, vita: 0.1, da: 7 * pezzo, a: 5 * pezzo, colore: 0xffdf9a, forza: 0.8 });
     // palle di fuoco: nascono gialle, diventano rosso scuro
-    for (let i = 0; i < 11; i++) {
-      fuoco.nuova({ porta, x: x + caso(0.5), y: y + caso(0.5), z: z + caso(0.5), vx: caso(6 * grande), vy: caso(5), vz: caso(6 * grande),
-        vita: 0.35 + Math.random() * 0.45, da: 1.5 * pezzo, a: 3.4 * pezzo, colore: i % 3 ? 0xff9a30 : 0xffd27a, fine: 0x6a1403, forza: 0.85 });
+    for (let i = 0; i < 15; i++) {
+      fuoco.nuova({ porta, x: x + caso(0.7), y: y + caso(0.5), z: z + caso(0.7), vx: caso(8 * grande), vy: caso(5) + 2, vz: caso(8 * grande),
+        vita: 0.5 + Math.random() * 0.75, da: 1.7 * pezzo, a: 4 * pezzo, colore: i % 4 ? 0xff7a18 : 0xffc050, fine: 0x4a0c02, forza: 0.95 });
     }
     for (let i = 0; i < 14; i++) {
       fuoco.nuova({ porta, x, y, z, vx: caso(28), vy: caso(18), vz: caso(28), vita: 0.35 + Math.random() * 0.5, da: 0.5, a: 0.12, colore: 0xffd9a0, fine: 0xff5a10, peso: 14 });
     }
-    for (let i = 0; i < 7; i++) {
-      fumo.nuova({ porta, x: x + caso(0.9), y, z: z + caso(0.9), vx: caso(3.4), vy: 1.5, vz: caso(3.4) + 2, vita: 1 + Math.random() * 0.9,
-        da: 1.8 * pezzo, a: 5 * pezzo, colore: 0x2c2723, fine: 0x77716b, forza: 0.6 });
+    for (let i = 0; i < 8; i++) {
+      fumo.nuova({ porta, x: x + caso(0.9), y, z: z + caso(0.9), vx: caso(4), vy: 2, vz: caso(4) + 2, vita: 1.3 + Math.random() * 1.1,
+        da: 1.6 * pezzo, a: 5.6 * pezzo, colore: 0x1d1917, fine: 0x6a645e, forza: 0.7 });
     }
     const o = onde[prossimaOnda++ % onde.length];
     o.position.set(x, y, z); o.userData = { vita: 0.4, grande, porta }; o.visible = true;
@@ -172,7 +179,7 @@ export function creaEffetti(scena) {
     esplosione, suoni, incendio, frammenti, bruciatura, abbatte, tonfo,
     urta: () => [],  // la imposta la vista: rompe case e alberi in un punto e dice quali
     // partita nuova: via rottami e fuochi di quella prima
-    pulisci() { incendi.length = 0; for (const q of [...fumo.p, ...fuoco.p]) q.vita = 0; for (const p of pezzi) p.vita = 0; for (const s of macchie) s.g = 0; for (const r of rottami.splice(0)) { scena.remove(r.gruppo); magazzino[r.aspetto].push(r); } },
+    pulisci() { incendi.length = 0; for (const q of [...fumo.p, ...fuoco.p]) q.vita = 0; for (const p of pezzi) p.vita = 0; for (const s of macchie) s.g = 0; for (const r of rottami.splice(0)) riponi(r); },
     // Crollo: polvere di mattoni che sale e si allarga.
     polvere(x, y, z, largo) {
       for (let i = 0; i < 12; i++) fumo.nuova({ porta: 1, x: x + caso(largo), y: y * Math.random(), z: z + caso(largo), vx: caso(4), vy: 1 + Math.random() * 3, vz: caso(3), vita: 1.6 + Math.random() * 1.2, da: 2.2, a: 7, colore: 0x9a7460, fine: 0xb9a596, forza: 0.55 });
@@ -191,19 +198,28 @@ export function creaEffetti(scena) {
     precipita(e) {
       const aspetto = e.aspetto || 'elica', grosso = aspetto === 'trasportatore', colori = LAMIERE[aspetto] || [0x6a7078, 0x2a2825, 0x9aa0a6];
       // Gli aerei piccoli a volte si disfano in volo: niente rottame, tanti pezzi in fiamme.
-      if (!grosso && aspetto !== 'elicottero' && (aspetto === 'pazzo' || Math.random() < 0.3)) {
-        esplosione(e.x, e.y, -e.f, 1.5);
-        frammenti(e.x, e.y, -e.f, 14, colori, { spinta: 15, su: 7, grandi: 0.75, vz: 6, fuma: 5 });
+      // Gli altri perdono un'ala, che vola via per conto suo. Sono sempre pezzi del modello vero, in fiamme.
+      if (!grosso && aspetto !== 'elicottero') {
+        const disfatto = aspetto === 'pazzo' || Math.random() < 0.35, lato = Math.random() < 0.5 ? 'destra' : 'sinistra';
+        esplosione(e.x, e.y, -e.f, disfatto ? 1.5 : 1.1);
+        frammenti(e.x, e.y, -e.f, disfatto ? 9 : 6, colori, { spinta: 13, su: 7, grandi: 0.42, vz: 5, fuma: 3 });
+        for (const quale of disfatto ? ['destra', 'sinistra', 'muso', 'coda'] : [lato, 'senza-' + lato]) {
+          const r = prendi(aspetto + ' ' + quale, () => creaPezzi(aspetto, quale)), ala = quale === 'destra' ? 1 : quale === 'sinistra' ? -1 : 0, corpo = quale.startsWith('senza');
+          r.gruppo.position.set(e.x + r.centro[0], e.y + r.centro[1], -e.f + r.centro[2]);
+          r.gruppo.rotation.set(0, 0, 0);
+          Object.assign(r, { vx: e.vx * 0.5 + ala * (4 + Math.random() * 6) + caso(2), vy: 2 + Math.random() * 4, vz: -e.vf * (corpo ? 0.85 : 0.6) + caso(3), giro: corpo ? (lato === 'destra' ? -1 : 1) * 5 : caso(7), vortice: corpo ? caso(0.8) : caso(5), peso: corpo ? 21 : 17, scoppi: 0, ritardo: 0, pausa: 0, affonda: 0, piccolo: !corpo, fiamma: corpo ? 1 : 0.62 });
+          scena.add(r.gruppo); rottami.push(r);
+        }
         return;
       }
-      const lista = (magazzino[aspetto] ||= []), r = lista.pop() || creaCaccia(aspetto);
+      const r = prendi(aspetto, () => creaCaccia(aspetto));
       r.brucia(true);
       r.gruppo.position.set(e.x, e.y, -e.f);
       r.gruppo.rotation.set(0, 0, 0);
       r.gruppo.scale.setScalar(r.gruppo.userData.scala ||= r.gruppo.scale.x);
       // l'elicottero senza rotore gira su se stesso, il Trasportatore cade piano e scoppia un'ala dopo l'altra
       const gira = aspetto === 'elicottero';
-      Object.assign(r, { vx: e.vx * 0.5 + caso(3), vy: 2, vz: Math.max(VELOCITA_TERRENO, -e.vf * 0.8), giro: gira ? caso(0.6) : grosso ? caso(0.8) : caso(6) + Math.sign(caso(1)) * 2, vortice: gira ? 8 * Math.sign(caso(1)) : 0, peso: grosso ? 13 : 24, scoppi: grosso ? 4 : 0, ritardo: 0.25, pausa: 0, affonda: 0 });
+      Object.assign(r, { vx: e.vx * 0.5 + caso(3), vy: 2, vz: Math.max(VELOCITA_TERRENO, -e.vf * 0.8), giro: gira ? caso(0.6) : grosso ? caso(0.8) : caso(6) + Math.sign(caso(1)) * 2, vortice: gira ? 8 * Math.sign(caso(1)) : 0, peso: grosso ? 13 : 24, scoppi: grosso ? 4 : 0, ritardo: 0.25, pausa: 0, affonda: 0, piccolo: false, fiamma: grosso ? 1.7 : 1 });
       scena.add(r.gruppo);
       rottami.push(r);
       esplosione(e.x, e.y, -e.f, 1);
@@ -215,7 +231,7 @@ export function creaEffetti(scena) {
         if (r.affonda > 0) {
           r.affonda -= dt; p.z += suolo.v * dt; p.y -= 0.9 * dt; r.gruppo.rotation.x += 0.25 * dt;
           if (Math.random() < 0.25) fumo.nuova({ porta: VELOCITA_TERRENO, x: p.x + caso(1), y: 0.4, z: p.z + caso(1), vy: 1.5, vita: 0.8, da: 0.5, a: 1.8, colore: 0xe8f4f8, forza: 0.5 });
-          if (r.affonda <= 0) { scena.remove(r.gruppo); magazzino[r.aspetto].push(r); rottami.splice(i, 1); }
+          if (r.affonda <= 0) { riponi(r); rottami.splice(i, 1); }
           continue;
         }
         r.vy -= r.peso * dt;
@@ -226,12 +242,16 @@ export function creaEffetti(scena) {
         r.gruppo.rotation.x = Math.min(1.1, r.gruppo.rotation.x + 0.9 * dt);
         r.pausa -= dt;
         if (r.pausa <= 0) {
-          r.pausa = 0.05;
-          fumo.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.9, da: 1.1, a: 3.4, colore: 0x241f1c, fine: 0x6b6560, forza: 0.65 });
-          // fiamme attaccate all'aereo, che si allungano all'indietro
-          for (let k = 0; k < 2; k++) fuoco.nuova({ x: p.x + caso(0.7), y: p.y + 0.5, z: p.z - Math.random() * 1.6, vx: r.vx * 0.5, vy: r.vy * 0.5, vz: r.vz * 0.35, vita: 0.45, da: 2.4, a: 0.9, colore: 0xffc060, fine: 0xd03a08, forza: 1 });
+          const g = r.fiamma; r.pausa = r.piccolo ? 0.07 : 0.045;
+          fumo.nuova({ x: p.x, y: p.y + 0.4, z: p.z - 1.2 * g, vx: r.vx * 0.3, vy: 1, vz: r.vz * 0.2, vita: 1.5, da: 1.6 * g, a: 4 * g, colore: 0x191512, fine: 0x5d5751, forza: 0.7 });
+          // fiamme attaccate all'aereo, che si allungano all'indietro: gialle alla radice, rosse in punta
+          for (let k = 0; k < 3; k++) fuoco.nuova({ x: p.x + caso(0.8 * g), y: p.y + 0.7, z: p.z - Math.random() * 1.8 * g, vx: r.vx * 0.6, vy: r.vy * 0.5, vz: r.vz * (0.75 - k * 0.22), vita: 0.4 + k * 0.14, da: (2.3 - k * 0.35) * g, a: 0.6 * g, colore: k ? 0xff7a1a : 0xffc458, fine: 0x8a1a03, forza: 1 });
         }
-        const grosso = r.aspetto === 'trasportatore' ? 2 : 1, preso = p.y < 6 ? abbatte(p.x, p.y, p.z, 1.2 * grosso, grosso) : [];
+        if (r.piccolo && p.y < 0.6) {  // un pezzo: sbuffo e un fuoco basso, non un altro schianto
+          if (this.acqua(p.x, p.z)) tonfo(p.x, p.z, 0.4); else { bruciatura(p.x, p.z, 2.6); incendio(p.x, p.z, 2 + Math.random() * 2, 0.4); }
+          riponi(r); rottami.splice(i, 1); continue;
+        }
+        const grosso = r.aspetto === 'trasportatore' ? 2 : 1, preso = p.y < 6 && !r.piccolo ? abbatte(p.x, p.y, p.z, 1.2 * grosso, grosso) : [];
         if (p.y < 0.6 || preso.length) {
           if (!preso.length && this.acqua(p.x, p.z)) { tonfo(p.x, p.z, grosso); p.y = 0.1; r.affonda = 2.4; continue; }
           esplosione(p.x, 1, p.z, 1.3 * grosso, VELOCITA_TERRENO);
@@ -239,7 +259,7 @@ export function creaEffetti(scena) {
           frammenti(p.x, 1, p.z, 7 * grosso, LAMIERE[r.aspetto] || LAMIERE.elica, { spinta: 9, su: 9, vz: VELOCITA_TERRENO, fuma: 2 });
           if (!preso.length) incendio(p.x, p.z, 5 + Math.random() * 3, 0.8 * grosso);
           suoni.push('schianto');
-          scena.remove(r.gruppo); magazzino[r.aspetto].push(r); rottami.splice(i, 1);
+          riponi(r); rottami.splice(i, 1);
         }
       }
       for (let i = incendi.length - 1; i >= 0; i--) {
@@ -249,7 +269,7 @@ export function creaEffetti(scena) {
         if (q.pausa > 0) continue;
         q.pausa = 0.1;
         const g = q.grande * (0.4 + 0.6 * k);
-        fuoco.nuova({ porta: VELOCITA_TERRENO, x: q.x + caso(1.1 * g), y: 0.6, z: q.z + caso(1.1 * g), vy: 5 * g, vx: 0.8, vita: 0.55, da: 2.2 * g, a: 0.6, colore: 0xffb050, fine: 0xc02c05, forza: 0.9 });
+        fuoco.nuova({ porta: VELOCITA_TERRENO, x: q.x + caso(1.1 * g), y: 0.6, z: q.z + caso(1.1 * g), vy: 5 * g, vx: 0.8, vita: 0.65, da: 2.4 * g, a: 0.5, colore: 0xff9a30, fine: 0x9a1e03, forza: 1 });
         if (Math.random() < 0.4) fumo.nuova({ porta: VELOCITA_TERRENO, x: q.x + caso(0.6), y: 2.5 * g, z: q.z, vy: 4, vx: 2.2, vita: 1.7, da: 1.3 * g, a: 3.6 * g, colore: 0x26211e, fine: 0x6d6761, forza: 0.5 * k });
       }
       for (const o of onde) {
