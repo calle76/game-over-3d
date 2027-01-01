@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.15.2 (1 gennaio 2027): le ali contano
+- Zona d'urto fra aerei più larga, scelta da Ale: se le ali si sovrappongono parecchio il danno c'è, se si sfiorano appena no.
+
 ## 0.15.1 (1 gennaio 2027): la revisione indipendente
 - Lo scontro con un aereo si riconosce: «SCONTRO!», botta di lamiera, scossa forte e pezzi che saltano. Se la navicella è protetta lampeggia lo scudo e si sente un rintocco: nessun danno.
 - Corretti 10 difetti trovati dal revisore, fra cui: la navicella spariva a livello finito; fumo e scoppi del castello restavano indietro se si stava avanzando; l'arma danneggiata a fine livello non si riparava più; dal secondo giro si poteva scendere in mezzo ai grattacieli; caduto il castello i difensori sparavano ancora.

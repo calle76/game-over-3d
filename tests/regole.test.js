@@ -808,3 +808,10 @@ test('finito il suo tempo, l\'asso risale e non spara più', () => {
   for (let i = 0; i < 60; i++) { passo(m, FERMO, 1 / 60); spari += m.eventi.filter((e) => e.tipo === 'sparoNemico').length; }
   assert.ok(n.f > da + 10, `da ${da} a ${n.f}`); assert.equal(spari, 0);
 });
+
+test('zona d\'urto: con le ali ben sovrapposte il danno c\'è, se si sfiorano appena no', () => {
+  for (const [lato, danni] of [[3.4, 1], [-3.4, 1], [4.2, 0], [-4.2, 0]]) {
+    const m = vuoto(); m.ufo.invulnerabile = 0; davanti(m, { x: m.ufo.x + lato, x0: m.ufo.x + lato, rotta: 'ferma', f: m.ufo.f + 3 });
+    corri(m, 0.6); assert.equal(m.ufo.danni.applicati.length, danni, `di lato ${lato}`);
+  }
+});

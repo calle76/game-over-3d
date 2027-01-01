@@ -544,7 +544,7 @@ function controllaUrti(m) {
   }
   m.raccolte = m.raccolte.filter((r) => !r.presa);
 
-  const addosso = (k) => !k.morto && vicini(k, u, (k.largo || 2) + 0.7, (k.lungo || 1.7) + 0.7);
+  const addosso = (k) => !k.morto && vicini(k, u, (k.largo || 2) + R.URTO.lato, (k.lungo || 1.7) + R.URTO.lungo);
   if (u.passaggio || u.invulnerabile > 0) {
     // protetti: l'urto non fa danno, ma si deve capire che c'è stato. Una volta sola per aereo
     const n = !u.passaggio && !u.esploso && m.nemici.find((k) => !k.parato && addosso(k));

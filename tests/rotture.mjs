@@ -115,6 +115,8 @@ const ROTTURE = [
   ['mondo.js', 'if (u.esploso || !vicini(', 'if (!vicini(', 'la navicella esplosa raccoglie le casse'],
   ['mondo.js', ' && b.f < R.MIRA_BOMBA.fino', '', 'si aggancia fuori dallo schermo'],
   ['mondo.js', 'if (n.resta > 0 && n.f > A.lontano + 8)', 'if (n.f > A.lontano + 8)', 'l\'asso non risale'],
+  ['regole.js', 'URTO = { lato: 1.6', 'URTO = { lato: 0.7', 'le ali si sovrappongono senza danno'],
+  ['regole.js', 'URTO = { lato: 1.6', 'URTO = { lato: 3.5', 'ci si scontra senza toccarsi davvero'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 

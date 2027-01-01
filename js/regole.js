@@ -23,6 +23,7 @@ export const VELOCITA_COLPO = 62;
 export const VELOCITA_COLPO_NEMICO = 21;  // più dei jet più veloci, se no superano i loro colpi
 export const PAUSA_SPARO = 0.2;
 export const INVULNERABILE = 1.5;
+export const URTO = { lato: 1.6, lungo: 0.7 };  // aereo contro navicella: margine oltre la sagoma del nemico (2 di lato). Le ali disegnate si sfiorano a 5,5 fra i centri: a 3,6 si sovrappongono parecchio
 export const VITE = 3;
 export const LIVELLO_ARMA_MAX = 5;
 export const MIRA_MAX = Math.PI / 3;  // i nemici sparano solo in un cono di 60 gradi verso il basso
