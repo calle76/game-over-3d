@@ -2,10 +2,10 @@
 
 *Una pagina, riscritta a ogni fine lavoro. 1 gennaio 2027.*
 
-**Versione 0.16.2, Ferrara con la planata su viale Cavour fra i grattacieli, senza ancora il boss:** https://calle76.github.io/game-over-3d/
+**Versione 0.16.3, Ferrara con la planata su viale Cavour fra i grattacieli, senza ancora il boss:** https://calle76.github.io/game-over-3d/
 
 - Giocabile: livello di circa quattro minuti e mezzo più l'assalto, tre cicli «raccogli in alto, spendi in basso», castello visto da dietro in mezzo alla città vera, rapporto finale, giri successivi più duri se si distrugge molto. Abitacolo coi monitor ai lati.
-- Collaudi: 84 di regole e partite, 121 rotture, 75 controlli nel browser.
+- Collaudi: 84 di regole e partite, 121 rotture, 76 controlli nel browser.
 - Ale ha giocato la 0.6.0, anche con la grafica alta, che gli sembra fluida: esplosioni a mattoncini, avviso del castello non visto, scorte e pazzo abbattuti prima di agire, motore che pareva un'elica. Tutto rivisto nella 0.7.0, da riprovare. Idea sua: entrare da viale Cavour fra i due grattacieli (vista la prova, ha detto sì: fatta nella 0.8.0, da provare).
 - Ale ha visto il castello (0.5.0): bello, mancavano i difensori e la fermata per chi è in alto; corretti nella 0.5.1, da riprovare. Monitor: bene per ora, da sistemare.
 - Ale ha giocato la 0.4.1: avvisi visti, obiettivi colpiti, comandi a posto con le lettere (frecce non provate).
@@ -16,7 +16,7 @@
 - In SIMULAZIONE il pilota automatico che non spara arriva in fondo 25 volte su 40 (col volo semplice 40 su 40). Era già così nella 0.15.0: mezzo pesante o pilota che schiva male, non si sa.
 - 0.16.0: mezzi sulle strade, piccioni, alberi del viale. Ad Ale piacciono i piccioni, il traffico sul viale è giusto; le sbandate no, e il motore copriva tutto. **Tasto T di Ale sulla 0.16.0: NON LISCIO** (54,9, mediana 16,7, 95% a 33,3 ms).
 - 0.16.1: mezzi che accostano storti o si tamponano, motore più basso, ombre da 2048 a 1536 e disegno da 1,35 a 1,27 in media. Sulla scheda vera, a confronto con la 0.16.0: campagna da 8,5 a 7,6 ms, viale e castello da 11,9 a 10,4; tasto T automatico da 43 a 47 al secondo (segna meno di quello di Ale). Da provare, col tasto T.
-- Ale sulla 0.16.1: carina, funziona bene (tasto T non mandato), ma il motore copriva ancora tutto. 0.16.2: motore da 13 a 15 decibel più basso e che cede il passo agli altri suoni; misurato, da riascoltare.
+- Ale sulla 0.16.1: carina, funziona bene (tasto T non mandato), ma il motore copriva ancora tutto. 0.16.2: motore da 13 a 15 decibel più basso e che cede il passo agli altri suoni. **Tasto T di Ale sulla 0.16.2: LISCIO** (58,3, 95% a 16,8 ms, massimo 50). Il motore ora è molto basso; ali e tamponamenti restavano coperti: alzati nella 0.16.3, da riascoltare.
 - Piano delle prossime sessioni: boss di Ferrara e migliorie; suoni e musica in una terza sessione.
 - Il pilota automatico abbatte il castello 20 volte su 20; con la SIMULAZIONE prende circa 3 colpi e ci mette 30 secondi invece di 23: il castello è diventato più difficile, si sente Ale. Chi sta fermo prende 14 colpi.
 

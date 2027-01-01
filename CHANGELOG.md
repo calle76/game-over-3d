@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.16.3 (1 gennaio 2027): si sentono anche le cose piccole
+- Battito d'ali e tamponamenti più forti e più lunghi: prima le esplosioni li coprivano.
+- Nelle esplosioni degli aerei la nota grave, quella che pareva un tamburo, è meno della metà. Il suono vero delle esplosioni si rifà nella sessione dei suoni.
+
 ## 0.16.2 (1 gennaio 2027): il motore sta al suo posto
 - Motore della navicella molto più basso (da 13 a 15 decibel): prima copriva spari, piccioni, tamponamenti e avvisi. Quando succede qualcosa si abbassa ancora e poi torna piano.
 

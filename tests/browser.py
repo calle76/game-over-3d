@@ -115,6 +115,7 @@ with sync_playwright() as p:
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
         forti = pagina.evaluate(VOLUMI); spinta = forti.pop('spinta'); forti.pop('fermo')
         controlla(all(x > spinta for x in forti.values()), f'il motore sta sotto agli altri suoni ({spinta} dB; {forti})')
+        controlla(min(forti['ali'], forti['botta']) > forti['abbattuto'] - 6, 'ali e tamponamenti si sentono anche fra le esplosioni')
 
         # Bombe: X in basso sgancia, e le fasce laterali lo mostrano
         pagina.evaluate("__gioco.inizia(3); Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8, bombe: 5 })"); pagina.wait_for_timeout(300)
