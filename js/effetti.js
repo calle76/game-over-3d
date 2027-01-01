@@ -12,27 +12,30 @@ class Particelle {
   constructor(scena, quante, somma) {
     this.n = quante; this.prossima = 0;
     this.p = Array.from({ length: quante }, () => ({ vita: 0 }));
-    const g = this.g = new THREE.BufferGeometry();
+    // Quadratini rivolti alla telecamera, non THREE.Points: sulla scheda di Ale gl_PointCoord è sbagliato e il fumo non si vedeva
+    const g = this.g = new THREE.InstancedBufferGeometry(), I = THREE.InstancedBufferAttribute;
+    g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+    g.instanceCount = 0;
     this.pos = new Float32Array(quante * 3); this.col = new Float32Array(quante * 4); this.mis = new Float32Array(quante); this.gir = new Float32Array(quante);
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    g.setAttribute('tinta', new THREE.BufferAttribute(this.col, 4));
-    g.setAttribute('misura', new THREE.BufferAttribute(this.mis, 1));
-    g.setAttribute('giro', new THREE.BufferAttribute(this.gir, 1));
+    g.setAttribute('posto', new I(this.pos, 3));
+    g.setAttribute('tinta', new I(this.col, 4));
+    g.setAttribute('misura', new I(this.mis, 1));
+    g.setAttribute('giro', new I(this.gir, 1));
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { macchia: { value: somma ? sbuffo.fuoco : sbuffo.fumo }, scala: { value: 800 } },
-      vertexShader: `attribute vec4 tinta; attribute float misura; attribute float giro; uniform float scala; varying vec4 vTinta; varying vec2 vGiro;
-        void main() { vTinta = tinta; vGiro = vec2(cos(giro), sin(giro)); vec4 p = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * p; gl_PointSize = misura * scala / -p.z; }`,
-      fragmentShader: `uniform sampler2D macchia; varying vec4 vTinta; varying vec2 vGiro;
-        void main() { vec2 p = gl_PointCoord - 0.5;
-          gl_FragColor = vTinta * texture2D(macchia, vec2(p.x * vGiro.x - p.y * vGiro.y, p.x * vGiro.y + p.y * vGiro.x) + 0.5);
+      uniforms: { macchia: { value: somma ? sbuffo.fuoco : sbuffo.fumo } },
+      vertexShader: `attribute vec3 posto; attribute vec4 tinta; attribute float misura; attribute float giro; varying vec4 vTinta; varying vec2 vUv2;
+        void main() { vTinta = tinta; float c = cos(giro), s = sin(giro); vUv2 = vec2(position.x * c - position.y * s, position.x * s + position.y * c) + 0.5;
+          vec4 p = modelViewMatrix * vec4(posto, 1.0); p.xy += position.xy * misura; gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `uniform sampler2D macchia; varying vec4 vTinta; varying vec2 vUv2;
+        void main() {
+          gl_FragColor = vTinta * texture2D(macchia, vUv2);
           #include <colorspace_fragment>
           ${somma ? 'gl_FragColor.rgb += vec3(0.5, 0.42, 0.18) * pow(gl_FragColor.a, 3.0) * vTinta.r; gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a * 0.72);' : ''}
         }`,
       // il fuoco illumina ma copre anche: solo sommato, sui campi chiari diventava una macchia bianca
       transparent: true, depthWrite: false, ...(somma ? { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}),
     });
-    this.punti = new THREE.Points(g, this.mat);
+    this.punti = new THREE.Mesh(g, this.mat);
     this.punti.frustumCulled = false;
     scena.add(this.punti);
   }
@@ -47,9 +50,9 @@ class Particelle {
     q.giro = Math.random() * 6.3; q.ruota = (Math.random() - 0.5) * 1.6;
   }
   aggiorna(dt) {
-    for (let i = 0; i < this.n; i++) {
-      const q = this.p[i];
-      if (q.vita <= 0) { this.mis[i] = 0; this.col[i * 4 + 3] = 0; continue; }
+    let i = 0;  // i vivi stanno in fila all'inizio: si disegnano solo quelli
+    for (const q of this.p) {
+      if (q.vita <= 0) continue;
       q.vita -= dt;
       const k = Math.max(0, q.vita / q.tutta), freno = Math.exp(-1.6 * dt);
       q.vx *= freno; q.vy = q.vy * freno - q.peso * dt; q.vz *= freno;
@@ -58,9 +61,10 @@ class Particelle {
       if (q.fine) q.c.lerp(q.fine, Math.min(1, dt * 3.2 / q.tutta));
       this.gir[i] = q.giro += q.ruota * dt;
       this.col.set([q.c.r, q.c.g, q.c.b, q.forza * Math.min(1, k * 1.7)], i * 4);
-      this.mis[i] = q.da + (q.a - q.da) * (1 - k);
+      this.mis[i++] = q.da + (q.a - q.da) * (1 - k);
     }
-    for (const nome of ['position', 'tinta', 'misura', 'giro']) this.g.attributes[nome].needsUpdate = true;
+    this.g.instanceCount = i;
+    for (const nome of ['posto', 'tinta', 'misura', 'giro']) this.g.attributes[nome].needsUpdate = true;
   }
 }
 
@@ -185,16 +189,14 @@ export function creaEffetti(scena) {
       for (let i = 0; i < 12; i++) fumo.nuova({ porta: 1, x: x + caso(largo), y: y * Math.random(), z: z + caso(largo), vx: caso(4), vy: 1 + Math.random() * 3, vz: caso(3), vita: 1.6 + Math.random() * 1.2, da: 2.2, a: 7, colore: 0x9a7460, fine: 0xb9a596, forza: 0.55 });
     },
     acqua: () => false,  // la imposta la vista: dice se in un punto c'è il fiume
-    scala(altezzaPixel, fov) {
-      const s = altezzaPixel / (2 * Math.tan((fov * Math.PI) / 360));
-      fumo.mat.uniforms.scala.value = fuoco.mat.uniforms.scala.value = s;
-    },
     scintille(x, y, z, colore = 0x8fe8ff) {
       for (let i = 0; i < 16; i++) fuoco.nuova({ x, y, z, vx: caso(18), vy: caso(12), vz: caso(18), vita: 0.35, da: 0.8, a: 0.2, colore });
     },
     vampa(x, y, z, colore) { fuoco.nuova({ x, y, z, vita: 0.07, da: 2.2, a: 1.2, colore, forza: 0.7 }); },
     condensa(x, y, z, forza) { fumo.nuova({ x, y, z, vz: 16, vita: 0.45, da: 0.22, a: 0.6, colore: 0xffffff, forza: 0.5 * forza }); },
     scia(x, y, z) { fumo.nuova({ x: x + caso(0.5), y, z, vz: 6, vy: 1, vita: 0.8, da: 0.7, a: 2.2, colore: 0x3a3634, forza: 0.5 }); },
+    // nemico ferito: si deve vedere da lontano. grave: gli resta un colpo solo
+    ferito(x, y, z, grave) { fumo.nuova({ x: x + caso(0.3), y, z, vx: caso(0.8), vy: 2.2, vz: -3, vita: grave ? 1.3 : 1, da: 1.3, a: grave ? 5 : 3.6, colore: grave ? 0x12100e : 0x4b4642, fine: 0x5d5751, forza: grave ? 1 : 0.75 }); },
     // i guasti della navicella: fumo nero del motore, fiammate, scariche elettriche
     fumoNero(x, y, z, g = 1) { fumo.nuova({ x: x + caso(0.1), y, z, vz: 11, vy: 0.8, vita: 0.9, da: 0.6 * g, a: 2.3 * g, colore: 0x161311, fine: 0x4a4541, forza: 0.7 }); },
     fiammata(x, y, z) { fuoco.nuova({ x: x + caso(0.12), y, z, vz: 9, vita: 0.22, da: 0.9, a: 0.25, colore: 0xffa040, fine: 0xa02404 }); },

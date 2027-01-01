@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.13.2 (1 gennaio 2027): il fumo che non si vedeva
+- Fumo e fuoco rifatti con quadratini normali: sulla scheda di Ale quelli di prima non si vedevano quasi per niente.
+- I nemici feriti ma non abbattuti fumano; con un colpo solo rimasto il fumo è nero.
+- Via l'isolato davanti al castello, dove si ferma la navicella.
+- Qualità media: si disegna con un 19% di punti in meno, per recuperare fluidità.
+
 ## 0.13.1 (1 gennaio 2027): alberi veri
 - Gli alberi non sono più palle lisce: chioma a ciuffi irregolari, rametti che spezzano il contorno, foglie dipinte una a una, tronco, e più forme diverse, in campagna e in città.
 

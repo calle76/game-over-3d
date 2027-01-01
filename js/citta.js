@@ -163,6 +163,7 @@ function costruisci() {
       if (Math.abs(areaDi(k)) < 3) continue;
       const mu = ua + q.lu / nu / 2, mv = va + q.lv / nv / 2, x = mu * c - mv * d, y = mu * d + mv * c;
       if (cortili.some((o) => contiene(o, x, y)) || (nu > 3 && nv > 3 && i % 3 === 1 && j % 3 === 1)) continue;  // cortili, anche quelli che la mappa non segna
+      if (Math.abs(x) < 27 && CENTRO - y > 30 && CENTRO - y < 72) continue;  // qui si ferma la navicella per l'assalto: slargo libero davanti al castello
       casa(k, h * (0.85 + r() * 0.3), scegli(MURI), scegli(COPPI), 0);
     }
   }

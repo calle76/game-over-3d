@@ -13,7 +13,7 @@ const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
 const DIETRO = { fov: 62, alto: 5.5, indietro: 15, passaggio: 2 };  // visuale da dietro la navicella, per il castello
 export const FORMATO = 2 / 3;  // finestra verticale: si vedono circa 7 decimi del campo, come nel gioco 2D
 const LATO_MAX = 12;     // la telecamera segue la navicella di lato e si ferma qui, al bordo del campo
-const FITTO = { bassa: 1, media: 1.5, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
+const FITTO = { bassa: 1, media: 1.35, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
 const OMBRA_LUNGA = 144, OMBRA_LARGA = 128;  // zona con le ombre: lungo la rotta e di traverso
 export const QUALITA = ['bassa', 'media', 'alta'];
 
@@ -305,7 +305,11 @@ export function creaVista(tela, qualita = 'media') {
         g.rotation.y = fermo ? g.rotation.y + (giro - g.rotation.y) * Math.min(1, dt * 6) : giro;
         if (mira && Math.floor(tempo * 10) !== Math.floor((tempo - dt) * 10) && Math.floor(tempo * 10) % 2) effetti.vampa(cosa.x, cosa.y + 0.6, -cosa.f + 2, 0xff4020);
         if (cosa.rotta === 'picchiata' && Math.random() < 0.5) effetti.scia(cosa.x, cosa.y, -cosa.f - 2.5);
-        if (cosa.rotta === 'cacciatore' && cosa.hp <= 1 && Math.random() < 0.25) effetti.scia(cosa.x, cosa.y + 0.5, -cosa.f);
+        // ferito ma non abbattuto: fuma, e all'ultimo colpo che gli resta fuma nero
+        if (o.chi !== cosa) { o.chi = cosa; o.sano = cosa.hp; }
+        if (cosa.hp < o.sano && g.visible && Math.random() < dt * (cosa.hp <= 1 ? 22 : 14)) {
+          effetti.ferito(cosa.x, cosa.y + 0.6, -cosa.f - 0.6, cosa.hp <= 1);
+        }
       } else { o.pezzo.rotation.y += dt * 2.4; o.anello.scale.setScalar(1 + 0.12 * Math.sin(tempo * 6)); }
     }
     bombe.forEach((b, i) => {
@@ -338,7 +342,7 @@ export function creaVista(tela, qualita = 'media') {
       orizzonte.position.set(camera.position.x, 0, camera.position.z);
     }
     const fov = FOV + (DIETRO.fov - FOV) * quanto;
-    if (camera.fov !== fov) { camera.fov = fov; camera.near = quanto > 0 ? 4 : 8; camera.updateProjectionMatrix(); effetti.scala(altezzaFinestra * renderer.getPixelRatio(), fov); }
+    if (camera.fov !== fov) { camera.fov = fov; camera.near = quanto > 0 ? 4 : 8; camera.updateProjectionMatrix(); }
     // l'ombra segue lo scorrimento a scatti di un suo punto intero: così non tremola
     const grana = OMBRA_LUNGA / mappa, scatto = m.scorrimento % grana;
     sole.target.position.set(0, 0, -64 + scatto);
@@ -346,14 +350,11 @@ export function creaVista(tela, qualita = 'media') {
   }
 
   const occhio = new THREE.PerspectiveCamera();
-  let altezzaFinestra = 1;
   function misura() {
     const h = Math.round(Math.min(window.innerHeight, window.innerWidth / FORMATO)), w = Math.round(h * FORMATO);
     renderer.setSize(w, h, false);
     camera.updateProjectionMatrix();
-    altezzaFinestra = h;
     calore?.misura(renderer.domElement.width, renderer.domElement.height);
-    effetti.scala(h * renderer.getPixelRatio(), camera.fov);
   }
   misura();
   window.addEventListener('resize', misura);
