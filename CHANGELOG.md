@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.3.1 (1 gennaio 2027): visuale che scorre di lato
+- La visuale segue la navicella di lato e si ferma ai bordi del campo, come nel 2D. Finestra 2:3: si vedono circa 7 decimi del campo.
+- I nemici corrono davvero rispetto al terreno: prima andavano quasi alla stessa velocità e le loro ombre sembravano ferme. Rottami, fuoco e fumo a terra si muovono col suolo.
+
 ## 0.3.0 (1 gennaio 2027): finestra verticale
 - Il gioco sta in una finestra verticale al centro (3:4), come nel 2D ma un po' più larga. Punti, vite, quota e danni stanno ai lati.
 - L'immagine si calcola una volta e mezza più grande e si rimpicciolisce; terreno, ombre e alberi più definiti. Pesa meno di prima.

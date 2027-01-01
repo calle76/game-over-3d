@@ -142,7 +142,7 @@ function muoviNemici(m, dt) {
     if (n.rotta === 'onda') n.x = n.x0 + Math.sin(n.t * 2.1) * 6;
     else if (n.rotta === 'taglio') n.x -= n.lato * 19 * dt;
     n.vx = (n.x - xPrima) / dt;
-    n.vf = n.rotta === 'taglio' ? -10 : -n.velocita;
+    n.vf = n.rotta === 'taglio' ? -13 : -n.velocita;
     n.f += n.vf * dt;
     n.spara -= dt;
     const inCampo = n.f < R.CAMPO.fVisibile && Math.abs(n.x) < 24;

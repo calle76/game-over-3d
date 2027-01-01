@@ -10,3 +10,4 @@ Una riga a ogni errore che costa tempo, con il cambio applicato subito.
 | 1 gen 2027 | Revisore: 9 difetti che i miei collaudi non vedevano, fra cui il gioco più veloce del 25% a 75 Hz; 10 rotture su 13 sfuggivano | Ogni regola nasce con la sua rottura; il tempo sta in `tempo.js`, collaudato da 30 a 240 Hz |
 | 1 gen 2027 | Ho disegnato un disco volante perché il codice 2D dice «UFO», senza guardare l'immagine: era una navicella | Prima di ridisegnare qualcosa del 2D si apre il suo disegno |
 | 1 gen 2027 | Credevo che la fluidità si potesse misurare solo col tasto T | `tests/scheda.py` misura sulla Quadro vera, senza finestre; T resta la prova finale |
+| 1 gen 2027 | Ombre dei nemici ferme, viste da Ale: aerei e terreno scorrevano quasi alla stessa velocità. Nelle foto ferme non si vede | Collaudo sulla differenza di velocità; il movimento si controlla con più foto in sequenza, non con una |

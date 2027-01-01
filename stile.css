@@ -1,7 +1,7 @@
-:root { --w: min(100vw, 75vh); --verde: #7dffc0; --scuro: rgba(8, 16, 24, .78); --male: #ff8a70; font-family: "DejaVu Sans Mono", Consolas, Menlo, monospace; }
+:root { --w: min(100vw, 66.667vh); --verde: #7dffc0; --scuro: rgba(8, 16, 24, .78); --male: #ff8a70; font-family: "DejaVu Sans Mono", Consolas, Menlo, monospace; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #0b1118; color: #eafff5; }
-#tela { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--w); height: calc(var(--w) * 4 / 3); display: block; }
+#tela { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--w); height: calc(var(--w) * 3 / 2); display: block; }
 [hidden] { display: none !important; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; display: none; }

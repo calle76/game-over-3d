@@ -228,6 +228,10 @@ test('la Terra impara: ogni 40 secondi aerei più moderni, annunciati una volta 
   for (let i = 1; i < 4; i++) assert.ok(R.GENERAZIONI[i].velocita > R.GENERAZIONI[i - 1].velocita && R.GENERAZIONI[i].hp >= R.GENERAZIONI[i - 1].hp);
 });
 
+test('i nemici corrono rispetto al terreno: le ombre si devono muovere', () => {
+  for (const g of R.GENERAZIONI) assert.ok(g.velocita - R.VELOCITA_TERRENO >= 7, `${g.aspetto} sembra fermo sul terreno`);
+});
+
 test('un jet corazzato regge il primo colpo e cade al secondo', () => {
   const m = vuoto();
   davanti(m, { hp: 2, punti: 200 });

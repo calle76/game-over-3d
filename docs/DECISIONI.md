@@ -13,3 +13,4 @@
 | 1 gen 2027 | Una generazione ogni 40 secondi, una su cinque ancora vecchia; visuale a 60 gradi e 50 unità di distanza | Claude, da confermare giocando |
 | 1 gen 2027 | Finestra stretta come nel 2D, se aiuta velocità e fotorealismo | Ale |
 | 1 gen 2027 | Formato 3:4 invece del 9:16 del 2D, perché Ale vuole vedere più gioco; visuale a 65 gradi e 62 unità | Claude, da confermare giocando |
+| 1 gen 2027 | «Vedo poco» riguardava la profondità; di lato la visuale scorre con la navicella fino ai bordi, come nel 2D. Il formato 2:3 sostituisce il 3:4 | Ale; formato scelto da Claude |

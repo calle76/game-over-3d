@@ -8,7 +8,8 @@ import { cieloRiflesso, traccia, globo } from './pitture.js';
 import { QUOTA_ALTA, QUOTA_BASSA } from './regole.js';
 
 const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 62, FOV = 40;
-export const FORMATO = 3 / 4;  // finestra verticale, come nel gioco 2D ma un po' più larga
+export const FORMATO = 2 / 3;  // finestra verticale: si vedono circa 7 decimi del campo, come nel gioco 2D
+const LATO_MAX = 10;     // la telecamera segue la navicella di lato e si ferma qui, al bordo del campo
 const FITTO = { bassa: 1, media: 1.5, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
 const OMBRA_LUNGA = 122, OMBRA_LARGA = 116;  // zona con le ombre: lungo la rotta e di traverso
 export const QUALITA = ['bassa', 'media', 'alta'];
@@ -178,7 +179,7 @@ export function creaVista(tela, qualita = 'media') {
     // ---- Telecamera e sole ----
     tremito = Math.max(0, tremito - dt * 2.6);
     const t = tremito * tremito * 0.55;
-    camera.position.set(u.x * 0.35 + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
+    camera.position.set(Math.max(-LATO_MAX, Math.min(LATO_MAX, u.x)) + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
     // l'ombra segue lo scorrimento a scatti di un suo punto intero: così non tremola
     const grana = OMBRA_LUNGA / mappa, scatto = m.scorrimento % grana;

@@ -1,5 +1,6 @@
 // EFFETTI: fuoco, fumo, scintille, onde d'urto, rottami che cadono e si schiantano a terra.
 import * as THREE from 'three';
+import { VELOCITA_TERRENO } from './regole.js';
 import { creaCaccia } from './modelli.js';
 import { batuffolo, immagine } from './pitture.js';
 
@@ -34,7 +35,7 @@ class Particelle {
   nuova(d) {
     const q = this.p[this.prossima];
     this.prossima = (this.prossima + 1) % this.n;
-    Object.assign(q, { vx: 0, vy: 0, vz: 0, forza: 1, peso: 0 }, d);
+    Object.assign(q, { vx: 0, vy: 0, vz: 0, forza: 1, peso: 0, porta: 0 }, d);
     q.tutta = q.vita;
     q.c = new THREE.Color(d.colore);
     q.fine = d.fine === undefined ? null : new THREE.Color(d.fine);
@@ -47,7 +48,7 @@ class Particelle {
       q.vita -= dt;
       const k = Math.max(0, q.vita / q.tutta), freno = Math.exp(-1.6 * dt);
       q.vx *= freno; q.vy = q.vy * freno - q.peso * dt; q.vz *= freno;
-      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += (q.vz + q.porta) * dt;
       this.pos.set([q.x, q.y, q.z], i * 3);
       if (q.fine) q.c.lerp(q.fine, Math.min(1, dt * 3.2 / q.tutta));
       this.gir[i] = q.giro += q.ruota * dt;
@@ -75,22 +76,23 @@ export function creaEffetti(scena) {
   const rottami = [], magazzino = {};
   const suoni = [];  // schianti a terra, letti da chi gestisce i suoni
 
-  function esplosione(x, y, z, grande = 1) {
-    fuoco.nuova({ x, y, z, vita: 0.12, da: 9 * grande, a: 6 * grande, colore: 0xffe9b8, forza: 0.9 });
+  // porta: velocità con cui il terreno trascina via fuoco e fumo di uno schianto
+  function esplosione(x, y, z, grande = 1, porta = 0) {
+    fuoco.nuova({ porta, x, y, z, vita: 0.12, da: 9 * grande, a: 6 * grande, colore: 0xffe9b8, forza: 0.9 });
     // palle di fuoco: nascono gialle, diventano rosso scuro
     for (let i = 0; i < 11 * grande; i++) {
-      fuoco.nuova({ x: x + caso(0.5), y: y + caso(0.5), z: z + caso(0.5), vx: caso(6 * grande), vy: caso(5), vz: caso(6 * grande),
+      fuoco.nuova({ porta, x: x + caso(0.5), y: y + caso(0.5), z: z + caso(0.5), vx: caso(6 * grande), vy: caso(5), vz: caso(6 * grande),
         vita: 0.35 + Math.random() * 0.45, da: 1.5 * grande, a: 3.4 * grande, colore: i % 3 ? 0xff9a30 : 0xffd27a, fine: 0x6a1403, forza: 0.85 });
     }
     for (let i = 0; i < 14; i++) {
-      fuoco.nuova({ x, y, z, vx: caso(28), vy: caso(18), vz: caso(28), vita: 0.35 + Math.random() * 0.5, da: 0.5, a: 0.12, colore: 0xffd9a0, fine: 0xff5a10, peso: 14 });
+      fuoco.nuova({ porta, x, y, z, vx: caso(28), vy: caso(18), vz: caso(28), vita: 0.35 + Math.random() * 0.5, da: 0.5, a: 0.12, colore: 0xffd9a0, fine: 0xff5a10, peso: 14 });
     }
     for (let i = 0; i < 9; i++) {
-      fumo.nuova({ x: x + caso(0.9), y, z: z + caso(0.9), vx: caso(3.4), vy: 1.5, vz: caso(3.4) + 2, vita: 1 + Math.random() * 0.9,
+      fumo.nuova({ porta, x: x + caso(0.9), y, z: z + caso(0.9), vx: caso(3.4), vy: 1.5, vz: caso(3.4) + 2, vita: 1 + Math.random() * 0.9,
         da: 1.8 * grande, a: 5.2 * grande, colore: 0x2c2723, fine: 0x77716b, forza: 0.6 });
     }
     const o = onde[prossimaOnda++ % onde.length];
-    o.position.set(x, y, z); o.userData = { vita: 0.4, grande }; o.visible = true;
+    o.position.set(x, y, z); o.userData = { vita: 0.4, grande, porta }; o.visible = true;
   }
 
   return {
@@ -111,7 +113,7 @@ export function creaEffetti(scena) {
       r.brucia(true);
       r.gruppo.position.set(e.x, e.y, -e.f);
       r.gruppo.rotation.set(0, 0, 0);
-      Object.assign(r, { vx: e.vx * 0.5 + caso(3), vy: 2, vz: 7, giro: caso(6) + Math.sign(caso(1)) * 2, pausa: 0 });
+      Object.assign(r, { vx: e.vx * 0.5 + caso(3), vy: 2, vz: Math.max(VELOCITA_TERRENO, -e.vf * 0.8), giro: caso(6) + Math.sign(caso(1)) * 2, pausa: 0 });
       scena.add(r.gruppo);
       rottami.push(r);
       esplosione(e.x, e.y, -e.f, 1);
@@ -130,7 +132,7 @@ export function creaEffetti(scena) {
           fuoco.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.3, da: 1.7, a: 0.8, colore: 0xffa040, fine: 0xb02a05, forza: 0.9 });
         }
         if (p.y < 0.6) {
-          esplosione(p.x, 1, p.z, 1.3);
+          esplosione(p.x, 1, p.z, 1.3, VELOCITA_TERRENO);
           suoni.push('schianto');
           scena.remove(r.gruppo); magazzino[r.aspetto].push(r); rottami.splice(i, 1);
         }
@@ -138,6 +140,7 @@ export function creaEffetti(scena) {
       for (const o of onde) {
         if (!o.visible) continue;
         o.userData.vita -= dt;
+        o.position.z += o.userData.porta * dt;
         const k = 1 - o.userData.vita / 0.4;
         o.scale.setScalar(0.5 + k * 5.5 * o.userData.grande);
         o.material.opacity = Math.max(0, 0.28 * (1 - k));

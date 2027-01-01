@@ -32,6 +32,7 @@ const ROTTURE = [
   ['tempo.js', 'resto -= PASSO; n++;', 'resto = 0; n++;', 'velocità diversa su schermi diversi'],
   ['mondo.js', 'k.f < R.CAMPO.fVisibile &&', '', 'si abbatte fuori dallo schermo'],
   ['regole.js', 'Math.floor(t / DURATA_GENERAZIONE)', '0', 'i nemici non si evolvono'],
+  ['regole.js', 'VELOCITA_TERRENO = 8;', 'VELOCITA_TERRENO = 15;', 'nemici fermi rispetto al terreno'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 
