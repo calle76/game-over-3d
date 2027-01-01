@@ -190,7 +190,7 @@ test('mira: i proiettili vanno verso il giocatore, mai oltre 60 gradi', () => {
   const c = m.colpiNemici[0], t = (c.f - m.ufo.f) / -c.vf;
   assert.ok(Math.abs(c.x + c.vx * t - m.ufo.x) < 1.5, 'deve arrivare vicino all\'UFO');
   const k = vuoto();
-  k.ufo.x = 22; davanti(k, { x: -22, x0: -22, f: 25, spara: 0 });
+  k.ufo.x = 24; davanti(k, { x: -24, x0: -24, f: 30, spara: 0 });
   passo(k, FERMO, 1 / 60);
   assert.ok(Math.abs(Math.atan2(k.colpiNemici[0].vx, -k.colpiNemici[0].vf) - R.MIRA_MAX) < 1e-9);
 });
@@ -230,6 +230,7 @@ test('la Terra impara: ogni 40 secondi aerei più moderni, annunciati una volta 
 
 test('i nemici corrono rispetto al terreno: le ombre si devono muovere', () => {
   for (const g of R.GENERAZIONI) assert.ok(g.velocita - R.VELOCITA_TERRENO >= 7, `${g.aspetto} sembra fermo sul terreno`);
+  for (const g of R.GENERAZIONI) assert.ok(R.VELOCITA_COLPO_NEMICO > g.velocita + 2, `${g.aspetto} supera i suoi proiettili`);
 });
 
 test('un jet corazzato regge il primo colpo e cade al secondo', () => {

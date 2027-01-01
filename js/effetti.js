@@ -127,9 +127,10 @@ export function creaEffetti(scena) {
         r.gruppo.rotation.x = Math.min(1.1, r.gruppo.rotation.x + 0.9 * dt);
         r.pausa -= dt;
         if (r.pausa <= 0) {
-          r.pausa = 0.05;
+          r.pausa = 0.04;
           fumo.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.9, da: 1.1, a: 3.4, colore: 0x241f1c, fine: 0x6b6560, forza: 0.65 });
-          fuoco.nuova({ x: p.x, y: p.y, z: p.z, vita: 0.3, da: 1.7, a: 0.8, colore: 0xffa040, fine: 0xb02a05, forza: 0.9 });
+          // fiamme attaccate all'aereo, che si allungano all'indietro
+          for (let k = 0; k < 2; k++) fuoco.nuova({ x: p.x + caso(0.7), y: p.y + 0.5, z: p.z - Math.random() * 1.6, vx: r.vx * 0.5, vy: r.vy * 0.5, vz: r.vz * 0.35, vita: 0.45, da: 2.4, a: 0.9, colore: 0xffc060, fine: 0xd03a08, forza: 1 });
         }
         if (p.y < 0.6) {
           esplosione(p.x, 1, p.z, 1.3, VELOCITA_TERRENO);

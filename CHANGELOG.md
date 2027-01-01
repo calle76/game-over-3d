@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.3.2 (1 gennaio 2027): più calma e più campo
+- Tutto più lento di circa un quinto e visuale ancora più lontana: c'è tempo per scegliere cosa colpire.
+- Gli aerei abbattuti tengono i loro colori e cadono in fiamme; neri sembravano la propria ombra.
+- I proiettili nemici sono sempre più veloci di chi li spara: prima i jet li superavano.
+
 ## 0.3.1 (1 gennaio 2027): visuale che scorre di lato
 - La visuale segue la navicella di lato e si ferma ai bordi del campo, come nel 2D. Finestra 2:3: si vedono circa 7 decimi del campo.
 - I nemici corrono davvero rispetto al terreno: prima andavano quasi alla stessa velocità e le loro ombre sembravano ferme. Rottami, fuoco e fumo a terra si muovono col suolo.

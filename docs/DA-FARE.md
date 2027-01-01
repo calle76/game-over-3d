@@ -4,7 +4,7 @@
 1. Ale gioca e dice: velocità, quota (i 3 secondi di attesa vanno bene?), suoni, visibilità dei proiettili.
 2. Ale preme T e manda l'esito della misura.
 
-## Passo 2: Ferrara completa
+## Passo 2: Ferrara completa (trama in `FERRARA.md`)
 3. Bersagli a terra (radar, deposito, antenna) e bombe; trasportatore che le porta.
 4. Elicotteri, cannoni, kamikaze, formazioni.
 5. Impulso EMP.

@@ -273,7 +273,7 @@ function preparaCaccia(aspetto) {
   const c = COSTRUTTORI[aspetto]();
   const materiale = c.mat.materiale();
   const bruciato = materiale.clone();
-  bruciato.color.set(0x4a423c);
+  bruciato.color.set(0xcdb8a6);  // resta riconoscibile: se diventa nero sembra la sua ombra
   const f = fiamma(...c.luce), fuochi = new Unione();
   for (const [x, y, z] of c.fuochi) fuochi.aggiungi(f, 0xffffff, { x, y, z, sx: 0.72, sy: 0.72, sz: 0.62 });
   // la fiamma porta già i suoi colori: si copiano, perché Unione tiene solo la sfumatura

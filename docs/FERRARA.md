@@ -1,0 +1,62 @@
+# Ferrara: la trama del livello
+
+*Studiata il 1 gennaio 2027 su `Level1.gd`, `DESIGN_INCONTRI.md` e il briefing del gioco 2D. Proposta da confermare con Ale.*
+
+## La catena che regge tutto
+1. Il **briefing** chiede obiettivi a terra.
+2. I bersagli a terra si distruggono solo con le **bombe** (X), e solo in quota **bassa**.
+3. Le bombe le porta il **Trasportatore**, che vola solo in quota **alta**: 5 per aereo, se ne tengono 10.
+4. Quindi: in alto per **raccogliere**, in basso per **spendere**, poi di nuovo su.
+5. Ogni obiettivo raggiunto toglie qualcosa al **boss**.
+
+| | Quota alta | Quota bassa |
+|---|---|---|
+| Ci si va per | bombe (Trasportatore), EMP | bersagli a terra, castello |
+| Nemici | pattuglie, scorte, kamikaze, formazione | elicotteri, cannoni, missili |
+| Armi | proiettili, EMP (E) | proiettili, bombe (X) |
+| Rischio | essere colpiti prima di avere le bombe | fuoco da terra, e le bombe finiscono |
+
+## Gli obiettivi e il boss
+| Obiettivo | Quanti | Nel 2D | Nel 3D (proposta) |
+|---|---|---|---|
+| Radar | 3 su 4 | cannone centrale più lento | uguale, e il boss smette di mirare |
+| Deposito | 3 su 4 | torrette più lente, ma a Ferrara il boss non ha torrette: **non serviva a niente** | il boss perde i cannoni secondari |
+| Antenna | 3 su 4 | tutte le parti del boss con il 30% di resistenza in meno | uguale |
+| Totale a terra | 4, 7, 10 | riparazione, bombe, una vita in più | uguale |
+| Castello | 60 colpi d'arma aerea | punti | punti, e resta distrutto per tutta la partita |
+
+Lo schermo mostra gli obiettivi spuntati, e all'arrivo del boss si vede che cosa gli manca: nel 2D l'effetto c'era ma era invisibile.
+
+## La scaletta (circa 3 minuti)
+| Tempo | In alto | In basso | A cosa serve |
+|---|---|---|---|
+| 0:00 | pattuglie, in gruppi che si riconoscono | | sparare e schivare |
+| 0:20 | **Trasportatore 1** con 3 scorte | | le casse verdi sono bombe; «scendi con Q» |
+| 0:35 | base leggera | **Radar**: 4 bersagli, 3 cannoni | prima discesa |
+| 0:55 | pattuglie, poi kamikaze | base leggera | risalire conviene: le bombe sono finite |
+| 1:15 | **Trasportatore 2**, kamikaze in avanguardia | | scegliere: ripulire o puntare al grosso |
+| 1:30 | base leggera | **Deposito**: 4 bersagli, 3 elicotteri | si resta giù per il castello |
+| 1:45 | castello perso | **Castello Estense** | il momento forte |
+| 2:10 | **Formazione** corazzata | base leggera | il rompicapo |
+| 2:25 | **Trasportatore 3** | | ultime bombe |
+| 2:40 | base leggera | **Antenna**: 4 bersagli, 3 cannoni, elicottero, missili | la prova finale |
+| 3:00 | crescendo, poi **boss** | si viene riportati in alto | qui si vede quanto si è lavorato bene |
+
+## Regole che restano
+- «Dove sto, gioco»: in tutte e due le quote c'è sempre uno strato leggero di nemici. Con la quota bloccata si perdono gli obiettivi, non la partita, e cadono più riparazioni.
+- Chi non spara mai deve poter arrivare in fondo: dopo 3 minuti il boss si ritira.
+- Cinque bombe per quattro bersagli: un solo errore concesso. Saltare un Trasportatore costa un obiettivo.
+- Il Trasportatore e i siti aspettano qualche secondo chi è in arrivo dall'altra quota, così nessuno li perde per un soffio. Nel 2D sparivano.
+
+## I nemici nel tempo
+Dentro Ferrara la generazione resta la prima, con l'elica; i jet della 0.3 diventano i nemici dei livelli dopo. In alternativa si evolvono già dentro Ferrara, un tipo per ogni ciclo. **Da decidere con Ale.**
+
+## Il castello visto da dietro
+In quota bassa, arrivati al castello, la telecamera scende dietro la navicella in 2 secondi. Le mura crescono davanti; si vola e si spara in quella direzione per circa 20 secondi, fra cannoni sulle torri e missili. Le quattro torri crollano una per volta, poi il mastio. Poi la telecamera risale e si torna al gioco normale.
+Rischi: mirare in profondità è diverso, serve un mirino e colpi che si agganciano un po'; il castello va modellato bene perché si vede da vicino; il fondo fino all'orizzonte pesa di più sulla scheda.
+
+## Ordine dei lavori
+1. Trasportatore, bombe, bersagli radar, tasto X e scaletta fino a 1:15. Si prova se il ciclo diverte.
+2. Deposito, antenna, cannoni, elicotteri, missili, kamikaze, formazione.
+3. Castello con la visuale da dietro.
+4. Boss che si indebolisce, briefing e rapporto finale.

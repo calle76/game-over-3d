@@ -109,8 +109,8 @@ with sync_playwright() as p:
             pagina.screenshot(path=FOTO / f'{nome}.png')
         avanza = lambda n: pagina.evaluate(f'__gioco.avanza({n})')
         avanza(330); foto('2-quota-alta')
-        for cosa, x, f in (('navicella nell\'angolo basso', 22, 11), ('navicella in alto', -22, 46), ('nemico appena colpibile', 0, 59)):
-            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = [u.x, u.f]; u.x = {x}; u.f = Math.min({f}, 46); g.avanza(1, false); const r = g.vista.sulloSchermo({x}, u.y, {f}); [u.x, u.f] = p; return r; }})()')
+        for cosa, x, f in (('navicella nell\'angolo basso', 27, 13), ('navicella in alto', -27, 57), ('nemico appena colpibile', 0, 72)):
+            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = [u.x, u.f]; u.x = {x}; u.f = Math.min({f}, 57); g.avanza(1, false); const r = g.vista.sulloSchermo({x}, u.y, {f}); [u.x, u.f] = p; return r; }})()')
             controlla(abs(sx) < 0.95 and abs(sy) < 1, f'{cosa} sta nello schermo ({sx:.2f}, {sy:.2f})')
         passi = 0
         while stato('m.abbattuti') < 3 and passi < 2400:
@@ -134,7 +134,7 @@ with sync_playwright() as p:
         print('disegno:', i)
         lato = lambda x: pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo, p = u.x; u.x = {x}; u.vx = 0; g.avanza(1, false); const r = g.vista.sulloSchermo(u.x, u.y, u.f)[0]; u.x = p; return r; }})()')
         controlla(all(abs(lato(x)) < 0.05 for x in (-8, 0, 8)), 'di lato la visuale segue la navicella')
-        controlla(lato(22) > 0.5 and lato(-22) < -0.5, 'e si ferma ai bordi del campo')
+        controlla(lato(27) > 0.5 and lato(-27) < -0.5, 'e si ferma ai bordi del campo')
         pesi = pagina.evaluate("Array.from({ length: 24 }, (_, k) => { __gioco.mondo.scorrimento = k * 20; __gioco.avanza(1, false); return __gioco.vista.info().triangoli; })")
         print('triangoli lungo il giro:', min(pesi), '-', max(pesi))
         controlla(0 < min(pesi) and max(pesi) < 95000 and i['chiamate'] < 90, 'peso del disegno nei limiti su tutto il giro')

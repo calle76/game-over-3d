@@ -14,3 +14,6 @@
 | 1 gen 2027 | Finestra stretta come nel 2D, se aiuta velocità e fotorealismo | Ale |
 | 1 gen 2027 | Formato 3:4 invece del 9:16 del 2D, perché Ale vuole vedere più gioco; visuale a 65 gradi e 62 unità | Claude, da confermare giocando |
 | 1 gen 2027 | «Vedo poco» riguardava la profondità; di lato la visuale scorre con la navicella fino ai bordi, come nel 2D. Il formato 2:3 sostituisce il 3:4 | Ale; formato scelto da Claude |
+| 1 gen 2027 | Gioco più lento e visuale più lontana, stessa larghezza di finestra; aerei abbattuti in fiamme, non neri | Ale |
+| 1 gen 2027 | I nemici non sono casuali: seguono una trama che costringe a cambiare quota. I bersagli a terra abbattuti indeboliscono il boss | Ale |
+| 1 gen 2027 | Piace l'idea di avvicinarsi al castello con la visuale da dietro | Ale |

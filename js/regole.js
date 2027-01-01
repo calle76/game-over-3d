@@ -1,15 +1,15 @@
 // REGOLE: numeri e regole pure del gioco (danni, armi, quota). Niente grafica, niente suoni.
-// Unità: campo largo 44 (x da -22 a 22); "f" è la distanza in avanti, "y" l'altezza dal suolo.
+// Unità: campo largo 54 (x da -27 a 27); "f" è la distanza in avanti, "y" l'altezza dal suolo.
 
-export const CAMPO = { xMax: 22, fMin: 11, fMax: 46, fNascita: 68, fUscita: 2, fVisibile: 59 };  // fVisibile: bordo alto dello schermo
+export const CAMPO = { xMax: 27, fMin: 13, fMax: 57, fNascita: 82, fUscita: 3, fVisibile: 72 };  // fVisibile: bordo alto dello schermo
 export const QUOTA_ALTA = 34;
 export const QUOTA_BASSA = 8;
 export const ATTESA_QUOTA = 3.0;      // secondi fra il tasto Q e la partenza del cambio
 export const DURATA_PASSAGGIO = 1.8;  // secondi per scendere o salire
-export const VELOCITA_UFO = 28;
-export const VELOCITA_TERRENO = 8;  // ben più lento dei nemici: altrimenti sembrano fermi sul terreno e l'ombra non si muove
-export const VELOCITA_COLPO = 68;
-export const VELOCITA_COLPO_NEMICO = 15;
+export const VELOCITA_UFO = 25;
+export const VELOCITA_TERRENO = 5.5;  // ben più lento dei nemici: altrimenti sembrano fermi sul terreno e l'ombra non si muove
+export const VELOCITA_COLPO = 62;
+export const VELOCITA_COLPO_NEMICO = 21;  // più dei jet più veloci, se no superano i loro colpi
 export const PAUSA_SPARO = 0.2;
 export const INVULNERABILE = 1.5;
 export const VITE = 3;
@@ -20,10 +20,10 @@ export const INTERMEDI = ['stabilizzatori', 'motore', 'arma'];
 // La Terra impara: ogni 40 secondi entra in servizio una generazione di aerei più moderna.
 export const DURATA_GENERAZIONE = 40;
 export const GENERAZIONI = [
-  { aspetto: 'elica', velocita: 16, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
-  { aspetto: 'pattuglia', velocita: 19, pausa: 1.8, hp: 1, punti: 150, nome: 'PRIMI JET' },
-  { aspetto: 'scorta', velocita: 21, pausa: 1.6, hp: 2, punti: 200, nome: 'JET A FRECCIA' },
-  { aspetto: 'kamikaze', velocita: 24, pausa: 1.5, hp: 2, punti: 250, nome: 'CACCIA NERI' },
+  { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
+  { aspetto: 'pattuglia', velocita: 15, pausa: 1.8, hp: 1, punti: 150, nome: 'PRIMI JET' },
+  { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 2, punti: 200, nome: 'JET A FRECCIA' },
+  { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 2, punti: 250, nome: 'CACCIA NERI' },
 ];
 export function generazione(t) { return Math.min(GENERAZIONI.length - 1, Math.floor(t / DURATA_GENERAZIONE)); }
 

@@ -7,11 +7,11 @@ import { creaEffetti } from './effetti.js';
 import { cieloRiflesso, traccia, globo } from './pitture.js';
 import { QUOTA_ALTA, QUOTA_BASSA } from './regole.js';
 
-const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 62, FOV = 40;
+const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
 export const FORMATO = 2 / 3;  // finestra verticale: si vedono circa 7 decimi del campo, come nel gioco 2D
-const LATO_MAX = 10;     // la telecamera segue la navicella di lato e si ferma qui, al bordo del campo
+const LATO_MAX = 12;     // la telecamera segue la navicella di lato e si ferma qui, al bordo del campo
 const FITTO = { bassa: 1, media: 1.5, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
-const OMBRA_LUNGA = 122, OMBRA_LARGA = 116;  // zona con le ombre: lungo la rotta e di traverso
+const OMBRA_LUNGA = 144, OMBRA_LARGA = 128;  // zona con le ombre: lungo la rotta e di traverso
 export const QUALITA = ['bassa', 'media', 'alta'];
 
 export function creaVista(tela, qualita = 'media') {
@@ -27,8 +27,8 @@ export function creaVista(tela, qualita = 'media') {
   const scena = new THREE.Scene();
   const foschia = new THREE.Color(0xb9c9d6);
   scena.background = foschia;
-  scena.fog = new THREE.Fog(foschia, 74, 320);
-  const camera = new THREE.PerspectiveCamera(FOV, FORMATO, 6, 280);
+  scena.fog = new THREE.Fog(foschia, 90, 370);
+  const camera = new THREE.PerspectiveCamera(FOV, FORMATO, 8, 320);
 
   scena.environment = cieloRiflesso(renderer);
   scena.environmentIntensity = 0.75;
@@ -183,8 +183,8 @@ export function creaVista(tela, qualita = 'media') {
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
     // l'ombra segue lo scorrimento a scatti di un suo punto intero: così non tremola
     const grana = OMBRA_LUNGA / mappa, scatto = m.scorrimento % grana;
-    sole.target.position.set(0, 0, -54 + scatto);
-    sole.position.set(-95, 112, -54 + scatto);
+    sole.target.position.set(0, 0, -64 + scatto);
+    sole.position.set(-95, 112, -64 + scatto);
   }
 
   function misura() {

@@ -285,7 +285,7 @@ export function creaTerreno(scena, qualita) {
       for (const { p, s, meta } of pezzi) {
         const f = giro(s - scorrimento + 60) - 60;
         p.position.z = -f;
-        p.visible = f + meta > 2 && f - meta < 104;
+        p.visible = f + meta > 2 && f - meta < 122;
       }
       onde.offset.set(tempo * 0.035, tempo * 0.012);
     },
@@ -294,12 +294,12 @@ export function creaTerreno(scena, qualita) {
 
 // ---- Nuvole: fra il suolo e la navicella quando si vola alti, con la loro ombra a terra ----
 export function creaNuvole(scena, inclinazione) {
-  const r = creaCaso(77), LUNGO = 210, TIPI = 3, gruppi = [];
+  const r = creaCaso(77), LUNGO = 225, TIPI = 3, gruppi = [];
   const quadro = new THREE.PlaneGeometry(1, 1).rotateX(-inclinazione), ombra = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   for (let k = 0; k < TIPI; k++) {
     const img = immagine(batuffolo(256, 300 + k * 7, 1.9, 0.9)), sbuffi = [];
     for (let n = 0; n < 5; n++) {
-      const x = (r() * 2 - 1) * 46, f = (n * TIPI + k) * 14 + r() * 8, y = 15 + r() * 4, g = 15 + r() * 12;
+      const x = (r() * 2 - 1) * 50, f = (n * TIPI + k) * 14 + r() * 8, y = 15 + r() * 4, g = 15 + r() * 12;
       sbuffi.push({ x, f, y, g }, { x: x + (r() - 0.5) * g * 0.9, f: f + (r() - 0.5) * 7, y: y + 2 + r() * 2, g: g * (0.45 + r() * 0.3) });
     }
     const rete = (forma, mat) => { const m = new THREE.InstancedMesh(forma, mat, sbuffi.length); m.frustumCulled = false; scena.add(m); return m; };
@@ -319,7 +319,7 @@ export function creaNuvole(scena, inclinazione) {
           const f = giro2(s.f - scorrimento * 1.08, LUNGO) - 25;
           m.makeScale(s.g * 1.3, s.g * 0.8, s.g * 0.8);
           // scendendo le nuvole corrono incontro alla telecamera
-          m.setPosition(s.x, s.y + (1 - alta) * 58, -f); su.setMatrixAt(i, m);
+          m.setPosition(s.x, s.y + (1 - alta) * 70, -f); su.setMatrixAt(i, m);
           m.setPosition(s.x + 16, 7.2, -f); giu.setMatrixAt(i, m);
         });
         su.instanceMatrix.needsUpdate = giu.instanceMatrix.needsUpdate = true;
