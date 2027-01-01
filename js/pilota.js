@@ -1,12 +1,28 @@
 // PILOTA: giocatore automatico. Lo usano i collaudi, la schermata del titolo e il tasto Misura.
 import { VELOCITA_COLPO, haDanno } from './regole.js';
 
+// Davanti al castello: di fronte alla prossima torre, scansando i colpi in arrivo.
+function assalto(m, pacifista) {
+  const u = m.ufo, vivi = m.castello.parti.filter((p) => !p.giu);
+  const p = vivi.filter((q) => q.nome !== 'corpo').sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0] || vivi[0];
+  let dx = p && !pacifista ? p.x - u.x : -u.x * 0.2;
+  for (const c of m.colpiNemici) {
+    const t = (c.f - u.f) / -c.vf;
+    if (t < -0.05 || t > 0.7) continue;
+    const sx = u.x - (c.x + c.vx * t);
+    if (Math.abs(sx) < 3 && Math.abs(u.y - c.y - (c.vy || 0) * t) < 3) dx += (sx >= 0 ? 1 : -1) * (Math.abs(u.x) > 18 ? -9 : 9);
+  }
+  const taglia = (v) => Math.max(-1, Math.min(1, v));
+  return { dx: taglia(dx * 0.6), df: taglia((8 - u.y) * 0.3), fuoco: !pacifista, quota: false, bomba: false };
+}
+
 // pacifista: non spara mai. quote: false se non deve cambiare quota da solo.
 export function creaPilota({ pacifista = false, quote = true } = {}) {
   let ultimoCambio = -9;
   return (m) => {
     const u = m.ufo;
     let dx = 0, df = (22 - u.f) * 0.3;
+    if (m.castello?.dentro) return assalto(m, pacifista);
     const qui = (o) => Math.abs(o.y - u.y) < 2;
     const raccolta = m.raccolte.find(qui);
     const nemici = m.nemici.filter((n) => qui(n) && n.f > u.f + 3);
@@ -30,7 +46,8 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     const taglia = (v) => Math.max(-1, Math.min(1, v));
     // Scende quando ha bombe e un sito vicino, risale quando non ha più niente da fare là sotto.
     const scendere = !inBasso && u.bombe > 0 && aTerra.some((b) => b.f < 85 && b.f > 45);
-    const risalire = inBasso && (!u.bombe || !aTerra.some((b) => b.f < 100));
+    const k = m.castello, castelloVicino = k && !k.fatto && k.f < 240 && k.f > 60 && k.parti.some((p) => !p.giu);
+    const risalire = inBasso && (!u.bombe || !aTerra.some((b) => b.f < 100)) && !castelloVicino;
     const quota = quote && !pacifista && (scendere || risalire) && !u.passaggio && u.attesa === null && !haDanno(u.danni, 'quota') && m.t - ultimoCambio > 6;
     if (quota) ultimoCambio = m.t;
     return { dx: taglia(dx * 0.6), df: taglia(df), fuoco: !pacifista && nemici.length > 0, quota, bomba: !pacifista && !!m.aggancio && m.aggancio.tipo !== 'cannone' };

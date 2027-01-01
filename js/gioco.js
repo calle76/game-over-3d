@@ -1,5 +1,5 @@
 // GIOCO: tiene insieme tutto. Fasi: titolo, partita, pausa, fine, misura.
-import { creaMondo, passo, allertaDi, seguitoDi } from './mondo.js';
+import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello } from './mondo.js';
 import { GENERAZIONI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.4.1';
+export const VERSIONE = '0.5.0';
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -18,9 +18,9 @@ function leggiQualita() {
 
 export function avviaGioco() {
   const vista = creaVista($('tela'), leggiQualita());
-  const suoni = creaSuoni(), comandi = creaComandi(), schermo = creaSchermo();
+  const suoni = creaSuoni(), comandi = creaComandi(), schermo = creaSchermo((nome) => { if (fase === 'partita') suoni.suona(nome); });
   let fase = 'titolo', mondo = creaMondo({ seme: 7, immortale: true }), pilota = creaPilota();
-  let misura = null, attesaFine = 0, daQuando = 0;
+  let misura = null, misuraCastello = false, attesaFine = 0, daQuando = 0;
   let fuocoBloccato = false, toccoQuota = false, toccoFuoco = false, toccoBomba = false, avvisoAudio = false;
   const tempo = creaTempo();
   $('versione').textContent = VERSIONE;
@@ -33,6 +33,7 @@ export function avviaGioco() {
     fuocoBloccato = true;
     toccoQuota = toccoFuoco = toccoBomba = false;
     schermo.avviso(fase === 'misura' ? 'MISURA IN CORSO: GUIDA IL PILOTA AUTOMATICO, I TUOI TASTI NON CONTANO. ESC PER USCIRE' : '');
+    schermo.inPausa(fase === 'pausa');
     schermo.partita(fase === 'partita' || fase === 'pausa' || fase === 'misura');
     schermo.riquadro({ titolo: 'titolo', pausa: 'pausa', fine: 'fine', esito: 'misura' }[fase] || '');
   }
@@ -48,6 +49,7 @@ export function avviaGioco() {
     mondo = creaMondo({ seme: 7, immortale: true });
     pilota = creaPilota();
     misura = creaMisura(vista);
+    misuraCastello = false;
     vai('misura');
   }
   function mostraFine() {
@@ -57,6 +59,7 @@ export function avviaGioco() {
     $('titolo-fine').textContent = fatta ? 'FERRARA SORVOLATA' : 'GAME OVER';
     $('via-fine').textContent = fatta ? `SPAZIO per il giro ${dopo.giro}` : 'SPAZIO per riprovare';
     $('rapporto').textContent = riga('Radar', sito(o.radar)) + riga('Deposito', sito(o.deposito)) + riga('Antenna', sito(o.antenna)) +
+      riga('Castello Estense', castelloGiu(mondo) ? 'eliminato' : `${mondo.castello.parti.filter((p) => p.giu).length} torri su 4`) +
       riga('Aerei abbattuti', mondo.abbattuti) + riga('Punti', mondo.punti) +
       (fatta ? riga('Premio', { vita: 'una vita e 10 bombe', bombe10: '10 bombe', bombe5: '5 bombe' }[premio(mondo.bersagli)] || 'nessuno') : '') +
       riga('La Terra impara', allertaDi(mondo) + '%') + '\n' +
@@ -135,6 +138,8 @@ export function avviaGioco() {
     prima = ora;
     fotogramma(Math.min(ms / 1000, 0.1));
     if (misura) {
+      // a metà misura si va al castello, la parte più pesante
+      if (!misuraCastello && misura.secondi() > 32) { misuraCastello = true; mondo = creaMondo({ seme: 7, immortale: true }); portaAlCastello(mondo); }
       const testo = misura.segna(ms, VERSIONE);
       if (testo) mostraEsito(testo);
     }
@@ -156,7 +161,7 @@ export function avviaGioco() {
   // Aggancio per i collaudi: la pagina va aperta con #collaudo
   if (location.hash === '#collaudo') {
     window.__gioco = {
-      get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito,
+      get fase() { return fase; }, get mondo() { return mondo; }, suoni, vista, inizia, mostraEsito, portaAlCastello: () => portaAlCastello(mondo),
       ferma(si) { fermo = si; prima = null; },
       // manda avanti la partita di n passi senza aspettare il tempo vero, e disegna
       avanza(n, conPilota = true, comando = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false }, quote = false) {

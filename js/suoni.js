@@ -107,6 +107,13 @@ export function creaSuoni() {
       soffio({ filtro: 'bandpass', da: giu ? 2200 : 350, a: giu ? 260 : 2400, durata: 1.8, forza: 0.5, attacco: 0.5 });
       nota({ da: giu ? 380 : 90, a: giu ? 80 : 420, durata: 1.7, forza: 0.16, attacco: 0.3 });
     },
+    assalto: () => { for (let i = 0; i < 3; i++) nota({ tipo: 'sawtooth', da: 196, a: 294, durata: 0.55, forza: 0.09, attacco: 0.06, ritardo: i * 0.62 }); nota({ da: 49, durata: 2.6, forza: 0.3, attacco: 0.5 }); },
+    crollo: (e) => {
+      const g = e.nome === 'corpo' ? 1.7 : 1;
+      soffio({ da: 2200, a: 45, durata: 2.2 * g, forza: 0.6 }); nota({ da: 90, a: 20, durata: 1.8 * g, forza: 0.6 });
+      for (let i = 1; i < 6 * g; i++) { soffio({ da: 700 + Math.random() * 900, a: 80, durata: 0.35, forza: 0.28, ritardo: 0.2 + i * 0.22 }); nota({ da: 130 - i * 8, a: 30, durata: 0.25, forza: 0.25, ritardo: 0.2 + i * 0.22 }); }
+    },
+    disturbo: () => { if (pronto('disturbo', 2)) soffio({ filtro: 'highpass', da: 3800, a: 2600, durata: 0.16, forza: 0.035 }); },
     bomba: () => { nota({ da: 900, a: 260, durata: 0.55, forza: 0.1 }); soffio({ filtro: 'bandpass', da: 1400, a: 400, durata: 0.25, forza: 0.16 }); },
     scoppio: () => { soffio({ da: 1600, a: 70, durata: 0.8, forza: 0.5 }); nota({ da: 110, a: 28, durata: 0.6, forza: 0.5 }); },
     distrutto: (e) => {

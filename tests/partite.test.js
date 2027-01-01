@@ -5,7 +5,7 @@ import { creaMondo, passo, seguitoDi } from '../js/mondo.js';
 import { CAMPO } from '../js/regole.js';
 import { creaPilota } from '../js/pilota.js';
 
-const SEMI = Number(process.env.SEMI || 20), SECONDI = 200;  // il livello ne dura 186
+const SEMI = Number(process.env.SEMI || 20), SECONDI = 260;  // il livello ne dura 210, piu' l'assalto al castello
 
 function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
   const m = creaMondo({ seme, ...mondoOpzioni }), pilota = creaPilota(opzioni);
@@ -20,7 +20,7 @@ function gioca(seme, opzioni = {}, mondoOpzioni = {}) {
       if (e.tipo === 'abbattuto') assert.ok(e.f < CAMPO.fVisibile + 1, `abbattuto fuori dallo schermo, seme ${seme}`);
     }
     const qui = m.nemici.filter((n) => Math.abs(n.y - m.ufo.y) < 2 && n.f < CAMPO.fVisibile + 1).length;
-    r.vuoto = qui || m.ufo.passaggio ? 0 : r.vuoto + 1 / 60;
+    r.vuoto = qui || m.ufo.passaggio || m.castello.dentro ? 0 : r.vuoto + 1 / 60;
     r.vuotoMax = Math.max(r.vuotoMax, r.vuoto);
     r.folla = Math.max(r.folla, m.nemici.length);
     r.colpiMax = Math.max(r.colpiMax, m.colpi.length, m.colpiNemici.length);
@@ -48,6 +48,9 @@ test(`partite normali, ${SEMI} semi`, () => {
   }
   // La catena regge: chi raccoglie le bombe e scende raggiunge gli obiettivi
   const tutti = p.filter((r) => Object.values(r.m.obiettivi).every((n) => n >= 3)).length;
+  const castelli = p.filter((r) => r.m.castello.parti.every((q) => q.giu)).length;
+  console.log(`castelli abbattuti: ${castelli} su ${p.length}`);
+  assert.ok(castelli >= p.length * 0.8);
   console.log(`obiettivi tutti raggiunti: ${tutti} su ${p.length}`);
   assert.ok(tutti >= p.length * 0.8);
   // "Dove sto, gioco": mai a lungo senza nessuno davanti (cambi di quota esclusi)
@@ -88,7 +91,7 @@ test('chi resta sempre in alto, o sempre in basso, ha comunque da fare', () => {
       if (quota === 'bassa') Object.assign(m.ufo, { quota, y: 8 });
       while (!m.finita) {
         passo(m, pilota(m), 1 / 60);
-        vuoto = m.nemici.some((n) => n.y === m.ufo.y && n.f < CAMPO.fVisibile + 1) ? 0 : vuoto + 1 / 60;
+        vuoto = m.castello.dentro || m.nemici.some((n) => n.y === m.ufo.y && n.f < CAMPO.fVisibile + 1) ? 0 : vuoto + 1 / 60;
         max = Math.max(max, vuoto);
       }
       assert.ok(max < 5, `in quota ${quota} un buco di ${max.toFixed(1)} secondi`);

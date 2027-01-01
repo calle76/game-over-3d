@@ -14,8 +14,11 @@ with sync_playwright() as p:
     g.goto(f'http://127.0.0.1:{s.server_port}/#collaudo'); g.wait_for_function('window.__gioco',timeout=60000)
     print(cart.split('/')[-1],g.evaluate('''async()=>{const G=__gioco;G.ferma(true);G.inizia(11);G.mondo.immortale=true;
      const gl=document.querySelector('canvas').getContext('webgl2'),px=new Uint8Array(4),fine=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
-     const t=[],t0=performance.now();
-     while(!G.mondo.finita&&G.mondo.t<180&&performance.now()-t0<28000){G.avanza(20,true,undefined,true);fine();let m=1e9;for(let k=0;k<4;k++){const a=performance.now();G.vista.disegna();fine();m=Math.min(m,performance.now()-a);}t.push([m,Math.round(G.mondo.t),G.mondo.ufo.y|0]);await new Promise(r=>setTimeout(r));}
-     const q=t.slice().sort((a,b)=>a[0]-b[0]),v=k=>q[Math.min(q.length-1,Math.floor(q.length*k))][0].toFixed(1);
-     return `n ${t.length} fino a ${G.mondo.t|0}s mediana ${v(.5)} 95% ${v(.95)} max ${v(1)} peggiori(ms@s/quota) `+q.slice(-9).map(x=>x[0].toFixed(0)+'@'+x[1]+'/'+x[2]).join(' ')}'''))
+     const giro=async(nome,secondi,finche)=>{const t=[],t0=performance.now();
+      while(!G.mondo.finita&&finche()&&performance.now()-t0<secondi*1000){G.avanza(20,true,undefined,true);fine();let m=1e9;for(let k=0;k<4;k++){const a=performance.now();G.vista.disegna();fine();m=Math.min(m,performance.now()-a);}t.push([m,Math.round(G.mondo.t),G.mondo.ufo.y|0]);await new Promise(r=>setTimeout(r));}
+      const q=t.slice().sort((a,b)=>a[0]-b[0]),v=k=>q[Math.min(q.length-1,Math.floor(q.length*k))][0].toFixed(1);
+      return `${nome}: ${t.length} immagini, mediana ${v(.5)} ms, 95% ${v(.95)}, max ${v(1)}; peggiori (ms@secondo/quota) `+q.slice(-5).map(x=>x[0].toFixed(0)+'@'+x[1]+'/'+x[2]).join(' ');};
+     let r=await giro('livello',20,()=>true);
+     if(G.portaAlCastello){G.inizia(11);G.mondo.immortale=true;G.portaAlCastello();G.avanza(1);r+=' || '+await giro('castello',20,()=>!G.mondo.castello.fatto);}
+     return r}'''))
     b.close()

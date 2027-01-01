@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi } from '../js/mondo.js';
+import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello } from '../js/mondo.js';
 import { FERRARA } from '../js/livelli.js';
 import { creaTempo } from '../js/tempo.js';
 
@@ -355,4 +355,78 @@ test('contro il bordo la diagonale non rallenta', () => {
   assert.equal(corsa(0, fMin, { dx: -1, df: -1 }, 'x'), corsa(0, 35, { dx: -1, df: 0 }, 'x'));
   assert.equal(corsa(0, fMax, { dx: 1, df: 1 }, 'x'), corsa(0, 35, { dx: 1, df: 0 }, 'x'));
   for (const l of [-1, 1]) assert.ok(Math.abs(corsa(l * xMax, 25, { dx: l, df: 1 }, 'f') - corsa(0, 25, { dx: 0, df: 1 }, 'f')) < 1e-9);
+});
+
+// ---- Assalto al castello (0.5.0) ----
+const davantiAlCastello = (seguito) => { const m = creaMondo({ seme: 2, seguito }); m.base = 1e9; portaAlCastello(m); passo(m, FERMO, 1 / 60); m.ufo.invulnerabile = 1e9; return m; };
+const finoAlleMura = (m) => { corri(m, 8); assert.ok(m.castello.f <= R.ASSALTO.ferma); return m; };
+const spariSu = (m, p, n = 1) => { for (let i = 0; i < n; i++) { m.colpi.push({ x: p.x, f: m.castello.f + p.avanti, y: 8, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); } };
+
+test('l\'assalto comincia solo in quota bassa', () => {
+  assert.equal(davantiAlCastello().castello.dentro, true);
+  const m = creaMondo({ seme: 2 }); portaAlCastello(m);
+  Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 });
+  const ev = corri(m, 8);
+  assert.ok(!ev.some((e) => e.tipo === 'assalto') && !m.castello.dentro);
+  assert.ok(m.castello.f < R.ASSALTO.ferma, 'chi è in alto lo sorvola e basta');
+});
+
+test('davanti alle mura il mondo e l\'orologio si fermano, e su e giù cambiano altezza', () => {
+  const m = finoAlleMura(davantiAlCastello()), t = m.t, s = m.scorrimento;
+  corri(m, 1, { ...FERMO, df: 1 });
+  assert.deepEqual([m.t, m.scorrimento], [t, s]);
+  assert.ok(m.ufo.y > R.QUOTA_BASSA + 3 && Math.abs(m.ufo.f - R.ASSALTO.f) < 0.5);
+  corri(m, 3, { ...FERMO, df: 1 }); assert.equal(m.ufo.y, R.ASSALTO.yMax);
+  corri(m, 3, { ...FERMO, df: -1 }); assert.equal(m.ufo.y, R.ASSALTO.yMin);
+});
+
+test('prima le quattro torri, poi il corpo: 60 colpi, 2250 punti, e si risale', () => {
+  const m = finoAlleMura(davantiAlCastello()), parti = m.castello.parti, corpo = parti.at(-1);
+  spariSu(m, corpo, 5);
+  assert.equal(corpo.hp, 20, 'con le torri in piedi il corpo non si tocca');
+  m.colpi = [];
+  for (const p of parti.slice(0, 4)) { spariSu(m, p, 9); assert.equal(p.giu, false); spariSu(m, p); assert.equal(p.giu, true); }
+  spariSu(m, corpo, 20);
+  assert.deepEqual([m.punti, m.attiOstili, allertaDi(m)], [2250, 60, 10]);
+  corri(m, R.ASSALTO.dopo + R.DURATA_PASSAGGIO + 0.3);
+  assert.deepEqual([m.castello.dentro, m.castello.fatto, m.ufo.quota, m.ufo.y], [false, true, 'alta', R.QUOTA_ALTA]);
+});
+
+test('dall\'assalto si esce con Q, allo scadere, e anche con la quota bloccata', () => {
+  for (const modo of ['Q', 'tempo', 'bloccata']) {
+    const m = finoAlleMura(davantiAlCastello());
+    if (modo === 'bloccata') m.ufo.danni.applicati.push('quota');
+    if (modo === 'Q') passo(m, Q, 1 / 60); else { corri(m, 20); assert.ok(m.castello.dentro); corri(m, 7); }
+    assert.equal(m.castello.dentro, false, modo);
+    corri(m, 2); assert.equal(m.ufo.quota, 'alta');
+    assert.equal(m.attiOstili, 0);
+  }
+});
+
+test('le torri sparano mirando anche in altezza; quelle crollate tacciono', () => {
+  for (const df of [1, -1]) {
+    const m = finoAlleMura(davantiAlCastello()); corri(m, 2, { ...FERMO, df });
+    m.colpiNemici = []; m.ufo.danni.applicati = [];
+    let c; for (let i = 0; i < 400 && !c; i++) { passo(m, FERMO, 1 / 60); c = m.colpiNemici[0]; }
+    const t = (c.f - m.ufo.f) / -c.vf;
+    assert.ok(Math.abs(c.y + c.vy * t - m.ufo.y) < 1 && Math.abs(c.x + c.vx * t - m.ufo.x) < 1);
+  }
+  const m = finoAlleMura(davantiAlCastello({ castello: ['marchesana', 'sanPaolo', 'leoni', 'santaCaterina'] }));
+  const x = new Set(corri(m, 6).filter((e) => e.tipo === 'sparoNemico').map((e) => e.x));
+  assert.deepEqual([...x], [0], 'spara solo il corpo');
+});
+
+test('un castello distrutto resta distrutto nel giro dopo, senza altro assalto', () => {
+  const tutte = FERRARA.castello.parti.map((p) => p.nome), m = davantiAlCastello({ castello: tutte });
+  assert.equal(m.castello.dentro, false);
+  assert.deepEqual(seguitoDi(m).castello, tutte);
+});
+
+test('sopra il castello Q non fa scendere: ci si finirebbe dentro', () => {
+  const m = creaMondo({ seme: 2 }); portaAlCastello(m); m.base = 1e9;
+  Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 });
+  corri(m, 4); passo(m, Q, 1 / 60);
+  assert.equal(m.ufo.attesa, null);
+  corri(m, 13); passo(m, Q, 1 / 60);
+  assert.notEqual(m.ufo.attesa, null);
 });

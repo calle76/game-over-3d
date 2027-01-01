@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.5.0 (1 gennaio 2027): il Castello Estense
+- Sulla città, in quota bassa, la visuale scende dietro la navicella: assalto al castello. Su e giù cambiano l'altezza. Crollano le quattro torri, una per volta, poi il corpo. 26 secondi, Q per andarsene prima.
+- Chi è in alto lo sorvola. Distrutto, resta distrutto anche nei giri dopo.
+- Il centro di Ferrara è sulla pianta vera (dati di OpenStreetMap): strade, isolati, cattedrale, fossato. Il castello è modellato sulle foto.
+- Le fasce ai lati sono un abitacolo con monitor a tubo: il segnale ogni tanto salta, e coi danni qualche monitor si spegne per un attimo. Comunicazioni e rotta non si spengono mai.
+- Il livello dura circa venti secondi in più, oltre all'assalto. La misura col tasto T passa anche dal castello.
+
 ## 0.4.1 (1 gennaio 2027): comandi
 - Contro il bordo del campo la diagonale non rallenta più: tenendo giù sul fondo, di lato si andava il 30% più piano.
 - Stabilizzatori e motore danneggiati: dal lato guasto si va al 60% (prima 40%) e il messaggio dice quale lato.

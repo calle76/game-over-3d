@@ -1,11 +1,12 @@
 # Da fare, in ordine
 
-## Passo 1: fatto (prova di volo). Manca l'esito del tasto T.
+## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.
 
 ## Passo 2: Ferrara completa (trama in `FERRARA.md`)
 Fatti nella 0.4.0: bombe, Trasportatore, radar, deposito, antenna, cannoni, elicotteri, scaletta, rapporto, fasce laterali.
-1. Ale gioca un livello intero: si capisce quando scendere? Le bombe bastano? Troppo facile o difficile?
-2. Castello Estense con la visuale da dietro, a circa 1:45.
+Fatto nella 0.5.0: castello visto da dietro, centro di Ferrara, abitacolo coi monitor.
+1. Ale prova il castello: si capisce come si vola? Troppo facile o difficile? Tasto T, che ora passa anche dal castello.
+2. Mettere ordine negli avvisi, quando ci sono tutti.
 3. Boss di prima generazione, indebolito dai bersagli colpiti; ritiro pacifista. Briefing.
 4. Kamikaze, Formazione corazzata, missili.
 5. Impulso EMP.

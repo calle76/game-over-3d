@@ -6,26 +6,49 @@ html, body { height: 100%; overflow: hidden; background: #0b1118; color: #eafff5
 
 #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
 .in-partita #hud { display: block; }
-.lato { position: absolute; top: 24px; bottom: 16px; width: min(260px, calc(50vw - var(--w) / 2 - 36px)); display: flex; flex-direction: column; gap: 3px; }
-.sinistra { right: calc(50% + var(--w) / 2 + 20px); align-items: flex-end; text-align: right; }
-.destra { left: calc(50% + var(--w) / 2 + 20px); align-items: flex-start; }
-.lato small { margin-top: 16px; font-size: 12px; color: #8fa6a8; } .lato small:first-child { margin-top: 0; }
-.lato b { font-size: 24px; color: #fff; white-space: nowrap; } #arma, #abbattuti { font-size: 18px; }
-#vite, #bombe { color: var(--verde); letter-spacing: 3px; font-size: 19px; } #bombe { color: #ff9a5c; }
-.lato ul, .lato ol { list-style: none; padding: 0; font-size: 15px; line-height: 1.6; color: var(--verde); }
-#danni .rotto { color: var(--male); text-decoration: line-through; }
-#obiettivi { color: #cfe0dd; } #obiettivi .fatto { color: var(--verde); } #obiettivi i { font-style: normal; letter-spacing: 2px; margin-left: 8px; color: #ffc23c; } #obiettivi .fatto i { color: var(--verde); }
-#attesa { min-height: 24px; color: #ffe08a; font-weight: bold; font-size: 16px; }
-#messaggi li { color: #dfeeea; font-size: 14px; line-height: 1.35; margin-top: 7px; opacity: .55; } #messaggi li:first-child { opacity: 1; font-size: 16px; font-weight: bold; }
-#messaggi .male { color: var(--male); } #messaggi .bene { color: var(--verde); } #messaggi .avviso { color: #ffe08a; }
-#barra { width: 100%; max-width: 200px; height: 12px; background: #1c2a33; border-radius: 2px; overflow: hidden; margin: 3px 0; } #allerta { display: block; height: 100%; width: 0; background: #ffb347; transition: width .4s; } #allerta.alta { background: var(--male); }
-#terra { font-size: 13px; line-height: 1.4; color: #cfe0dd; }
+/* Le fasce ai lati sono l'abitacolo: pannelli di metallo con monitor a tubo che ogni tanto perdono il segnale. */
+.lato { position: absolute; top: 0; bottom: 0; width: calc(50vw - var(--w) / 2); display: flex; flex-direction: column; gap: 12px; padding: 14px 18px;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px), linear-gradient(90deg, #10171d, #26323b 55%, #141c23); }
+.sinistra { left: 0; align-items: flex-end; border-right: 5px solid #0a0f13; box-shadow: inset -9px 0 14px -6px #55676f; }
+.destra { right: 0; align-items: flex-start; border-left: 5px solid #0a0f13; box-shadow: inset 9px 0 14px -6px #55676f; }
+.monitor { --luce: #7dffb0; position: relative; width: min(300px, 100%); display: flex; flex-direction: column; gap: 2px; padding: 24px 14px 11px; overflow: hidden; color: var(--luce);
+  background: radial-gradient(ellipse at 50% 40%, #12302a, #06100f 85%); border: 7px solid #2f3b43; border-radius: 13px / 11px; outline: 1px solid #0a0f13;
+  box-shadow: 0 3px 9px #000a, inset 0 0 24px #000c; text-shadow: 0 0 7px color-mix(in srgb, var(--luce) 55%, transparent); }
+.monitor.ambra { --luce: #ffc667; background: radial-gradient(ellipse at 50% 40%, #33240f, #100a04 85%); }
+.monitor.rosso { --luce: #ff8f78; background: radial-gradient(ellipse at 50% 40%, #351612, #110605 85%); }
+.monitor.grande { flex: 1; min-height: 0; }
+.monitor::before { content: attr(data-nome); position: absolute; top: 5px; left: 14px; font-size: 11px; letter-spacing: 1px; opacity: .6; }
+.monitor::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.26) 0 1px, transparent 1px 3px), linear-gradient(160deg, rgba(255,255,255,.07), transparent 38%); }
+.monitor small { margin-top: 5px; font-size: 11px; opacity: .65; }
+.monitor b { font-size: 23px; white-space: nowrap; } #arma, #abbattuti { font-size: 17px; }
+#vite, #bombe { letter-spacing: 3px; font-size: 18px; }
+.monitor ul, .monitor ol { list-style: none; padding: 0; font-size: 15px; line-height: 1.5; }
+#danni .rotto { color: var(--male); text-decoration: line-through; animation: allarme 1s steps(2) 4; }
+#obiettivi li { display: flex; justify-content: space-between; } #obiettivi .fatto { color: var(--verde); } #obiettivi i { font-style: normal; letter-spacing: 2px; }
+#attesa { min-height: 22px; color: #ffe08a; font-weight: bold; font-size: 16px; }
+#messaggi li { font-size: 14px; line-height: 1.35; margin-top: 8px; opacity: .5; } #messaggi li:first-child { opacity: 1; font-size: 18px; font-weight: bold; animation: acceso .9s steps(3) 1; }
+#messaggi .male { color: var(--male); } #messaggi .avviso { color: #ffe08a; }
+#barra { width: 100%; height: 12px; background: #2a1512; overflow: hidden; margin: 3px 0; } #allerta { display: block; height: 100%; width: 0; background: #ffb347; transition: width .4s; } #allerta.alta { background: var(--male); }
+#terra { font-size: 13px; line-height: 1.4; }
+@keyframes allarme { 50% { opacity: .15; } }
+@keyframes acceso { 0%, 66% { opacity: .2; } 33% { opacity: 1; } }
+/* segnale disturbato: l'immagine salta, si sdoppia, poi torna */
+.monitor.disturbo > * { animation: salta .5s steps(1) 1; }
+.monitor.disturbo::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 2px, rgba(255,255,255,.13) 2px 3px, transparent 3px 6px); animation: neve .5s steps(5) 1; }
+@keyframes salta { 0% { transform: translate(6px, 0) skewX(-12deg); text-shadow: 4px 0 #f0f8, -4px 0 #0ff8; } 20% { transform: translateY(-9px); opacity: .5; } 40% { transform: translate(-7px, 3px) skewX(9deg); text-shadow: -5px 0 #f0f8, 4px 0 #0ff8; } 60% { transform: translateY(14px); opacity: .3; } 80% { transform: translateX(3px); } 100% { transform: none; } }
+@keyframes neve { from { background-position: 0 0; } to { background-position: 0 47px; } }
+/* monitor che si rompe davvero, in proporzione ai danni: resta qualche secondo senza segnale */
+.monitor.spento > * { opacity: .12; }
+.monitor.spento::after { background: repeating-linear-gradient(0deg, rgba(255,255,255,.09) 0 1px, rgba(0,0,0,.3) 1px 3px); animation: neve .18s steps(3) infinite; }
+.in-pausa .monitor > *, .in-pausa .monitor::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .monitor > *, .monitor::after, #messaggi li, #danni li { animation: none !important; } }
 /* finestra stretta: non c'è posto ai lati, si scrive sopra il gioco solo l'essenziale */
 @media (max-aspect-ratio: 12/10) {
-  .lato { top: 8px; bottom: auto; width: auto; background: var(--scuro); padding: 6px 10px; border-radius: 4px; max-width: 46vw; }
-  .lato small, #abbattuti, #danni li:not(.rotto), #messaggi li:not(:first-child), #barra, #terra { display: none; }
-  .lato b { font-size: 16px; } #arma, .lato ul, #messaggi li:first-child { font-size: 12px; } #attesa { min-height: 0; font-size: 12px; } #vite, #bombe { font-size: 13px; }
-  .sinistra { right: auto; left: calc(50% - var(--w) / 2 + 8px); align-items: flex-start; text-align: left; } .destra { left: auto; right: calc(50% - var(--w) / 2 + 8px); }
+  .lato { top: 8px; bottom: auto; width: auto; max-width: 46vw; padding: 0; gap: 4px; background: none; border: 0; box-shadow: none; }
+  .sinistra { left: calc(50% - var(--w) / 2 + 8px); align-items: flex-start; } .destra { right: calc(50% - var(--w) / 2 + 8px); align-items: flex-end; }
+  .monitor { width: auto; padding: 4px 8px; border-width: 2px; border-radius: 5px; background: var(--scuro) !important; }
+  .monitor.rosso, .monitor::before, .monitor small, #abbattuti, #danni li:not(.rotto), #messaggi li:not(:first-child) { display: none; }
+  .monitor b { font-size: 15px; } #arma, .monitor ul, #messaggi li:first-child { font-size: 12px; margin: 0; } #attesa { min-height: 0; font-size: 12px; } #vite, #bombe { font-size: 12px; letter-spacing: 1px; }
 }
 
 .riquadro { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 92vw); max-height: 94vh; overflow: auto; background: rgba(8, 16, 24, .95); padding: 28px 34px; border-radius: 6px; }
@@ -41,4 +64,5 @@ textarea { width: 100%; margin: 14px 0; background: #04090e; color: #eafff5; bor
 button { font: inherit; padding: 8px 18px; background: var(--verde); color: #06251a; border: 0; border-radius: 4px; cursor: pointer; font-weight: bold; }
 button:focus-visible { outline: 3px solid #ffe08a; }
 
-#avviso { color: #ffe08a; font-weight: bold; font-size: 16px; line-height: 1.35; margin-bottom: 10px; } #avviso:empty { display: none; }
+#avviso { color: #ffe08a; font-weight: bold; font-size: 14px; line-height: 1.35; margin-bottom: 6px; } #avviso:empty { display: none; }
+.riquadro a { color: var(--verde); }

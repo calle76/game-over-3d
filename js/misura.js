@@ -4,6 +4,7 @@ export function creaMisura(vista) {
   const tempi = [];
   let totale = 0;
   return {
+    secondi: () => totale / 1000,
     // Restituisce il testo finale quando ha finito, altrimenti null.
     segna(ms, versione) {
       totale += ms;

@@ -2,17 +2,16 @@
 
 *Una pagina, riscritta a ogni fine lavoro. 1 gennaio 2027.*
 
-**Versione 0.4.1, Ferrara con la sua trama, senza ancora castello e boss:** https://calle76.github.io/game-over-3d/
+**Versione 0.5.0, Ferrara con il castello, senza ancora il boss:** https://calle76.github.io/game-over-3d/
 
-- Giocabile: livello di 3 minuti con tre cicli «raccogli in alto, spendi in basso», tre siti a terra, rapporto finale, giri successivi più duri se si distrugge molto. Scritte solo ai lati.
-- Collaudi: 38 di regole e partite, 44 rotture, 46 controlli nel browser.
-- Il pilota automatico raggiunge tutti gli obiettivi 20 volte su 20 e prende 5 colpi: per una persona sarà più difficile, ma quanto lo dice solo la prova. Il pilota pacifista arriva in fondo 20 su 20, con 8 colpi.
-- Peso: 42-80.000 triangoli; sulla Quadro di Ale mediana 6,5 ms, 95% circa 9 (misura senza finestra).
+- Giocabile: livello di tre minuti e mezzo più l'assalto, tre cicli «raccogli in alto, spendi in basso», castello visto da dietro in mezzo alla città vera, rapporto finale, giri successivi più duri se si distrugge molto. Abitacolo coi monitor ai lati.
+- Collaudi: 45 di regole e partite, 53 rotture, 52 controlli nel browser.
+- Ale ha giocato la 0.4.1: avvisi visti, obiettivi colpiti, comandi a posto con le lettere (frecce non provate).
+- Fluidità sul PC di Ale: tasto T sulla 0.4.1 LISCIO, 60 al secondo. Per la 0.5.0 solo misura senza finestra: livello 6,4 ms, castello 9,9 (limite 16,7).
+- Il pilota automatico abbatte il castello 20 volte su 20 senza farsi colpire: lui schiva sempre. Chi sta fermo prende 13 colpi.
 
-**Non verificato:** fluidità a schermo col tasto T, suoni a orecchio, gamepad vero, Firefox e Safari. Le versioni dalla 0.2.0 in poi non sono passate dal revisore indipendente.
+**Non verificato:** castello e città giocati da una persona, suoni a orecchio, gamepad vero, Firefox e Safari. Le versioni dalla 0.2.0 in poi non sono passate dal revisore indipendente: da fare col boss, a Ferrara completa.
 
-**Semplificazioni:** gli aerei caduti su case e alberi fanno esplosione e incendio ma non li distruggono. Il livello finisce senza boss.
-
-**Si aspetta da Ale:** com'è il ciclo delle bombe. Poi `DA-FARE.md`.
+**Semplificazioni:** case più basse del vero, per volarci sopra; isolati divisi in case a tavolino; gli aerei caduti non distruggono case e alberi.
 
 **Vecchio gioco:** `game_over` in Godot, privato e intatto. Si elimina solo quando lo dice Ale.

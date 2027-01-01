@@ -7,14 +7,28 @@ const DANNI = [['scudo', 'SCUDO'], ['stabilizzatori', 'STABILIZZATORI'], ['motor
 const NOMI = { scudo: 'SCUDO PERSO', stabilizzatori: 'STABILIZZATORI DANNEGGIATI', motore: 'MOTORE DANNEGGIATO',
   arma: 'ARMA DANNEGGIATA', quota: 'QUOTA BLOCCATA: SERVE UNA RIPARAZIONE', nucleo: 'NUCLEO COLPITO: UNA VITA IN MENO' };
 const LENTI = { stabilizzatori: { '-1': ': A SINISTRA VAI PIANO', 1: ': A DESTRA VAI PIANO' }, motore: { '-1': ': INDIETRO VAI PIANO', 1: ': IN AVANTI VAI PIANO' } };
-const SITI = [['radar', 'RADAR'], ['deposito', 'DEPOSITO'], ['antenna', 'ANTENNA']];
+const SITI = [['radar', 'RADAR'], ['deposito', 'DEPOSITO'], ['antenna', 'ANTENNA']], TUTTI = [...SITI, ['castello', 'CASTELLO']];
 const FATTO = { radar: 'RADAR NEUTRALIZZATI', deposito: 'DEPOSITO NEUTRALIZZATO', antenna: 'ANTENNE NEUTRALIZZATE' };
 
-export function creaSchermo() {
+// suona: funzione che fa un rumore col nome dato
+export function creaSchermo(suona) {
   $('danni').innerHTML = DANNI.map(([id, nome]) => `<li id="d-${id}">${nome}</li>`).join('');
-  $('obiettivi').innerHTML = SITI.map(([id, nome]) => `<li id="o-${id}">${nome}<i></i></li>`).join('');
+  $('obiettivi').innerHTML = TUTTI.map(([id, nome]) => `<li id="o-${id}">${nome}<i></i></li>`).join('');
   let prima = {};
   const scrivi = (id, testo) => { if (prima[id] !== testo) { prima[id] = testo; $(id).textContent = testo; } };
+  // I monitor fanno i capricci: un disturbo ogni tanto, e con i danni qualcuno resta senza segnale per un attimo.
+  const monitor = [...document.querySelectorAll('.monitor')];
+  let prossimo = 5;
+  const guasto = (q, tipo, ms) => { if (q.classList.contains(tipo)) return; q.classList.add(tipo); setTimeout(() => q.classList.remove(tipo), ms); };
+  const disturbi = (danni, dt) => {
+    prossimo -= dt;
+    if (prossimo > 0) return;
+    prossimo = (4 + Math.random() * 7) / (1 + danni * 0.45);
+    const q = monitor[Math.floor(Math.random() * monitor.length)];
+    // le comunicazioni possono saltare, mai spegnersi: servono per giocare
+    if (danni >= 2 && Math.random() < 0.35 && !q.querySelector('#messaggi, #quota')) guasto(q, 'spento', 1300); else guasto(q, 'disturbo', 520);
+    suona?.('disturbo');
+  };
   // il più recente in cima, al massimo quattro
   const messaggio = (testo, tono = '') => {
     const li = document.createElement('li');
@@ -28,26 +42,29 @@ export function creaSchermo() {
     pulisci() { $('messaggi').replaceChildren(); },
     eventi(m) {
       for (const e of m.eventi) {
-        if (e.tipo === 'colpito') messaggio(NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male');
+        if (e.tipo === 'colpito') { for (const q of monitor) if (Math.random() < 0.6) guasto(q, 'disturbo', 520); messaggio(NOMI[e.danno] + (LENTI[e.danno]?.[e.lato] || ''), 'male'); }
         else if (e.tipo === 'comunicato') messaggio(e.testo, e.tono);
         else if (e.tipo === 'obiettivo') messaggio(FATTO[e.cosa], 'bene');
+        else if (e.tipo === 'assalto') messaggio('ASSALTO AL CASTELLO: SU E GIÙ CAMBIANO ALTEZZA', 'avviso');
         else if (e.tipo === 'quotaBloccata') messaggio(NOMI.quota, 'male');
         else if (e.tipo === 'quotaAnnullata') messaggio('CAMBIO QUOTA ANNULLATO');
         else if (e.tipo === 'raccolta' && e.cosa !== 'bomba') messaggio({ arma: 'ARMA POTENZIATA', riparazione: 'RIPARATO', medaglia: 'ENCOMIO +300' }[e.cosa], 'bene');
       }
     },
-    aggiorna(m) {
+    aggiorna(m, dt = 0) {
       const u = m.ufo;
       scrivi('punti', String(m.punti).padStart(6, '0'));
       scrivi('vite', '●'.repeat(Math.max(0, u.vite)) + '○'.repeat(Math.max(0, VITE - u.vite)));
       scrivi('arma', `LIVELLO ${u.arma}`);
       scrivi('bombe', '●'.repeat(u.bombe) + '○'.repeat(BOMBE_MAX - u.bombe));
       scrivi('abbattuti', String(m.abbattuti));
-      scrivi('quota', u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
-      scrivi('attesa', u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
+      const k = m.castello;
+      disturbi(u.danni.applicati.length, dt);
+      scrivi('quota', k?.dentro ? 'ASSALTO' : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
+      scrivi('attesa', k?.dentro ? (k.chiude !== null ? 'SI RISALE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Q ORA`) : u.attesa !== null ? `${u.quota === 'alta' ? 'SCENDO' : 'SALGO'} FRA ${Math.ceil(u.attesa)}` : '');
       for (const [id] of DANNI) $('d-' + id).classList.toggle('rotto', u.danni.applicati.includes(id));
-      for (const [id] of SITI) {
-        const n = m.obiettivi[id], chiesti = m.livello.richiesti, testo = '■'.repeat(n) + '□'.repeat(Math.max(0, chiesti - n));
+      for (const [id] of TUTTI) {
+        const c = id === 'castello', n = c ? m.castello.parti.filter((p) => p.giu).length : m.obiettivi[id], chiesti = c ? m.castello.parti.length : m.livello.richiesti, testo = '■'.repeat(n) + '□'.repeat(Math.max(0, chiesti - n));
         if (prima['o-' + id] === testo) continue;
         prima['o-' + id] = testo;
         $('o-' + id).querySelector('i').textContent = testo;
@@ -59,6 +76,7 @@ export function creaSchermo() {
     },
     avviso(testo) { $('avviso').textContent = testo; },
     tasti(elenco) { scrivi('tasti', elenco.join(' + ') || 'nessuno'); },
+    inPausa(si) { document.body.classList.toggle('in-pausa', si); },
     partita(si) { document.body.classList.toggle('in-partita', si); },
     riquadro(nome) { for (const r of document.querySelectorAll('.riquadro')) r.hidden = r.id !== nome; },
   };

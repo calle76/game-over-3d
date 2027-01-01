@@ -21,3 +21,7 @@
 | 1 gen 2027 | Il cuore è bilanciare difficoltà e tattica: distruggere tutto, il necessario o niente. Missioni e schemi diversi; si costruisce una cosa per volta | Ale |
 | 1 gen 2027 | Tutte le scritte nelle fasce nere ai lati, con La Terra impara e obiettivi sempre visibili; schermo di gioco libero | Ale |
 | 1 gen 2027 | La Terra impara da ciò che si distrugge e si vede al giro dopo, non più ogni 40 secondi | Claude, dalla trama di Ale |
+| 1 gen 2027 | Avvisi in un abitacolo con monitor che saltano e lampeggiano | Ale |
+| 1 gen 2027 | Attorno al castello c'è il centro della città, non la campagna | Ale |
+| 1 gen 2027 | Pianta da OpenStreetMap e non da Google Earth, le cui immagini non si possono usare in un progetto pubblico | Claude |
+| 1 gen 2027 | Durante l'assalto l'orologio del livello si ferma; alla fine si risale da soli, anche con la quota bloccata | Claude |

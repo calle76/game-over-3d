@@ -64,5 +64,5 @@ Rischi: mirare in profondità è diverso, serve un mirino e colpi che si agganci
 ## Ordine dei lavori
 1. Fatto (0.4.0): Trasportatore, bombe, tre siti, cannoni, elicotteri, tasto X, scaletta intera. Da provare se il ciclo diverte.
 2. Missili, kamikaze, formazione.
-3. Castello con la visuale da dietro.
+3. Fatto (0.5.0): castello con la visuale da dietro.
 4. Boss che si indebolisce, briefing e rapporto finale.

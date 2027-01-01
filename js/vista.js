@@ -3,11 +3,13 @@
 import * as THREE from 'three';
 import { creaUfo, creaCaccia, creaRaccolta, creaTerra, creaBomba, ASPETTI, TERRA } from './modelli.js';
 import { creaTerreno, creaNuvole, inAcqua } from './terreno.js';
-import { creaEffetti } from './effetti.js';
+import { creaCastello } from './castello.js';
+import { creaEffetti, suolo } from './effetti.js';
 import { cieloRiflesso, traccia, globo } from './pitture.js';
-import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO } from './regole.js';
+import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, ASSALTO } from './regole.js';
 
 const INCLINAZIONE = (65 * Math.PI) / 180, SOPRA = 76, FOV = 40;
+const DIETRO = { fov: 62, alto: 5.5, indietro: 15, passaggio: 2 };  // visuale da dietro la navicella, per il castello
 export const FORMATO = 2 / 3;  // finestra verticale: si vedono circa 7 decimi del campo, come nel gioco 2D
 const LATO_MAX = 12;     // la telecamera segue la navicella di lato e si ferma qui, al bordo del campo
 const FITTO = { bassa: 1, media: 1.5, alta: 2 };  // si disegna più grande e si rimpicciolisce: bordi e dettagli più puliti
@@ -45,6 +47,24 @@ export function creaVista(tela, qualita = 'media') {
   }
 
   const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena);
+  const castello = creaCastello();
+  castello.gruppo.visible = false;
+  scena.add(castello.gruppo);
+  // cielo e pianura fino all'orizzonte: servono solo guardando avanti
+  const orizzonte = new THREE.Group();
+  const volta = new THREE.SphereGeometry(300, 20, 12), alti = volta.attributes.position, tinte = [], basso = foschia.clone(), cima = new THREE.Color(0x4f86c6);
+  for (let i = 0; i < alti.count; i++) { const c = basso.clone().lerp(cima, Math.max(0, Math.min(1, alti.getY(i) / 170))); tinte.push(c.r, c.g, c.b); }
+  volta.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3));
+  const pianura = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f7a4e }));
+  pianura.position.y = -0.6;
+  orizzonte.add(new THREE.Mesh(volta, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })), pianura);
+  orizzonte.visible = false;
+  scena.add(orizzonte);
+  // mirino all'altezza delle mura
+  const mirino = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.8, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  mirino.add(new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), mirino.material));
+  mirino.renderOrder = 20; mirino.visible = false;
+  scena.add(mirino);
   const ufo = creaUfo();
   scena.add(ufo.gruppo);
 
@@ -61,11 +81,13 @@ export function creaVista(tela, qualita = 'media') {
   const forti = colpi(striscia(1.25, 4.8), { map: traccia(0xff3a1c), blending: THREE.AdditiveBlending });
   const loro = colpi(new THREE.PlaneGeometry(1.75, 1.75).rotateX(-INCLINAZIONE), { map: globo() });
   const m4 = new THREE.Matrix4(), giro = new THREE.Quaternion(), su = new THREE.Vector3(0, 1, 0), uno = new THREE.Vector3(1, 1, 1), dove = new THREE.Vector3();
+  const asseX = new THREE.Vector3(1, 0, 0);
+  let dietro = 0, quanto = 0;  // 0 = dall'alto, 1 = da dietro (quanto: lo stesso, ammorbidito)
   const disegnaColpi = (reti, lista, gira = true) => {
     const n = Math.min(MAX, lista.length);
     for (let i = 0; i < n; i++) {
       const c = lista[i];
-      m4.compose(dove.set(c.x, c.y, -c.f), giro.setFromAxisAngle(su, gira ? -Math.atan2(c.vx, c.vf) : 0), uno);
+      m4.compose(dove.set(c.x, c.y, -c.f), gira ? giro.setFromAxisAngle(su, -Math.atan2(c.vx, c.vf)) : giro.setFromAxisAngle(asseX, INCLINAZIONE * quanto * 0.85), uno);
       for (const r of reti) r.setMatrixAt(i, m4);
     }
     for (const r of reti) { r.count = n; r.instanceMatrix.needsUpdate = true; }
@@ -91,6 +113,7 @@ export function creaVista(tela, qualita = 'media') {
   const daScaldare = [...ASPETTI.map((a) => [a, creaCaccia(a)]), ...['riparazione', 'arma', 'bomba'].map((t) => [t, creaRaccolta(t)]), ...TERRA.map((t) => [t, creaTerra(t)])];
   const bombe = Array.from({ length: 5 }, () => { const b = creaBomba(); b.visible = false; scena.add(b); return b; });
   let scorso = 0, ultimo = null;
+  const dopo = [];  // esplosioni a catena: [secondi, cosa fare]
   effetti.acqua = (x, z) => inAcqua(x, scorso - z);
   for (const [chiave, o] of daScaldare) {
     o.chiave = chiave;
@@ -99,11 +122,12 @@ export function creaVista(tela, qualita = 'media') {
     scena.add(o.gruppo);
   }
   function scalda() {
-    terreno.tutti(true);
+    terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
+    orizzonte.visible = mirino.visible = false;
   }
 
   let tremito = 0, lampoScudo = 0, tempo = 0, pausaFumo = 0, rollio = 0, beccheggio = 0;
@@ -121,7 +145,13 @@ export function creaVista(tela, qualita = 'media') {
         else if (e.danno === 'nucleo') effetti.esplosione(u.x, u.y, -u.f, 1.5);
         else effetti.scintille(u.x, u.y, -u.f, 0xffb36b);
       } else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
-      else if (e.tipo === 'scoppio') { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); tremito = Math.max(tremito, 0.4); }
+      else if (e.tipo === 'crollo') {
+        const corpo = e.nome === 'corpo', z = -e.f;
+        for (let i = 0; i < (corpo ? 7 : 3); i++) dopo.push([i * 0.28, () => effetti.esplosione(e.x + (Math.random() - 0.5) * (corpo ? 22 : 4), corpo ? 3 + Math.random() * 6 : 14 - i * 4.5, z + 3, 1.7, 1)]);
+        for (let i = 0; i < 4; i++) dopo.push([0.5 + i * 0.35, () => effetti.polvere(e.x, 7, z + 3, corpo ? 12 : 4)]);
+        dopo.push([1.6, () => effetti.incendio(e.x, z + 2, 30, 1.5)]);
+        tremito = Math.max(tremito, corpo ? 1.8 : 1.2);
+      } else if (e.tipo === 'scoppio') { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); tremito = Math.max(tremito, 0.4); }
       else if (e.tipo === 'distrutto') {
         const g = e.cosa === 'deposito' ? 2.6 : e.cosa === 'cannone' ? 1.5 : 1.9;
         effetti.esplosione(e.x, 1.5, -e.f, g, VELOCITA_TERRENO);
@@ -158,11 +188,25 @@ export function creaVista(tela, qualita = 'media') {
   function aggiorna(m, dt) {
     tempo += dt;
     const u = m.ufo;
-    if (m !== ultimo) { ultimo = m; effetti.pulisci(); }
+    const nuovo = m !== ultimo;
+    if (nuovo) { ultimo = m; effetti.pulisci(); dopo.length = 0; dietro = 0; }
+    else suolo.v = m.scorrimento > scorso ? VELOCITA_TERRENO : 0;
     scorso = m.scorrimento;
+    dietro = Math.max(0, Math.min(1, dietro + (m.castello?.dentro ? dt : -dt) / DIETRO.passaggio));
+    quanto = dietro * dietro * (3 - 2 * dietro);
+    for (let i = dopo.length - 1; i >= 0; i--) if ((dopo[i][0] -= dt) <= 0) dopo.splice(i, 1)[0][1]();
     leggiEventi(m);
-    terreno.aggiorna(m.scorrimento, tempo);
-    nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA));
+    terreno.aggiorna(m.scorrimento, tempo, quanto > 0 ? 300 : 122);
+    if (m.castello) {
+      const f = m.castello.f;
+      castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 300 : 140);
+      castello.gruppo.position.z = -f;
+      castello.aggiorna(m.castello.parti, dt, nuovo);
+      mirino.visible = m.castello.dentro && m.castello.chiude === null && dietro >= 1;
+      mirino.position.set(u.x, u.y, -Math.min(f - 20, 60));
+      mirino.material.color.setHex(m.castello.mira ? 0xff3b1f : 0x7fe0ff);
+    }
+    nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA) * (1 - quanto), quanto > 0);
     disegnaUfo(m, dt);
 
     const vivi = new Set([...m.nemici, ...m.raccolte, ...m.terra.filter((b) => b.f < 125 && b.f > -6)]);
@@ -174,7 +218,7 @@ export function creaVista(tela, qualita = 'media') {
       const o = oggettoPer(cosa), g = o.gruppo;
       g.position.set(cosa.x, cosa.y, -cosa.f);
       // chi è rimasto sopra di noi finirebbe davanti alla telecamera: non si disegna
-      g.visible = cosa.y < u.y + 6;
+      g.visible = quanto > 0 || cosa.y < u.y + 6;
       if (o.rovina) {
         if (o.distrutto !== cosa.distrutto) { o.distrutto = cosa.distrutto; o.rovina(cosa.distrutto); }
         if (o.cannone) o.gira.rotation.y = Math.atan2(u.x - cosa.x, cosa.f - u.f);
@@ -196,10 +240,11 @@ export function creaVista(tela, qualita = 'media') {
       if (q) { b.position.set(q.x, q.y, -q.f); b.rotation.x = -0.2 - 0.9 * (q.t / q.durata); }
     });
     const normali = [], rossi = [];
-    for (const c of m.colpi) if (c.y < u.y + 6) (c.danno > 1 ? rossi : normali).push(c);
+    const visto = (c) => quanto > 0 || c.y < u.y + 6;
+    for (const c of m.colpi) if (visto(c)) (c.danno > 1 ? rossi : normali).push(c);
     disegnaColpi([nostri], normali);
     disegnaColpi([forti], rossi);
-    disegnaColpi([loro], m.colpiNemici.filter((c) => c.y < u.y + 6), false);
+    disegnaColpi([loro], m.colpiNemici.filter(visto), false);
     effetti.aggiorna(dt);
 
     // ---- Telecamera e sole ----
@@ -207,17 +252,31 @@ export function creaVista(tela, qualita = 'media') {
     const t = tremito * tremito * 0.55;
     camera.position.set(Math.max(-LATO_MAX, Math.min(LATO_MAX, u.x)) + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
+    orizzonte.visible = quanto > 0;
+    if (quanto > 0) {
+      // dietro e un po' sopra la navicella, guardando le mura
+      occhio.position.set(u.x * 0.86 + (Math.random() - 0.5) * t, u.y * 0.55 + 4.4 + DIETRO.alto + (Math.random() - 0.5) * t, -u.f + DIETRO.indietro);
+      occhio.lookAt(u.x * 0.62, 8.5, -62);
+      camera.position.lerp(occhio.position, quanto);
+      camera.quaternion.slerp(occhio.quaternion, quanto);
+      orizzonte.position.set(camera.position.x, 0, camera.position.z);
+    }
+    const fov = FOV + (DIETRO.fov - FOV) * quanto;
+    if (camera.fov !== fov) { camera.fov = fov; camera.near = quanto > 0 ? 4 : 8; camera.updateProjectionMatrix(); effetti.scala(altezzaFinestra * renderer.getPixelRatio(), fov); }
     // l'ombra segue lo scorrimento a scatti di un suo punto intero: così non tremola
     const grana = OMBRA_LUNGA / mappa, scatto = m.scorrimento % grana;
     sole.target.position.set(0, 0, -64 + scatto);
     sole.position.set(-95, 112, -64 + scatto);
   }
 
+  const occhio = new THREE.PerspectiveCamera();
+  let altezzaFinestra = 1;
   function misura() {
     const h = Math.round(Math.min(window.innerHeight, window.innerWidth / FORMATO)), w = Math.round(h * FORMATO);
     renderer.setSize(w, h, false);
     camera.updateProjectionMatrix();
-    effetti.scala(h * renderer.getPixelRatio(), FOV);
+    altezzaFinestra = h;
+    effetti.scala(h * renderer.getPixelRatio(), camera.fov);
   }
   misura();
   window.addEventListener('resize', misura);

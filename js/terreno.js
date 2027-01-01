@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { creaCaso } from './regole.js';
-import { SPIANATE } from './livelli.js';
+import { SPIANATE, CITTA } from './livelli.js';
+import { creaCitta } from './citta.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
 
 const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 64, LARGO = META * 2;
@@ -18,8 +19,8 @@ const largoFiume = (x) => 12 + 2.2 * Math.sin(x / 21 + 1);
 const PAESI = [{ x: -2, s: 105, r: 21, chiesa: true }, { x: 42, s: 335, r: 19, chiesa: true }, { x: -46, s: 410, r: 16, chiesa: false }];
 
 // ---- Forme dei rilievi ----
-const cubo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-const falda = (() => {  // tetto a due falde con la gronda sporgente, colmo lungo z
+export const cubo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+export const falda = (() => {  // tetto a due falde con la gronda sporgente, colmo lungo z
   const a = 0.58, b = 0.54, p = [], uv = [];
   const quad = (q, t) => { for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...q[i]); uv.push(...t[i]); } };
   const t = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -32,7 +33,7 @@ const falda = (() => {  // tetto a due falde con la gronda sporgente, colmo lung
   g.computeVertexNormals();
   return g;
 })();
-function chioma(seme, dettagli) {  // palla di foglie irregolare, scura sotto
+export function chioma(seme, dettagli) {  // palla di foglie irregolare, scura sotto
   const r = rumore(32, 5, 2, seme), g = new THREE.IcosahedronGeometry(1, dettagli);
   // la parte di sotto non si vede mai: via, pesa un terzo
   const q = g.attributes.position.array, tieni = [];
@@ -78,7 +79,7 @@ const libero = (x, s, margine = 0) => {
     !(x > -25 && x < 18 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo + margine)) && PAESI.every((p) => Math.hypot(x - p.x, s - p.s) > p.r + margine);
 };
 
-export const inAcqua = (x, s) => Math.abs(giro(s) - fiume(x)) < largoFiume(x) - 0.5;
+export const inAcqua = (x, s) => !(s > CITTA.da && s < CITTA.a) && Math.abs(giro(s) - fiume(x)) < largoFiume(x) - 0.5;
 
 // ---- Il suolo dipinto: un foglio per riquadro ----
 function dipingi(i, k, { campi, confini }, tinte, velo) {
@@ -284,13 +285,21 @@ export function creaTerreno(scena, qualita) {
   const pAcqua = new THREE.Group(); pAcqua.add(acqua); gruppo.add(pAcqua);
   pezzi.push({ p: pAcqua, s: FIUME, meta: 32 });
 
+  const citta = creaCitta(gruppo, matRilievi, grana);
+
   return {
-    tutti(si) { for (const { p } of pezzi) p.visible = si; },
-    aggiorna(scorrimento, tempo = 0) {
+    tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
+    // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
+    aggiorna(scorrimento, tempo = 0, lontano = 122) {
+      const fc = (CITTA.da + CITTA.a) / 2 - scorrimento, mezza = (CITTA.a - CITTA.da) / 2;
+      citta.position.z = -fc;
+      citta.visible = fc + mezza > 2 && fc - mezza < lontano;
+      for (const c of citta.children) if (c.userData.meta) { const f = fc + c.userData.s; c.visible = f + c.userData.meta > 2 && f - c.userData.meta < lontano; }
       for (const { p, s, meta } of pezzi) {
         const f = giro(s - scorrimento + 60) - 60;
         p.position.z = -f;
-        p.visible = f + meta > 2 && f - meta < 122;
+        const vero = scorrimento + f;
+        p.visible = f + meta > 2 && f - meta < lontano && !(vero > CITTA.da && vero < CITTA.a);
       }
       onde.offset.set(tempo * 0.035, tempo * 0.012);
     },
@@ -316,9 +325,10 @@ export function creaNuvole(scena, inclinazione) {
   const m = new THREE.Matrix4();
   return {
     // alta: 1 = si vola sopra le nuvole, 0 = si è scesi sotto
-    aggiorna(scorrimento, alta) {
+    aggiorna(scorrimento, alta, avanti = false) {  // avanti: si guarda l'orizzonte, le ombre di taglio sarebbero righe
       for (const { su, giu, sbuffi } of gruppi) {
         su.visible = alta > 0.02;
+        giu.visible = !avanti;
         su.material.opacity = 0.9 * Math.min(1, alta * 1.4);
         sbuffi.forEach((s, i) => {
           const f = giro2(s.f - scorrimento * 1.08, LUNGO) - 25;

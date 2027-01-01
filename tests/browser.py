@@ -151,8 +151,8 @@ with sync_playwright() as p:
         avanza(300); foto('9-quota-bassa-2')
         avanza(700); foto('10-quota-bassa-3')
         # I tre siti, con una bomba in volo e una andata a segno
-        for nome, scorri in (('radar', 245), ('deposito', 600), ('antenna', 820)):
-            pagina.evaluate(f"__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, {{ quota: 'bassa', y: 8, bombe: 9, x: -7.5 }}); __gioco.mondo.scorrimento = {scorri}; __gioco.mondo.immortale = true")
+        for nome, scorri, x in (('radar', 245, -7.5), ('deposito', 600, -7.5), ('antenna', 940, -5.5)):
+            pagina.evaluate(f"__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, {{ quota: 'bassa', y: 8, bombe: 9, x: {x} }}); __gioco.mondo.scorrimento = {scorri}; __gioco.mondo.immortale = true")
             pagina.evaluate('__gioco.avanza(20, false)'); foto(f'12-{nome}')
             pagina.evaluate('__gioco.avanza(1, false, {dx:0,df:0,fuoco:false,quota:false,bomba:true})')
             pagina.evaluate('__gioco.avanza(75, false)'); foto(f'13-{nome}-colpito')
@@ -161,6 +161,19 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.mondo.t = 102.9; __gioco.mondo.scorrimento = 380"); pagina.evaluate('__gioco.avanza(150, false)'); foto('14-elicotteri')
         for g in (1, 2, 3):
             pagina.evaluate(f'__gioco.inizia(11, {{ generazione: {g}, giro: {g + 1} }})'); avanza(260); foto(f'15-giro-{g + 1}')
+        # Castello: arrivo, assalto, torri a terra, rovine dall'alto
+        pagina.evaluate('__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.immortale = true; __gioco.avanza(60, false)'); foto('18-castello-arrivo')
+        for x, y in ((0, 8), (21, 15), (-21, 6.5)):
+            sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; u.x = {x}; u.y = {y}; g.avanza(130, false); u.x = {x}; u.y = {y}; g.avanza(1, false); return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
+            controlla(abs(sx) < 0.75 and abs(sy) < 0.9, f'da dietro la navicella sta nello schermo ({sx:.2f}, {sy:.2f})')
+        pagina.evaluate('__gioco.mondo.ufo.x = 0; __gioco.avanza(200)'); foto('19-castello')
+        castello = stato('g.vista.info()')
+        print('castello:', castello['triangoli'], 'triangoli,', castello['chiamate'], 'chiamate')
+        controlla(castello['triangoli'] < 95000 and castello['chiamate'] < 90, 'peso del castello nei limiti')
+        pagina.evaluate('for (let i = 0; i < 200 && __gioco.mondo.castello.chiude === null; i++) __gioco.avanza(12)'); pagina.evaluate('__gioco.avanza(60)'); foto('20-castello-crollo')
+        controlla(stato('m.castello.parti.every((p) => p.giu)') and pagina.locator('#o-castello').get_attribute('class') == 'fatto', 'il castello crolla e l\'obiettivo si accende')
+        pagina.evaluate('__gioco.avanza(420)'); foto('21-rovine')
+        controlla(stato('u.quota') == 'alta' and abs(pagina.evaluate('__gioco.vista.sulloSchermo(0, 34, 72)')[1]) < 1, 'dopo il castello la visuale torna dall\'alto')
         # Aereo caduto nel fiume: affonda
         pagina.evaluate("__gioco.inizia(11); __gioco.vista.effetti.acqua = () => true; Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.avanza(1, false); __gioco.vista.effetti.precipita({ x: 6, y: 12, f: 45, vx: 0, vf: -13, aspetto: 'elica' })")
         pagina.evaluate('__gioco.avanza(70, false)'); foto('16-acqua')

@@ -23,6 +23,14 @@ export const LENTO_SE_ROTTO = 0.6;  // stabilizzatori o motore danneggiati: velo
 export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
 export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza
 
+// ---- Assalto al castello, visto da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----
+export const ASSALTO = {
+  entra: 100, ferma: 62,            // distanza dal castello: dove comincia la scena e dove ci si ferma
+  xMax: 21, yMin: 6.5, yMax: 15, f: 16,
+  largo: 3.3,                       // mezza larghezza di una torre per i colpi
+  dopo: 3.2,                        // secondi per godersi il crollo finale
+};
+
 // ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----
 export const GENERAZIONI = [
   { aspetto: 'elica', velocita: 13, pausa: 2.1, hp: 1, punti: 100, nome: 'CACCIA A ELICA' },
@@ -30,7 +38,7 @@ export const GENERAZIONI = [
   { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 2, punti: 200, nome: 'JET A FRECCIA' },
   { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 2, punti: 250, nome: 'CACCIA NERI' },
 ];
-export function allerta(bersagli, abbattuti) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4)); }
+export function allerta(bersagli, abbattuti, castello = false) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4 + (castello ? 10 : 0))); }
 export function generazioneDopo(generazione, allertaFinale) {
   const passo = allertaFinale >= 75 ? 2 : allertaFinale >= 20 ? 1 : 0;
   return Math.min(GENERAZIONI.length - 1, generazione + passo);

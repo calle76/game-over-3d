@@ -48,7 +48,16 @@ const ROTTURE = [
   ['mondo.js', "m.esito = 'compiuta';", '', 'il livello finisce senza esito'],
   ['regole.js', "bersagli >= 7 ? 'bombe10'", "bersagli >= 8 ? 'bombe10'", 'premio sbagliato'],
   ['livelli.js', "richiesti: 3", "richiesti: 4", 'obiettivi più difficili del detto'],
-  ['mondo.js', '(u.f <= R.CAMPO.fMin && c.df < 0)', 'false', 'sul bordo la diagonale rallenta'],
+  ['mondo.js', '(u[asse] <= min && c.df < 0)', 'false', 'sul bordo la diagonale rallenta'],
+  ['mondo.js', 'const corre = m.castello?.dentro && m.castello.f <= R.ASSALTO.ferma ? 0 : dt;', 'const corre = dt;', 'davanti al castello il mondo non si ferma'],
+  ['mondo.js', "if (sotto && c.f <= R.ASSALTO.entra", 'if (c.f <= R.ASSALTO.entra', 'assalto anche dall\'alto'],
+  ['mondo.js', "const p = (torri.length ? torri : c.parti", 'const p = (false ? torri : c.parti', 'il corpo crolla prima delle torri'],
+  ['mondo.js', 'if (comandi.quota) { lasciaCastello(m); return; }', '', 'dall\'assalto non si esce con Q'],
+  ['mondo.js', 'if (c.resta <= 0) lasciaCastello(m);', '', 'l\'assalto non finisce mai'],
+  ['mondo.js', 'vy: (u.y - y) / t', 'vy: 0', 'le torri non mirano in altezza'],
+  ['mondo.js', '!!seguito.castello?.includes(p.nome)', 'false', 'il castello rinasce'],
+  ['mondo.js', 'm.castello.f > 20 && m.castello.f < 90', 'false', 'si scende dentro il castello'],
+  ['regole.js', '(castello ? 10 : 0)', '0', 'il castello non mette in allerta la Terra'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],
 ];
 

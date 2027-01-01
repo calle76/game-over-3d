@@ -4,6 +4,9 @@ import { VELOCITA_TERRENO } from './regole.js';
 import { creaCaccia } from './modelli.js';
 import { batuffolo, immagine } from './pitture.js';
 
+// Quanto corre il suolo in questo momento: davanti al castello è fermo.
+export const suolo = { v: VELOCITA_TERRENO };
+
 // Un mucchio di particelle disegnate tutte insieme.
 class Particelle {
   constructor(scena, quante, somma) {
@@ -48,7 +51,7 @@ class Particelle {
       q.vita -= dt;
       const k = Math.max(0, q.vita / q.tutta), freno = Math.exp(-1.6 * dt);
       q.vx *= freno; q.vy = q.vy * freno - q.peso * dt; q.vz *= freno;
-      q.x += q.vx * dt; q.y += q.vy * dt; q.z += (q.vz + q.porta) * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += (q.vz + (q.porta ? suolo.v : 0)) * dt;
       this.pos.set([q.x, q.y, q.z], i * 3);
       if (q.fine) q.c.lerp(q.fine, Math.min(1, dt * 3.2 / q.tutta));
       this.gir[i] = q.giro += q.ruota * dt;
@@ -110,6 +113,10 @@ export function creaEffetti(scena) {
     esplosione, suoni, incendio,
     // partita nuova: via rottami e fuochi di quella prima
     pulisci() { incendi.length = 0; for (const r of rottami.splice(0)) { scena.remove(r.gruppo); magazzino[r.aspetto].push(r); } },
+    // Crollo: polvere di mattoni che sale e si allarga.
+    polvere(x, y, z, largo) {
+      for (let i = 0; i < 12; i++) fumo.nuova({ porta: 1, x: x + caso(largo), y: y * Math.random(), z: z + caso(largo), vx: caso(4), vy: 1 + Math.random() * 3, vz: caso(3), vita: 1.6 + Math.random() * 1.2, da: 2.2, a: 7, colore: 0x9a7460, fine: 0xb9a596, forza: 0.55 });
+    },
     acqua: () => false,  // la imposta la vista: dice se in un punto c'è il fiume
     scala(altezzaPixel, fov) {
       const s = altezzaPixel / (2 * Math.tan((fov * Math.PI) / 360));
@@ -136,7 +143,7 @@ export function creaEffetti(scena) {
       for (let i = rottami.length - 1; i >= 0; i--) {
         const r = rottami[i], p = r.gruppo.position;
         if (r.affonda > 0) {
-          r.affonda -= dt; p.z += VELOCITA_TERRENO * dt; p.y -= 0.9 * dt; r.gruppo.rotation.x += 0.25 * dt;
+          r.affonda -= dt; p.z += suolo.v * dt; p.y -= 0.9 * dt; r.gruppo.rotation.x += 0.25 * dt;
           if (Math.random() < 0.25) fumo.nuova({ porta: VELOCITA_TERRENO, x: p.x + caso(1), y: 0.4, z: p.z + caso(1), vy: 1.5, vita: 0.8, da: 0.5, a: 1.8, colore: 0xe8f4f8, forza: 0.5 });
           if (r.affonda <= 0) { scena.remove(r.gruppo); magazzino[r.aspetto].push(r); rottami.splice(i, 1); }
           continue;
@@ -163,7 +170,7 @@ export function creaEffetti(scena) {
       }
       for (let i = incendi.length - 1; i >= 0; i--) {
         const q = incendi[i], k = Math.min(1, q.vita / (q.tutta * 0.5));
-        q.vita -= dt; q.z += VELOCITA_TERRENO * dt; q.pausa -= dt;
+        q.vita -= dt; q.z += suolo.v * dt; q.pausa -= dt;
         if (q.vita <= 0 || q.z > 4) { incendi.splice(i, 1); continue; }
         if (q.pausa > 0) continue;
         q.pausa = 0.1;
@@ -174,7 +181,7 @@ export function creaEffetti(scena) {
       for (const o of onde) {
         if (!o.visible) continue;
         o.userData.vita -= dt;
-        o.position.z += o.userData.porta * dt;
+        o.position.z += (o.userData.porta ? suolo.v : 0) * dt;
         const k = 1 - o.userData.vita / (o.userData.tutta || 0.4);
         o.scale.setScalar(0.5 + k * 5.5 * o.userData.grande);
         o.material.opacity = Math.max(0, 0.28 * (1 - k));

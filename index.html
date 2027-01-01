@@ -15,19 +15,22 @@
 
 <div id="hud">
   <div class="lato sinistra">
-    <small>PUNTI</small><b id="punti">000000</b>
-    <small>VITE</small><span id="vite"></span>
-    <small>OBIETTIVI A TERRA</small><ul id="obiettivi"></ul>
-    <small>AEREI ABBATTUTI</small><span id="abbattuti">0</span>
-    <small>COMUNICAZIONI</small><ol id="messaggi" role="status"></ol>
+    <div class="monitor" data-nome="PRATICA 1385-F">
+      <small>PUNTI</small><b id="punti">000000</b>
+      <small>VITE</small><span id="vite"></span>
+      <small>AEREI ABBATTUTI</small><span id="abbattuti">0</span>
+    </div>
+    <div class="monitor ambra" data-nome="OBIETTIVI"><ul id="obiettivi"></ul></div>
+    <div class="monitor grande" data-nome="COMUNICAZIONI"><ol id="messaggi" role="status"></ol></div>
   </div>
   <div class="lato destra">
-    <p id="avviso" role="status"></p>
-    <b id="quota"></b><p id="attesa"></p>
-    <small>BOMBE</small><span id="bombe"></span>
-    <small>ARMA</small><span id="arma"></span>
-    <small>STATO DEL MEZZO</small><ul id="danni"></ul>
-    <small>LA TERRA IMPARA</small><div id="barra"><i id="allerta"></i></div><span id="terra"></span>
+    <div class="monitor" data-nome="ROTTA"><p id="avviso" role="status"></p><b id="quota"></b><p id="attesa"></p></div>
+    <div class="monitor ambra" data-nome="ARMAMENTO">
+      <small>BOMBE</small><span id="bombe"></span>
+      <small>ARMA</small><span id="arma"></span>
+    </div>
+    <div class="monitor" data-nome="STATO DEL MEZZO"><ul id="danni"></ul></div>
+    <div class="monitor rosso" data-nome="LA TERRA IMPARA"><div id="barra"><i id="allerta"></i></div><span id="terra"></span></div>
   </div>
 </div>
 
@@ -43,7 +46,8 @@
     <dt>M</dt><dd>audio sì/no</dd>
   </dl>
   <p class="via">Premi SPAZIO per decollare</p>
-  <p class="piccolo">G: qualità grafica (<span id="qualita"></span>) · T: misura la fluidità, 65 secondi · versione <span id="versione"></span></p>
+  <p class="piccolo">G: qualità grafica (<span id="qualita"></span>) · T: prova di fluidità, 65 secondi, guida il pilota automatico · versione <span id="versione"></span></p>
+  <p class="piccolo">Pianta di Ferrara: © contributori di <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licenza ODbL</p>
 </section>
 
 <section class="riquadro" id="pausa" hidden><h2>PAUSA</h2><p class="via">P per riprendere</p>  <p>Prova tastiera, tieni premuti i tasti: <b id="tasti">nessuno</b></p>
