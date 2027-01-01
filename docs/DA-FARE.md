@@ -1,7 +1,12 @@
 # Da fare, in ordine
 
 ## Prossime sessioni (piano di Ale)
-- **Seconda sessione:** revisore e correzioni fatti (0.15.1). Ora boss di Ferrara e migliorie.
+- **Adesso: il boss di Ferrara** (trama e regole in `FERRARA.md`, aspetto in `DISEGNO.md`). In un file suo, non dentro `mondo.js`.
+  a) Prima del suo arrivo, palloni di sbarramento frenati da cavi: il cavo si schiva, il pallone si incendia.
+  b) Boss del 1946: bombardiere a elica col reattore rosso, facile e con poche armi, senza torrette.
+  c) Radar distrutto: cannone più lento, e non mira più. Antenna: tutte le parti il 30% più fragili. Deposito: a Ferrara dà solo punti e bonus. All'arrivo si deve vedere che cosa gli manca.
+  d) Chi non spara mai: dopo 3 minuti il boss si ritira.
+  e) Alla fine: tasto T di Ale, e revisore indipendente.
 - La via pacifista in SIMULAZIONE: 25 su 40 col pilota automatico. Capire se è troppo difficile o se è il pilota.
 - **Terza sessione:** suoni veri e musica.
   - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.

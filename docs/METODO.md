@@ -17,3 +17,6 @@ Una riga a ogni errore che costa tempo, con il cambio applicato subito.
 | 1 gen 2027 | Le partite automatiche usavano quasi tutte il volo semplice, mentre Ale gioca in SIMULAZIONE | 20 partite in SIMULAZIONE a ogni `npm test` |
 | 1 gen 2027 | Il revisore ha trovato difetti nei passaggi: fine livello, secondo giro, castello appena caduto | Ogni cosa nuova si prova anche nel momento in cui finisce e nel giro dopo |
 | 1 gen 2027 | Il giro lungo non si lanciava da molte versioni, e un limite tarato su 3 partite falliva su 200 | Giro lungo a ogni versione che tocca le regole; i limiti di difficoltà si mettono sulla media |
+| 1 gen 2027 | Il costo del solo disegno era nei limiti e il tasto T di Ale diceva «non liscio»: il margine era già finito | Dopo la grafica si confronta anche con `tests/prova_t.py`, e si tiene margine prima di aggiungere |
+| 1 gen 2027 | Ali e tamponamenti non si sentivano: partivano, ma coperti da motore ed esplosioni. Abbassare di un terzo all'orecchio è quasi niente | I volumi si misurano in decibel (`VOLUMI` in `tests/browser.py`), uno rispetto all'altro |
+| 1 gen 2027 | Le rotture, cresciute a 121, hanno superato i 5 minuti su GitHub e i controlli si sono annullati | Girano in tre gruppi; «annullato» non vale come verde |

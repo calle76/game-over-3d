@@ -32,6 +32,8 @@ Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con l
 - `node tests/rotture.mjs`: rompe il gioco apposta; una regola nuova porta la sua rottura.
 - `tests/browser.py`: tasti veri e foto in `tests/uscite/`. Le foto **si guardano**.
 - Il giro lungo (200 semi) sta su GitHub: `gh workflow run collaudi.yml`.
+- Python dei collaudi: `.venv/bin/python` (playwright 1.60.0, fuori da git). Chrome non parte dentro il recinto di sicurezza dei comandi: questi collaudi si lanciano fuori.
+- `strumenti/foto.py`: foto di un momento scelto, sulla scheda vera.
 - `tests/scheda.py . [altra copia]`: costo di un'immagine sulla scheda vera, confrontabile fra due versioni (ultimi valori in `docs/STATO.md`; il limite è 16,7). Si rifà quando cambia la grafica.
 - `tests/prova_t.py . [altra copia]`: il tasto T in automatico sulla scheda vera, per confrontare due versioni (segna meno di quello di Ale).
 - La prova finale della fluidità è il tasto T sul PC di Ale (Quadro FX 4800 del 2008, Chrome): mediana sotto 17,5 ms, 95% sotto 25. Limite: 90.000 triangoli.
