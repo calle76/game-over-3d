@@ -19,10 +19,11 @@ function assalto(m, pacifista) {
   return { dx: taglia(dx * 0.6), df: taglia((8 - u.y) * 0.3), fuoco: !pacifista, quota: false, bomba: false };
 }
 
-// Contro il boss: in linea con la parte da colpire. Chi non spara resta al centro e pensa solo a schivare.
+// Contro il boss: in linea con la parte da colpire, e quando carica ci si scansa in altezza. Chi non spara resta al centro e schiva.
 function duello(m, pacifista) {
   const u = m.ufo, b = m.boss, p = daColpire(b).sort((q, r) => Math.abs(q.x - u.x) - Math.abs(r.x - u.x))[0];
-  let dx = pacifista || b.fase !== 'combatte' || !p ? -u.x * 0.1 : p.x - u.x, df = (35 - u.y) * 0.2;
+  const addosso = b.fase === 'combatte' && b.passo === 'carica' && b.f < 72;
+  let dx = pacifista || b.fase !== 'combatte' || !p ? -u.x * 0.1 : p.x - u.x, df = ((addosso ? (b.y > 35.5 ? 30.5 : 40.5) : 35.5) - u.y) * (addosso ? 0.6 : 0.2);
   for (const c of m.colpiNemici) {
     const t = (c.f - u.f) / -c.vf;
     if (t < -0.05 || t > 1.2) continue;

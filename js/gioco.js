@@ -9,7 +9,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.18.2';
+export const VERSIONE = '0.19.0';
 // Tasti di Ale per saltare al monumento (N) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
 const SVILUPPO = true;
 const $ = (id) => document.getElementById(id);

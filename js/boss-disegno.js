@@ -1,10 +1,10 @@
 // Come si disegna il boss di Ferrara (le regole sono in boss.js): quadrimotore verde oliva, sagoma del gioco 2D ma con due derive,
-// perché da dietro una deriva al centro coprirebbe il reattore. Il muso è a z negativo: vola nella nostra stessa direzione.
+// perché da dietro una deriva al centro coprirebbe il reattore. Il muso è a z negativo; per venirci addosso il gruppo si gira.
 import * as THREE from 'three';
 import { Unione, fusoliera, ala } from './modelli.js';
 import { Livrea } from './pitture.js';
 
-const L = 15.5, IMPENNATO = 0.17;  // vola a muso un po' alto: si vede meglio il dorso
+const L = 15.5, IMPENNATO = 0.17;  // davanti a noi a muso un po' alto, in carica a muso basso: si vede sempre il dorso
 const pelle = (x, y, z) => [(x + L) / (2 * L), 1 - (z + L) / (2 * L)];
 const cil = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), cubo = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 const MOTORI = [5.2, 10.3];
@@ -32,8 +32,13 @@ function mezzaAla(l) {
 }
 function corpo() {
   const u = new Unione();
-  u.aggiungi(fusoliera([[-13, 0.1, 0.1, -0.2], [-12.5, 0.95, 0.95, -0.15], [-11, 1.55, 1.6], [-8, 1.8, 1.9], [1, 1.8, 1.9], [6, 1.45, 1.5, 0.2], [10, 0.95, 1, 0.4], [12.2, 0.75, 0.8, 0.5]], 16, 2.3), 0xffffff, {}, pelle);
-  u.aggiungi(fusoliera([[-11.2, 0.1, 0.1, 1.4], [-10.4, 0.8, 0.75, 1.7], [-9, 0.9, 0.9, 1.75], [-7.6, 0.2, 0.2, 1.7]], 10, 2), 0x6a8a98);
+  u.aggiungi(fusoliera([[-13, 0.1, 0.1, -0.2], [-12.5, 0.95, 0.95, -0.15], [-11, 1.55, 1.6], [-8, 1.8, 1.9], [1, 1.8, 1.9], [6, 1.45, 1.5, 0.2], [10, 0.95, 1, 0.4], [12.2, 0.75, 0.8, 0.5], [13, 0.1, 0.1, 0.5]], 16, 2.3), 0xffffff, {}, pelle);
+  u.aggiungi(fusoliera([[-11.2, 0.1, 0.1, 1.4], [-10.4, 0.8, 0.75, 1.7], [-9, 0.9, 0.9, 1.75], [-7.6, 0.2, 0.2, 1.7]], 10, 2), 0xb9d3dc);
+  // la faccia, che in carica riempie lo schermo: montanti della cabina e vetrata del puntatore
+  for (const [y, z, a] of [[2.3, -10.5, 1.7], [2.58, -9.7, 1.5], [2.68, -8.9, 1.3]]) u.aggiungi(cubo(a, 0.1, 0.12), 0x33382a, { y, z });
+  u.aggiungi(cubo(0.12, 0.12, 2.9), 0x33382a, { y: 2.55, z: -9.6, rx: 0.14 });
+  u.aggiungi(fusoliera([[-13.25, 0.1, 0.1, 0], [-12.9, 0.7, 0.55, 0.05], [-12.1, 1.15, 0.9, 0.1]], 10, 2), 0xb9d3dc);
+  for (const x of [-0.45, 0, 0.45]) u.aggiungi(cubo(0.08, 1.2, 0.5), 0x33382a, { x, y: 0.15, z: -12.9 });
   // collare del reattore: un tubo tecnologico imbullonato a forza su un aereo di lamiera
   u.aggiungi(cil(2.1, 2.5, 1, 14), 0x3a3d3c, { y: 2 });
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; u.aggiungi(cubo(0.35, 1.3, 0.35), 0x8b8f8a, { x: Math.cos(a) * 2, z: Math.sin(a) * 2, y: 2.7, rz: Math.cos(a) * 0.35, rx: -Math.sin(a) * 0.35 }); }
@@ -91,17 +96,18 @@ export function creaBossDisegno(scena) {
     fragmentShader: 'varying vec2 q; uniform float forza; void main() { float d = max(0.0, 1.0 - length(q)); gl_FragColor = vec4(1.0, 0.16, 0.05, 1.0) * d * d * forza; }' }));
   alone.position.copy(nucleo.position);
 
-  // armi: il cannone in coda, grosso, e due cannoncini dietro le ali
+  // armi: il cannone sotto il muso, grosso, e due cannoncini sotto le ali. Puntano tutti in avanti
   const coda = new Unione(), fianco = new Unione();
-  coda.aggiungi(new THREE.SphereGeometry(1.45, 14, 9), 0x6d746c).aggiungi(cil(1.5, 1.5, 0.4, 14), 0x9a3324, { z: -0.5, rx: Math.PI / 2 });
-  for (const x of [-0.55, 0, 0.55]) coda.aggiungi(cil(0.2, 0.24, 3, 8), 0x25282a, { x, z: 1.9, y: 0.1, rx: Math.PI / 2 });
-  fianco.aggiungi(fusoliera([[-2.6, 0.1, 0.1], [-1.8, 0.7, 0.65], [0.6, 0.75, 0.7], [1.3, 0.3, 0.3]], 10, 2), 0x737a58).aggiungi(cil(0.2, 0.24, 2, 8), 0x25282a, { z: 1.9, rx: Math.PI / 2 });
+  coda.aggiungi(new THREE.SphereGeometry(1.45, 14, 9), 0x6d746c).aggiungi(cil(1.5, 1.5, 0.4, 14), 0x9a3324, { z: 0.5, rx: Math.PI / 2 });
+  for (const x of [-0.55, 0, 0.55]) coda.aggiungi(cil(0.2, 0.24, 3, 8), 0x25282a, { x, z: -1.9, y: -0.1, rx: Math.PI / 2 });
+  fianco.aggiungi(fusoliera([[-1.3, 0.3, 0.3], [-0.6, 0.75, 0.7], [1.8, 0.7, 0.65], [2.6, 0.1, 0.1]], 10, 2), 0x737a58).aggiungi(cil(0.2, 0.24, 2, 8), 0x25282a, { z: -1.9, rx: Math.PI / 2 });
   const gFianco = fianco.geometria(), spento = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x2c2723, roughness: 0.95 });
   const armi = { cannone: metti(coda.geometria(), ferro), destro: metti(gFianco, ferro, false, ali[0]), sinistro: metti(gFianco, ferro, false, ali[1]) };
-  armi.cannone.position.set(0, 0.5, 12.6); armi.destro.position.set(8.2, 0.1, 2.4); armi.sinistro.position.set(-8.2, 0.1, 2.4);
+  armi.cannone.position.set(0, -1.5, -11.6); armi.destro.position.set(7.75, -0.5, -4.6); armi.sinistro.position.set(-7.75, -0.5, -4.6);
 
   const pala = new Unione();
   for (let i = 0; i < 3; i++) pala.aggiungi(cubo(0.28, 2.1, 0.06), 0x24221f, { x: -Math.sin(i * 2.094) * 1.05, y: Math.cos(i * 2.094) * 1.05, rz: i * 2.094 });
+  pala.aggiungi(new THREE.ConeGeometry(0.5, 1.1, 10), 0xc23420, { z: -0.4, rx: -Math.PI / 2 });
   const gPala = pala.geometria(), gDisco = new THREE.CircleGeometry(2.1, 24), mDisco = new THREE.MeshBasicMaterial({ color: 0xd8dcda, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });
   const eliche = ali.flatMap((g, i) => MOTORI.map((x) => { const e = metti(gPala, ferro, false, g); e.position.set((i ? -1 : 1) * x, 0.35, -7.9); metti(gDisco, mDisco, false, g).position.copy(e.position); return e; }));
 
@@ -111,6 +117,7 @@ export function creaBossDisegno(scena) {
   scena.add(gruppo);
 
   const punto = new THREE.Vector3(), attese = {};
+  let piega = 0;
   const ogni = (nome, s, dt) => { if ((attese[nome] = (attese[nome] || 0) - dt) > 0) return false; attese[nome] = s * (0.6 + Math.random() * 0.8); return true; };
   const mostra = (si) => { gruppo.visible = filo.visible = si; };
   return {
@@ -121,7 +128,9 @@ export function creaBossDisegno(scena) {
       if (!c) return;
       const cade = b.fase === 'cade', k = cade ? b.t : 0, core = b.parti.find((p) => p.nome === 'reattore');
       gruppo.position.set(b.x, b.y, -b.f);
-      gruppo.rotation.set(cade ? -0.1 * k : 0, 0, cade ? b.cadeVerso * -0.13 * k * k * 0.6 : -b.vx * 0.03 + Math.sin(tempo * 0.9) * 0.015);
+      piega += ((cade ? 0 : b.piega) - piega) * (1 - Math.exp(-dt * 4));
+      gruppo.rotation.set(cade ? -0.1 * k : 0, b.giro, cade ? piega + b.cadeVerso * -0.13 * k * k * 0.6 : piega + Math.sin(tempo * 0.9) * 0.015);
+      scafo.rotation.x = IMPENNATO * Math.cos(b.giro);
       piastre.visible = !b.senzaAntenna; buchi.visible = b.senzaAntenna;
       radar.visible = !b.senzaRadar; moncone.visible = b.senzaRadar; radar.rotation.y = tempo * 2.2;
       for (const e of eliche) e.rotation.z += dt * (cade ? 9 : 31);
@@ -136,12 +145,12 @@ export function creaBossDisegno(scena) {
       gruppo.updateMatrixWorld();
       const su = (x, y, z) => punto.set(x, y, z).applyMatrix4(scafo.matrixWorld).toArray();
       const cannone = b.parti.find((p) => p.nome === 'cannone');
-      if (cannone.punta) { const [x, y, z] = su(0, 0.6, 15.5); filo.position.set(x, y, z); filo.lookAt(m.ufo.x, m.ufo.y, -m.ufo.f); filo.scale.z = punto.distanceTo(filo.position.clone().set(m.ufo.x, m.ufo.y, -m.ufo.f)); filo.visible = Math.floor(tempo * 16) % 2 === 0; }
-      if (b.fase === 'arriva' && b.f < 20) return;  // addosso alla telecamera il fumo peserebbe e basta
+      if (cannone.punta) { const [x, y, z] = su(0, -1.6, -15); filo.position.set(x, y, z); filo.lookAt(m.ufo.x, m.ufo.y, -m.ufo.f); filo.scale.z = punto.distanceTo(filo.position.clone().set(m.ufo.x, m.ufo.y, -m.ufo.f)); filo.visible = Math.floor(tempo * 16) % 2 === 0; }
+      if (b.f < 24) return;  // addosso alla telecamera il fumo peserebbe e basta
       // già malconcio all'arrivo: un motore fuma, il radar spezzato sfrigola
       if (b.senzaAntenna && ogni('motore', 0.09, dt)) effetti.fumoNero(...su(-MOTORI[1], 0.6, 0.5), 1.5);
       if (b.senzaRadar && ogni('radar', 0.5, dt)) effetti.scarica(...su(0, 2.8, -5.5), 0x9fd0ff, 4);
-      for (const [nome, x, z] of [['cannone', 0, 13], ['destro', 8.2, 3], ['sinistro', -8.2, 3]]) if (b.parti.find((p) => p.nome === nome).giu && ogni(nome, 0.1, dt)) { effetti.fumoNero(...su(x, 0.8, z), 1.5); effetti.fiammata(...su(x, 0.9, z)); }
+      for (const [nome, x, z] of [['cannone', 0, -11.5], ['destro', 7.75, -4.6], ['sinistro', -7.75, -4.6]]) if (b.parti.find((p) => p.nome === nome).giu && ogni(nome, 0.1, dt)) { effetti.fumoNero(...su(x, 0.8, z), 1.5); effetti.fiammata(...su(x, 0.9, z)); }
       if (resta < 0.5 && !core.giu && ogni('nucleo', 0.12 + resta * 0.5, dt)) effetti.scarica(...su(0, 4, 0), 0xff6a40, 4);
       if (cade) {
         if (ogni('cade', 0.24, dt)) { effetti.esplosione(...su((Math.random() - 0.5) * 20, 1, (Math.random() - 0.5) * 14), 1.5); effetti.suoni.push('schianto'); }

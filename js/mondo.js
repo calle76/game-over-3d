@@ -3,7 +3,7 @@
 import * as R from './regole.js';
 import { FERRARA, POSTI } from './livelli.js';
 import { creaPalloni, muoviPalloni } from './palloni.js';
-import { creaBoss, muoviBoss } from './boss.js';
+import { creaBoss, muoviBoss, prosegui } from './boss.js';
 
 // seguito: ciò che ci si porta dal giro prima { giro, generazione, punti, vite, arma, bombe, castello: parti già crollate }
 export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {}, volo = 0 } = {}) {
@@ -31,7 +31,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       esploso: 0,           // secondi che mancano alla navicella nuova, dopo aver perso una vita
       danni: R.creaDanni(caso), vite: seguito.vite || R.VITE, arma: seguito.arma || 1, armaPersa: 0,
       bombe: seguito.bombe || 0, pausaBomba: 0,
-      invulnerabile: 2, pausaSparo: 0,
+      invulnerabile: 2, pausaSparo: 0, rinata: false,  // rinata: protetta perché appena tornata, non perché appena colpita
     },
     nemici: [], colpi: [], colpiNemici: [], raccolte: [], eventi: [],
     punti: seguito.punti || 0, abbattuti: 0, attiOstili: 0, base: 3,
@@ -46,7 +46,7 @@ const altezza = (quota) => (quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA);
 // Un passo della partita. comandi: { dx, df, fuoco, quota, bomba } con dx e df fra -1 e 1.
 export function passo(m, comandi, dt) {
   m.eventi.length = 0;
-  if (m.finita) return;
+  if (m.finita) { if (m.boss) prosegui(m.boss, dt); return; }
   if (m.ufo.esploso > 0) {  // la navicella non c'è: niente comandi finché non arriva la nuova
     comandi = { dx: 0, df: 0, fuoco: false, quota: false, bomba: false };
     if ((m.ufo.esploso -= dt) <= 0) { m.ufo.esploso = 0; evento(m, 'rinasce'); }
@@ -69,7 +69,7 @@ export function passo(m, comandi, dt) {
   muoviPalloni(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), colpisci: (come) => colpisciUfo(m, come) });
   controllaUrti(m);
   if (m.finita) return;
-  if (m.boss) muoviBoss(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), raccogli: (r) => raccogli(m, r) });
+  if (m.boss) muoviBoss(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), raccogli: (r) => raccogli(m, r), urta: () => colpisciUfo(m, true) });
   else if (m.livello.boss && m.t >= m.livello.durata) chiamaBoss(m);
   if (m.boss ? m.boss.finito : m.t >= m.livello.durata) { m.finita = true; m.esito = 'compiuta'; evento(m, 'compiuta'); }
 }
@@ -549,9 +549,9 @@ function muoviColpi(m, dt) {
   for (const lista of [m.colpi, m.colpiNemici]) {
     for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; if (c.vy) c.y += c.vy * dt; if (c.sale > c.y) c.y = Math.min(c.sale, c.y + 9 * dt); }
   }
-  const dentro = (c) => c.f > 0 && c.f < (daDietro(m) ? 100 : 78) && Math.abs(c.x) < 45;
-  m.colpi = m.colpi.filter(dentro);
-  m.colpiNemici = m.colpiNemici.filter(dentro);
+  const dentro = (lungi) => (c) => c.f > 0 && c.f < lungi && Math.abs(c.x) < 45, qui = daDietro(m) ? 100 : 78;
+  m.colpi = m.colpi.filter(dentro(qui));
+  m.colpiNemici = m.colpiNemici.filter(dentro(m.boss ? 150 : qui));  // il boss spara mentre arriva da lontano
 }
 
 function muoviRaccolte(m, dt) {
@@ -650,7 +650,7 @@ export function colpisciUfo(m, scontro = false) {
   const u = m.ufo;
   if (m.immortale) { u.invulnerabile = R.INVULNERABILE; evento(m, 'parato'); return; }
   const danno = R.subisci(u.danni, m.caso);
-  u.invulnerabile = R.INVULNERABILE;
+  u.invulnerabile = R.INVULNERABILE; u.rinata = danno === 'nucleo';
   if (danno === 'arma') { u.armaPersa = u.arma > 1 ? 1 : 0; u.arma -= u.armaPersa; }
   if (danno === 'nucleo') {
     u.vite--;

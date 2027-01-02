@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.19.0 (2 gennaio 2027): il boss di fronte, duello a passaggi
+- Il bombardiere spunta piccolo all'orizzonte e viene addosso di fronte, sparando, fino a riempire lo schermo. Insegue fino a metà strada, poi tira dritto: ci si scansa, meglio in su o in giù. Chi non si sposta si scontra: un danno, e si ammacca anche lui.
+- Poi ci risupera da sopra, col reattore rosso scoperto: è il momento di colpirlo. Si allontana, vira inclinato mostrando tutta l'ala e torna alla carica.
+- Il cannone è passato dalla coda al muso e non copre più il reattore: distruggerlo rende la carica meno pericolosa e dà una riparazione. Senza radar il bombardiere non insegue.
+- Servono circa tre giri (57 secondi) con l'arma 3, cinque con l'arma 1, due se radar e antenna sono distrutti.
+- Chi ha colpito qualcosa lo tiene davanti finché uno dei due muore. Chi non ha mai colpito nessuno lo vede andarsene dopo 3 minuti, al primo sorpasso.
+
 ## 0.18.2 (2 gennaio 2027): il salto ai grattacieli è N
 - N porta ai grattacieli; M torna ad accendere e spegnere l'audio. B resta com'è.
 

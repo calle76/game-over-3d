@@ -233,21 +233,31 @@ with sync_playwright() as p:
         controlla(stato("m.palloni.some((p) => p.stato === 'brucia')"), 'il pallone colpito brucia')
         pagina.evaluate("{ const m = __gioco.mondo; m.immortale = false; Object.assign(m.ufo, { quota: 'bassa', y: 8, invulnerabile: 0 }); const p = m.palloni.find((q) => !q.stato); m.ufo.x = p.x; m.ufo.f = p.f; } __gioco.avanza(3, false)"); foto('33-cavo')
         controlla('CAVO!' in pagina.locator('#messaggi').inner_text(), 'il cavo si riconosce da uno scontro')
-        # Il boss: arriva, si vede che cosa gli manca, si combatte da dietro, cade
+        # Il boss: spunta in fondo, si vede che cosa gli manca, carica di fronte, ci supera, vira, cade
         scheletro = lambda: pagina.evaluate("() => { let g = __gioco.vista.ufo.gruppo, n = 0; while (g.parent) g = g.parent; g.traverseVisible((o) => { if (o.isMesh) n = (n * 31 + (o.geometry.attributes.position?.count || 0)) | 0; }); return n; }")
+        fino = lambda quando: pagina.evaluate("() => { const g = __gioco, m = g.mondo; for (let i = 0; i < 3000 && !(m.boss && (%s)); i++) g.avanza(1, false, undefined, false, true); g.avanza(1, false); }" % quando)
         aspetti = []
         for nome, siti in (('intatto', '{}'), ('senza-radar', '{ radar: 3 }'), ('senza-antenna', '{ antenna: 3 }')):
-            pagina.evaluate(f"__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.portaAlBoss({siti}); __gioco.avanza(470, false)"); foto(f'34-boss-{nome}'); aspetti.append(scheletro())
+            pagina.evaluate(f"__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.portaAlBoss({siti}); __gioco.mondo.ufo.y = 40"); fino("m.boss.fase === 'arriva' && m.boss.f < 165")
             if nome != 'intatto': controlla('DISTRUTT' in pagina.locator('#allarme').inner_text(), f'boss {nome}: lo schermo dice che cosa gli manca')
+            fino("m.boss.passo === 'carica' && m.boss.f < 55"); foto(f'34-boss-{nome}'); aspetti.append(scheletro())
         controlla(len(set(aspetti)) == 3, 'radar e antenna distrutti si vedono sul boss')
-        i = stato('g.vista.info()'); controlla(0 < i['triangoli'] < 90000 and i['chiamate'] < 90, f"peso del boss nei limiti ({i['triangoli']}, {i['chiamate']} chiamate)")
+        for nome, quando in (('sorpasso', "m.boss.passo === 'sorpasso' && m.boss.f > 50"), ('virata', "m.boss.passo === 'virata' && m.boss.arco > 1")):
+            fino(quando); foto(f'34-boss-{nome}')
+            sx, sy = pagina.evaluate('(() => { const g = __gioco, b = g.mondo.boss; return g.vista.sulloSchermo(b.x, b.y, b.f); })()')
+            controlla(abs(sx) < 1 and abs(sy) < 0.95, f'{nome}: il boss sta nello schermo ({sx:.2f}, {sy:.2f})')
         for x, y in ((0, 35), (21, 41), (-21, 30)):
             sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; for (let k = 0; k < 40; k++) {{ u.x = {x}; u.y = {y}; g.avanza(1, false, undefined, false, k < 39); }} return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
             controlla(abs(sx) < 0.8 and abs(sy) < 0.9, f'contro il boss la navicella sta nello schermo ({sx:.2f}, {sy:.2f})')
-        scarto = pagina.evaluate("() => { const g = __gioco, m = g.mondo, p = m.boss.parti[0]; for (let i = 0; i < 20; i++) { m.ufo.x = p.x; g.avanza(1, false, undefined, false, i < 19); } const v = g.vista.mirino; return Math.hypot(v.x - p.x, v.y - p.y, v.z + p.f); }")
-        controlla(scarto < 1.5, f'il mirino sta sul boss (scarto {scarto:.2f})')
-        pagina.evaluate("{ const m = __gioco.mondo; m.ufo.arma = 5; for (let i = 0; i < 400 && m.boss.fase === 'combatte'; i++) __gioco.avanza(20, true, undefined, false, true); } __gioco.avanza(110)"); foto('35-boss-cade')
+        fino("m.boss.passo === 'sorpasso' && m.boss.f > 50")
+        scarto = pagina.evaluate("() => { const g = __gioco, m = g.mondo, p = m.boss.parti[3]; for (let i = 0; i < 20; i++) { m.ufo.x = p.x; g.avanza(1, false, undefined, false, i < 19); } const v = g.vista.mirino; return Math.hypot(v.x - p.x, v.y - p.y, v.z + p.f); }")
+        controlla(scarto < 1.5, f'il mirino sta sul reattore (scarto {scarto:.2f})')
+        # un duello intero col pilota: i triangoli si guardano in ogni momento, non in uno solo
+        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.portaAlBoss(); __gioco.mondo.ufo.arma = 5")
+        picco = pagina.evaluate("() => { const g = __gioco, m = g.mondo; let n = 0; for (let i = 0; i < 400 && m.boss?.fase !== 'cade'; i++) { g.avanza(12, true); n = Math.max(n, g.vista.info().triangoli); } return n; }")
+        controlla(0 < picco < 90000, f'peso del boss nei limiti per tutto il duello ({picco})')
         controlla(stato("m.boss.fase === 'cade'"), 'il pilota abbatte il boss')
+        pagina.evaluate("__gioco.avanza(110)"); foto('35-boss-cade')
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
         controlla('SCENDI CON Z' in pagina.locator('#attesa').inner_text(), 'in alto si legge quanto tempo resta per scendere')
@@ -291,7 +301,7 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.inizia(11); { const m = __gioco.mondo; m.base = 1e9; m.ufo.invulnerabile = 0; m.nemici = [{ id: 9, tipo: 'caccia', x: m.ufo.x, x0: m.ufo.x, f: m.ufo.f + 2, y: m.ufo.y, vx: 0, vf: -20, velocita: 20, pausa: 9, punti: 1, aspetto: 'pazzo', hp: 3, rotta: 'dritta', lato: 1, t: 0, spara: 99, morto: false }]; } __gioco.avanza(5, false)"); foto('29-scontro')
         controlla('SCONTRO! SCUDO PERSO' in pagina.locator('#messaggi').inner_text(), 'lo scontro si legge')
         # chi arriva in fondo non vede sparire la navicella
-        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.ufo.invulnerabile = 0; __gioco.portaAlBoss(); __gioco.avanza(430, false, undefined, false, true); Object.assign(__gioco.mondo.boss, { fase: 'ritira', t: 99 }); __gioco.avanza(3, false)")
+        pagina.evaluate("__gioco.inizia(11); __gioco.mondo.ufo.invulnerabile = 0; __gioco.portaAlBoss(); __gioco.avanza(240, false, undefined, false, true); Object.assign(__gioco.mondo.boss, { fase: 'ritira', t: 99 }); __gioco.avanza(3, false)")
         controlla(stato("m.esito === 'compiuta' && g.vista.ufo.gruppo.visible"), 'a livello compiuto la navicella resta in volo')
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.castello.fatto = true; __gioco.mondo.base = 1e9; __gioco.mondo.scorrimento = 860; __gioco.avanza(1, false); __gioco.vista.effetti.rotte = 0; const q = __gioco.vista.effetti.urta; __gioco.vista.effetti.urta = (...a) => { const r = q(...a); __gioco.vista.effetti.rotte += r.length; return r; }; for (const x of [-22, -17, -12, -7, 7, 12, 17, 22]) __gioco.vista.effetti.precipita({ x, y: 14, f: 45, vx: 0, vf: -9, aspetto: 'elicottero' }); __gioco.avanza(95, false)"); foto('23-casa-colpita')
         # la caduta ha del caso: una fila di aerei dove le case sono fitte, così qualcuna è colpita sempre

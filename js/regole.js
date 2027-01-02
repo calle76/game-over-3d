@@ -63,19 +63,26 @@ export const PALLONE = {
   cavo: { lato: 2.1, lungo: 1.4 },  // navicella contro cavo: conta la parte interna delle ali, non la punta
 };
 
-// ---- Boss di Ferrara: bombardiere a elica, visto da dietro e un po' dall'alto. dx, dy, df: dove sta ogni parte rispetto al centro ----
+// ---- Boss di Ferrara: bombardiere a elica. Un duello a passaggi: carica di fronte, sorpasso da dietro, virata in fondo ----
+// dx, dy, df: dove sta ogni parte rispetto al centro, con df in avanti verso il muso
 export const BOSS = {
   campo: { xMax: 21, yMin: 30, yMax: 41, f: 16 },
-  attende: 1.8, nasce: -35, arriva: 5, posto: { f: 60, y: 27 },   // la telecamera scende, poi lui passa sopra e si mette davanti
-  ondeggia: 9, periodo: 12, ritiro: 180, dopo: 6.5,
+  attende: 1.8, annuncia: 2.4, ritiro: 180, dopo: 6.5,   // la telecamera scende, poi lui spunta in fondo
+  carica: { da: 150, a: -30, velocita: 34, fissa: 85, x: 14, yMin: 32.4, yMax: 38.6, laterale: 15 },  // fin dove corregge la rotta: poi tira dritto e ci si scansa
+  spara: { da: 142, a: 74 },                             // fra queste distanze spara: più vicino non si farebbe in tempo a schivare
+  dietro: 1.2,                                           // secondi in cui non si vede: sta virando alle nostre spalle
+  sorpasso: { da: -35, a: 92, svelto: 40, piano: 12, rallenta: 3.2, alto: 57, y: 29, scoperto: 34 },  // da 'scoperto' in poi il reattore si colpisce
+  virata: { da: 150, raggio: 14, velocita: 40, secondi: 2.6 },
+  urto: 5,                                               // quanto si ammacca lui se ci si scontra
   parti: [
-    { nome: 'cannone', dx: 0, dy: -1.6, df: -13, hp: 40, punti: 500, largo: 2.6, alto: 5, pausa: 1.9, prima: 1.5 },
-    { nome: 'sinistro', dx: -8.2, dy: 0.1, df: -3, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 2.4, prima: 1 },
-    { nome: 'destro', dx: 8.2, dy: 0.1, df: -3, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 2.4, prima: 2.2 },
-    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 140, punti: 3000, largo: 2.8, alto: 5 },
+    { nome: 'cannone', dx: 0, dy: -2.8, df: 12, hp: 16, punti: 500, largo: 2.8, alto: 5, pausa: 0.8, prima: 0.2 },
+    { nome: 'sinistro', dx: -8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1.3, prima: 0.9 },
+    { nome: 'destro', dx: 8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1.3, prima: 1.4 },
+    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 75, punti: 3000, largo: 2.8, alto: 5 },
   ],
-  ventaglio: 11, avviso: 0.7,      // quanto si aprono i tre colpi del cannone, e per quanto si vede che prende la mira
-  raffica: 2,                      // danno massimo di una raffica: con l'arma 5 cadrebbe in cinque secondi
+  colpo: 52,                       // i suoi proiettili: più veloci di lui, se no li raggiungerebbe
+  ventaglio: 11, avviso: 0.4,      // quanto si aprono i tre colpi del cannone, e per quanto si vede che prende la mira
+  raffica: 2,                      // danno massimo di una raffica: con l'arma 5 cadrebbe in un passaggio
   stringe: 0.08,                   // il ventaglio delle armi 3 e 4 si chiude sulla parte agganciata: se no varrebbero meno della 2
   calma: 1.5,                      // chi non spara mai lo vede rallentare il fuoco, fino a tanto in più
   lento: 1.4, fragile: 0.7,        // radar distrutto: cannone più lento; antenna distrutta: 30% di resistenza in meno
