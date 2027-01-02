@@ -43,7 +43,7 @@ export function creaRovine() {
       reti.push(rete);
     },
     // Che cosa c'è nel punto x, z (del mondo) più in alto di y, entro un raggio: lo rompe e dice che cos'era.
-    colpisci(x, z, y = 0, raggio = 0, massimo = 1) {
+    colpisci(x, z, y = 0, raggio = 0, massimo = 1, campane = false) {  // i campanili cadono solo sotto una bomba, e chi suona lo decide la partita: uno crollato che suona ancora sarebbe assurdo
       const presi = [];
       for (const rete of reti) {
         const madre = rete.userData.madre;
@@ -51,7 +51,7 @@ export function creaRovine() {
         const zl = z - madre.position.z;
         for (const v of rete.userData.voci) {
           if (presi.length >= massimo) return presi;
-          if (v.prima || y > v.h || Math.hypot(v.x - x, v.z - zl) > v.r + raggio) continue;
+          if (v.prima || !!v.campana !== campane || y > v.h || Math.hypot(v.x - x, v.z - zl) > v.r + raggio) continue;
           rompi(rete, v);
           rete.userData.rotte = 1;
           presi.push({ tipo: v.tipo, x: v.x, z: v.z + madre.position.z, h: v.h, r: v.r });

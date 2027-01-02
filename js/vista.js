@@ -74,6 +74,7 @@ export function creaVista(tela, qualita = 'media') {
   // Mirino: un cerchio sul bersaglio agganciato, dove vanno i colpi. Senza bersaglio non c'è
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
   const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), meta = new THREE.Vector3();
+  const mirinoCampana = segnale(new THREE.RingGeometry(1.7, 2, 28).rotateX(-INCLINAZIONE), 0xff3b1f);
   let agganciato = null, salto = 0;
   for (const g of [terreno.gruppo, castello.gruppo, orizzonte]) g.traverse((o) => { for (const m of [].concat(o.material || [])) invecchia(m, g === castello.gruppo ? 0.8 : 1); });
   const ufo = creaUfo(), calore = qualita === 'bassa' ? null : creaCalore(renderer);
@@ -232,8 +233,18 @@ export function creaVista(tela, qualita = 'media') {
         tremito = Math.max(tremito, corpo ? 1.8 : 1.2);
       } else if (e.tipo === 'scoppio') {
         if (effetti.acqua(e.x, -e.f)) effetti.tonfo(e.x, -e.f, 1.3);
-        else { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); effetti.bruciatura(e.x, -e.f, 7); effetti.abbatte(e.x, 0, -e.f, 2.5, 4); }
+        else { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); effetti.bruciatura(e.x, -e.f, 7); effetti.abbatte(e.x, 0, -e.f, 2.5, 4);
+          if (terreno.rovine.colpisci(e.x, -e.f, 0, 2.4, 1, true).length) { effetti.polvere(e.x, 5, -e.f, 2.5); effetti.suoni.push('campanaCade', 'macerie'); } }  // un campanile muto: crolla e basta
         tremito = Math.max(tremito, 0.4); }
+      else if (e.tipo === 'distrutto' && e.cosa === 'campanile') {
+        // scoppia al piede, poi viene giù tutto e la campana con lui
+        effetti.esplosione(e.x, 1.5, -e.f, 2, VELOCITA_TERRENO); effetti.bruciatura(e.x, -e.f, 8); effetti.incendio(e.x, -e.f, 12, 1.2);
+        terreno.rovine.colpisci(e.x, -e.f, 0, 1.5, 1, true);
+        effetti.frammenti(e.x, 4, -e.f, 22, [0xc98a66, 0xf4ead0, 0xa35a3e, 0x86b3a0], { spinta: 11, su: 15, grandi: 0.7, vz: VELOCITA_TERRENO, fuma: 4 });
+        effetti.frammenti(e.x, 5.5, -e.f, 1, [0xb08a30], { spinta: 3, su: 17, grandi: 1.5, vz: VELOCITA_TERRENO, fuma: 1 });  // la campana
+        effetti.polvere(e.x, 5, -e.f, 2.5); effetti.nuvolone(e.x, -e.f, 4, 12); effetti.abbatte(e.x, 0, -e.f, 3, 3);
+        effetti.suoni.push('campanaCade', 'macerie'); tremito = Math.max(tremito, 1);
+      }
       else if (e.tipo === 'distrutto') {
         const g = e.cosa === 'deposito' ? 2.6 : e.cosa === 'cannone' ? 1.5 : 1.9;
         effetti.esplosione(e.x, 1.5, -e.f, g, VELOCITA_TERRENO);
@@ -342,6 +353,9 @@ export function creaVista(tela, qualita = 'media') {
       mirino.scale.setScalar((q ? Math.max(1.7, (-meta.z - u.f) / 32) : 1) * (1 + salto * 0.8));
       mirino.material.color.setHex(q ? 0xff3b1f : 0x7fe0ff);
     }
+    const campana = m.aggancio?.tipo === 'campanile' ? m.aggancio : null;
+    mirinoCampana.visible = !!campana;
+    if (campana) { mirinoCampana.position.set(campana.x, campana.h * 0.6, -campana.f); mirinoCampana.scale.setScalar(1.05 + 0.08 * Math.sin(tempo * 12)); }
     boss.aggiorna(m, dt, tempo, effetti);
     palloni.aggiorna(m, dt, tempo, effetti, quanto > 0 || u.y > 24);
     nuvole.aggiorna(m.scorrimento, (u.y - QUOTA_BASSA) / (QUOTA_ALTA - QUOTA_BASSA) * (1 - quanto), quanto > 0);
@@ -438,6 +452,7 @@ export function creaVista(tela, qualita = 'media') {
   scalda();
 
   return {
+    torri: terreno.torri,
     aggiorna, effetti, ufo, calore,
     get vita() { return vita; },
     get mirino() { return mirino.position; },

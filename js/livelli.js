@@ -28,8 +28,19 @@ export const STORMI = [
   { s: 1330, x: 4, quanti: 18, largo: 6, fuga: 34, gira: 8, alto: 6 },
 ];
 
+// I campanili della campagna, che si ripete ogni `giro`. Dove passa la navicella stanno sotto la quota bassa; ai lati sono alti davvero.
+// pieve: chiesetta isolata, da costruire tutta (negli altri paesi la chiesa c'è già).
+export const CAMPANILI = {
+  giro: 480, posti: [
+    { x: 1, s: 100.6, h: 6.9 }, { x: 45, s: 330.6, h: 11 }, { x: -46, s: 410, h: 12, pieve: true }, { x: -40, s: 205, h: 10, pieve: true },
+    { x: -13, s: 58, h: 6.9, pieve: true }, { x: 6, s: 447, h: 6.9, pieve: true }, { x: -9, s: 327, h: 6.9, pieve: true }, { x: -9, s: 181, h: 6.9, pieve: true },
+  ],
+};
+// Quelli che scampanano e si possono zittire, al loro posto vero: uno subito dopo ogni sito, dove si è già in basso e può avanzare una bomba.
+export const CAMPANE = [{ x: -9, s: 327 }, { x: -9, s: 661 }, { x: -9, s: 1287 }];
+
 export const FERRARA = {
-  nome: 'FERRARA', durata: 263, richiesti: 3, boss: true, castello: CASTELLO,
+  nome: 'FERRARA', durata: 263, richiesti: 3, boss: true, castello: CASTELLO, campane: CAMPANE,
   siti: [
     { tipo: 'radar', s: 290, cannoni: [[-12, 12], [-2.5, -13], [7, 13]] },
     { tipo: 'deposito', s: 480 + 165, cannoni: [] },

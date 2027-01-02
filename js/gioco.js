@@ -10,7 +10,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.21.1';
+export const VERSIONE = '0.22.0';
 // Tasti di Ale per saltare al monumento (N) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
 const SVILUPPO = true;
 const $ = (id) => document.getElementById(id);
@@ -73,7 +73,7 @@ export function avviaGioco() {
   function saltaA(dove) {
     const v = ['partita', 'pausa'].includes(fase) ? mondo : null;
     inizia();
-    if (v) { Object.assign(mondo.obiettivi, v.obiettivi); Object.assign(mondo, { attiOstili: v.attiOstili, bersagli: v.bersagli }); mondo.ufo.bombe = v.ufo.bombe; }
+    if (v) { Object.assign(mondo.obiettivi, v.obiettivi); Object.assign(mondo, { attiOstili: v.attiOstili, bersagli: v.bersagli, campanili: v.campanili }); mondo.ufo.bombe = v.ufo.bombe; }
     mondo.ufo.arma = v ? v.ufo.arma : 3;
     salta(mondo, dove);
   }
@@ -93,6 +93,7 @@ export function avviaGioco() {
     $('rapporto').textContent = riga('Radar', sito(o.radar)) + riga('Deposito', sito(o.deposito)) + riga('Antenna', sito(o.antenna)) +
       riga('Castello Estense', castelloGiu(mondo) ? 'eliminato' : `${mondo.castello.parti.filter((p) => p.giu).length} torri su 4`) +
       riga('Bombardiere', { cade: 'abbattuto', ritira: 'si è ritirato' }[mondo.boss?.fase] || (mondo.boss ? 'ancora in volo' : 'non incontrato')) +
+      (mondo.campanili ? riga('Campanili zittiti', mondo.campanili) : '') +
       riga('Aerei abbattuti', mondo.abbattuti) + riga('Punti', mondo.punti) +
       (fatta ? riga('Premio', { vita: 'una vita e 10 bombe', bombe10: '10 bombe', bombe5: '5 bombe' }[premio(mondo.bersagli)] || 'nessuno') : '') +
       riga('La Terra impara', allertaDi(mondo) + '%') + '\n' +

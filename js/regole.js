@@ -33,6 +33,8 @@ export const LENTO_SE_ROTTO = 0.6;  // stabilizzatori o motore danneggiati: velo
 
 // ---- Bombe: le porta il Trasportatore in alto, si usano in basso ----
 export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
+// Campanili: fin dove si sentono, ogni quanti secondi battono da lontano e da vicino, punti, e quanto si offende la Terra (un bersaglio vale 5)
+export const CAMPANE = { davanti: 46, dietro: 12, piano: 0.55, fitto: 0.24, punti: 100, offesa: 7 };
 export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44, fino: 80 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza; fino: oltre, è fuori dallo schermo
 
 // ---- Viale Cavour e castello, visti da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----
@@ -105,7 +107,7 @@ export const GENERAZIONI = [
   { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 3, punti: 200, nome: 'JET A FRECCIA' },
   { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 3, punti: 250, nome: 'CACCIA NERI' },
 ];
-export function allerta(bersagli, abbattuti, castello = false) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4 + (castello ? 10 : 0))); }
+export function allerta(bersagli, abbattuti, castello = false, campanili = 0) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4 + (castello ? 10 : 0) + campanili * CAMPANE.offesa)); }
 export function generazioneDopo(generazione, allertaFinale) {
   const passo = allertaFinale >= 75 ? 2 : allertaFinale >= 20 ? 1 : 0;
   return Math.min(GENERAZIONI.length - 1, generazione + passo);

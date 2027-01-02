@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.22.0 (2 gennaio 2027): campanili
+- Otto campanili in campagna, con lesene, orologio, cella campanaria, pinnacoli e guglia di rame: due nei paesi che avevano già la chiesa, gli altri accanto a sei pievi nuove col loro sagrato. Dove passa la navicella sono bassi, ai lati arrivano a 12 metri.
+- Tre suonano a martello, uno subito dopo ogni sito (radar, deposito, antenna), dove si vola già bassi. Il suono è fastidioso apposta: una campana incrinata che batte sempre più forte e più in fretta finché si passa oltre. Dalla quota alta arriva solo un'eco.
+- Si zittiscono con una bomba, se ne avanza una: il mirino li prende solo quando non c'è un bersaglio vero. 100 punti, la torre crolla e la campana cade. Non contano come obiettivi, ma la Terra si offende: 7 punti di allerta, più di un bersaglio normale.
+- Gli altri cinque tacciono; sotto una bomba crollano lo stesso, ma non contano.
+- Canale «Campane» nel mixer.
+
 ## 0.21.1 (2 gennaio 2027): il ventaglio resta aperto contro il boss
 - Le armi 3 e 4 non si chiudono più in colpi paralleli quando il mirino aggancia il boss. Il colpo centrale va al mirino e fa danno doppio, i laterali restano aperti e prendono torrette, lanciarazzi e razzi.
 - L'arma 5 resta com'era: tre colpi forti e stretti, senza ventaglio.

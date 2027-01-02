@@ -5,10 +5,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
 import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
-import { ARCO, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
+import { ARCO, CAMPANE, CAMPANILI, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
 import { avvisoBoss, statoBoss } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
 import { creaVita } from '../js/vita.js';
+import { muoviCampane } from '../js/campane.js';
+import { creaPilota } from '../js/pilota.js';
 import { CANALI, creaSuoni } from '../js/suoni.js';
 
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
@@ -872,8 +874,34 @@ test('i piccioni stanno a terra, e si alzano quando la navicella bassa si avvici
   const totale = Math.max(...STORMI.map((a) => STORMI.filter((b) => b.s >= a.s && b.s - a.s < 300).reduce((n, b) => n + b.quanti, 0))); assert.ok(totale <= 90, `${totale} insieme: se ne disegnano 90`);
 });
 
+test('campanili: dove si passa stanno sotto la navicella, e suonano solo quelli che si possono raggiungere', () => {
+  for (const c of CAMPANILI.posti) assert.ok(Math.abs(c.x) > R.CAMPO.xMax + 3 || c.h < R.QUOTA_BASSA - 0.9, `il campanile a ${c.x} è alto ${c.h}`);
+  for (const c of CAMPANE) assert.ok(Math.abs(c.x) < R.CAMPO.xMax && (c.s < CITTA.da - 9 || c.s > CITTA.a + 9) && CAMPANILI.posti.some((p) => p.x === c.x && c.s % CAMPANILI.giro === p.s), `a ${c.s} la torre c'è davvero`);
+  // dopo ogni sito, a pochi secondi: lì si è già in basso e si sa quante bombe avanzano
+  assert.deepEqual(CAMPANE.map((c) => FERRARA.siti.some((q) => c.s - q.s > 10 && c.s - q.s < 45)), [true, true, true]); assert.equal(CAMPANE.length, FERRARA.siti.length);
+});
+const aCampana = (o = {}) => { const m = vuoto({ seme: 1, immortale: true }), c = m.campane[0]; m.scorrimento = c.s - 80; Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA, x: c.x, bombe: 3, ...o }); return { m, c }; };
+test('campane: da bassi martellano sempre più in fretta e più forte finché si passa oltre; da alti una sola eco; mai col boss', () => {
+  const { m } = aCampana(), t = []; for (let i = 0; i < 22 * 60; i++) { passo(m, FERMO, 1 / 60); for (const e of m.eventi) if (e.tipo === 'rintocco') t.push([i / 60, e.vicino]); }
+  const mezzo = t.findIndex((q, i) => i && t[i + 1]?.[1] < q[1]); assert.ok(t.length > 15 && t[1][0] - t[0][0] > 0.45 && t[mezzo][0] - t[mezzo - 1][0] < 0.3, JSON.stringify(t.slice(0, 3))); assert.ok(t[mezzo][1] > 0.95 && t[0][1] < 0.1);
+  assert.ok(t.at(-1)[0] < 14, `dopo si tace: ${t.at(-1)[0]}`);
+  const su = aCampana({ quota: 'alta', y: R.QUOTA_ALTA }).m, ev = corri(su, 14); assert.deepEqual([ev.filter((e) => e.tipo === 'campaneLontane').length, ev.filter((e) => e.tipo === 'rintocco').length], [1, 0]);
+  const b = aCampana().m; b.castello = { ...b.castello, dentro: false }; b.boss = { dentro: false, fase: 'attesa', parti: [], finito: false }; b.scorrimento = b.campane[0].s - b.ufo.f - 10; muoviCampane(b, 1, true, () => assert.fail('col boss tace')); let suona = 0; muoviCampane(b, 1, false, () => suona++); assert.equal(suona, 1);
+});
+test('campane: una bomba le zittisce, dà punti e offende la Terra; non è un obiettivo e non ruba la bomba a un radar', () => {
+  const { m, c } = aCampana(); while (m.aggancio !== c) passo(m, FERMO, 1 / 60); const prima = allertaDi(m), punti = m.punti; passo(m, { ...FERMO, bomba: true }, 1 / 60); const ev = corri(m, 2.5);
+  assert.ok(c.distrutto && ev.some((e) => e.tipo === 'distrutto' && e.cosa === 'campanile')); const dopo = ev.slice(ev.findIndex((e) => e.tipo === 'distrutto')); assert.ok(!dopo.some((e) => e.tipo === 'rintocco'), 'silenzio');
+  assert.deepEqual([m.punti - punti, allertaDi(m) - prima, m.bersagli, m.attiOstili, m.campanili], [R.CAMPANE.punti, R.CAMPANE.offesa, 0, 1, 1]);
+  const g = aCampana(); while (g.m.aggancio !== g.c || g.c.f - g.m.ufo.f > 20) passo(g.m, FERMO, 1 / 60); g.m.terra.push({ id: 999, tipo: 'radar', x: g.c.x, s: g.m.scorrimento + g.m.ufo.f + 40, f: g.m.ufo.f + 40, y: 0, distrutto: false, punti: 1 }); passo(g.m, FERMO, 1 / 60); assert.equal(g.m.aggancio.tipo, 'radar');
+});
+
 // ---- Palloni di sbarramento (0.17.0) ----
 const conPalloni = (posti, scorri = 0) => { const m = vuoto({ livello: { ...VUOTO, palloni: posti } }); m.scorrimento = scorri; m.ufo.invulnerabile = 0; passo(m, FERMO, 1 / 60); return m; };
+test('campane: si colpiscono anche a occhio, se la bomba cade vicino; il pilota automatico non ci spreca bombe', () => {
+  const tira = (lato) => { const { m, c } = aCampana(); m.ufo.x = c.x + lato; m.scorrimento = c.s - m.ufo.f - 26 - R.VELOCITA_TERRENO * 0.02; passo(m, FERMO, 1 / 60); assert.equal(m.aggancio, null); m.ufo.x = c.x + lato; passo(m, { ...FERMO, bomba: true }, 1 / 60); corri(m, 2.5); return c.distrutto; };
+  const cade = [0, 1, 2, 3, 4, 5, 6].map((i) => tira(3.42 + i)); assert.ok(cade[0], 'a 3,42 di lato cade'); assert.ok(!cade.slice(1).includes(true), 'più in là no');
+  const { m, c } = aCampana(); while (m.aggancio !== c) passo(m, FERMO, 1 / 60); assert.equal(creaPilota()(m, 1 / 60).bomba, false); c.tipo = 'radar'; assert.equal(creaPilota()(m, 1 / 60).bomba, true);
+});
 test('palloni: il cavo toccato fa un danno solo, si riconosce e si spezza; a lato si passa', () => {
   for (const quota of ['alta', 'bassa']) for (const [lato, danni] of [[0, 1], [1, 1], [-1, 1], [4, 0], [-4, 0]]) {
     const m = conPalloni([[lato, 30]]); Object.assign(m.ufo, { quota, y: quota === 'alta' ? R.QUOTA_ALTA : R.QUOTA_BASSA });

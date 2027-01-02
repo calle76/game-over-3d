@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { creaCaso } from './regole.js';
-import { SPIANATE, CITTA } from './livelli.js';
+import { SPIANATE, CITTA, CAMPANILI } from './livelli.js';
 import { creaCitta, inPeriferia } from './citta.js';
 import { creaRovine } from './rovine.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
@@ -20,6 +20,8 @@ const largoFiume = (x) => 12 + 2.2 * Math.sin(x / 21 + 1);
 // Altezza della strada: sul ponte del Po si sale.
 export const quotaStrada = (s) => { const d = Math.abs(giro(s) - fiume(strada(FIUME))); return 1.5 * Math.max(0, Math.min(1, (20.5 - d) / 2.5)); };
 const PAESI = [{ x: -2, s: 105, r: 21, chiesa: true }, { x: 42, s: 335, r: 19, chiesa: true }, { x: -46, s: 410, r: 16, chiesa: false }];
+
+const PIEVI = CAMPANILI.posti.filter((c) => c.pieve), SAGRATO = 7.5;
 
 // ---- Forme dei rilievi ----
 export const cubo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -214,6 +216,13 @@ function dipingi(i, k, { campi, confini }, tinte, velo) {
     for (const j of [-1, 1]) { t.beginPath(); t.moveTo(p.x + j * 10.5, p.s - p.r * 0.9); t.lineTo(p.x + j * 10.5, p.s + p.r * 0.9); t.stroke(); }
     if (p.chiesa) { t.fillStyle = '#b7ad98'; t.fillRect(p.x - 7, p.s - 7, 14, 13); }
   }
+  // i sagrati delle pievi: ghiaia chiara consumata, e il vialetto
+  for (const p of PIEVI) {
+    if (!tocca(p.s - 12, p.s + 12)) continue;
+    const r = creaCaso(p.s);
+    for (let n = 0; n < 26; n++) { const a = r() * 6.3, d = Math.sqrt(r()) * 5.5; t.fillStyle = `rgba(${178 + r() * 20 | 0},${166 + r() * 18 | 0},138,0.5)`; t.beginPath(); t.ellipse(p.x + Math.cos(a) * d, p.s + Math.sin(a) * d, 1.6 + r() * 1.8, 1.2 + r() * 1.6, r() * 3, 0, 6.3); t.fill(); }
+    t.strokeStyle = 'rgba(176,164,136,0.85)'; t.lineWidth = 1.1; t.beginPath(); t.moveTo(p.x, p.s - 4); t.quadraticCurveTo(p.x + 1, p.s - 8, p.x + 2.5, p.s - 11.5); t.stroke();
+  }
   // il Po: golene, sabbia e fondo
   if (tocca(FIUME - 38, FIUME + 38)) {
     const fascia = (d, colore) => {
@@ -255,20 +264,21 @@ function rilievi({ campi, confini }) {
   const cella = (n, ripeti = 1) => { const ou = n % 2 ? 0.5 : 0, ov = n < 2 ? 0.5 : 0; return (x, y, z, u, v) => [ou + 0.01 + 0.48 * ((u * ripeti) % 1.0001), ov + 0.01 + 0.48 * v]; };
   const FOGLIE = cella(0);
   const chiome = [1, 2, 3, 8, 9].map((n) => chioma(n, 1)), cespugli = [chioma(4, 0), chioma(5, 0)], grandi = [6, 7, 10].map((n) => chioma(n, 2));
+  let pieve = false;  // vero mentre se ne costruisce una: il resto sta fuori dal sagrato
   const metti = (x, s, forma, colore, posto, pelle) => {
     s = giro(s);
-    if (x > -24 && x < 17 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo - 3)) return;  // qui sorgono i siti
-    if (occupato(x, s)) return;
+    if (!pieve && x > -24 && x < 17 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo - 3)) return;  // qui sorgono i siti
+    if (occupato(x, s) || (!pieve && PIEVI.some((p) => Math.hypot(x - p.x, s - p.s) < SAGRATO))) return;
     const i = Math.floor(s / PROFONDO);
     tutti[i].aggiungi(forma, colore, { ...posto, x: x + (posto.x || 0), z: (i + 0.5) * PROFONDO - s + (posto.z || 0) }, pelle);
   };
   // ricorda quali vertici formano questa casa o quest'albero, perché possa crollare
-  const ricorda = (tipo, x, s, r, h, fai) => {
+  const ricorda = (tipo, x, s, r, h, fai, altro) => {
     s = giro(s);
     const i = Math.floor(s / PROFONDO), da = tutti[i].pos.length / 3;
     fai();
     const a = tutti[i].pos.length / 3;
-    if (a > da) voci[i].push({ tipo, x, z: (i + 0.5) * PROFONDO - s, r, h, da, a });
+    if (a > da) voci[i].push({ tipo, x, z: (i + 0.5) * PROFONDO - s, r, h, da, a, ...altro });
   };
   const VERDI = [0x66774a, 0x748150, 0x596c42, 0x828659, 0x52633e];
   const albero = (x, s, h = 1.5 + r() * 1.5) => {
@@ -285,6 +295,24 @@ function rilievi({ campi, confini }) {
       if (r() < 0.6) metti(x, s, cubo, 0x9a6a50, { x: 0.2 * a, y: h + a * 0.1, sx: 0.3, sz: 0.36, sy: a * 0.36 }, cella(3));
     });
   };
+  // Campanile: canna di mattoni con le lesene e i marcapiani, cella aperta con la campana, guglia e croce. Dall'alto si riconosce da guglia di rame, pietra chiara e ombra lunga
+  const campanile = (x, s, h) => ricorda('casa', x, s, 1, h, () => {
+    const l = 1.25 + h * 0.055, canna = h * 0.52, cella_ = h * 0.14, cima = h - canna - cella_ - 0.3, M = 0xc98a66, P = 0xf4ead0, pezzo = (forma, colore, posto, pelle = cella(3)) => metti(x, s, forma, colore, posto, pelle);
+    pezzo(cubo, 0x9c8a76, { sx: l * 1.14, sz: l * 1.14, sy: h * 0.06 });
+    pezzo(cubo, M, { sx: l, sz: l, sy: canna });
+    for (const i of [-1, 1]) for (const j of [-1, 1]) pezzo(cubo, 0xc68a6a, { x: i * l * 0.46, z: j * l * 0.46, sx: l * 0.16, sz: l * 0.16, sy: canna });
+    for (const k of [0.34, 0.67, 1]) pezzo(cubo, P, { y: canna * k - 0.08, sx: l * 1.12, sz: l * 1.12, sy: 0.16 });
+    for (const [i, j] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      pezzo(new THREE.CylinderGeometry(l * 0.24, l * 0.24, 0.06, 10), 0xf2ead6, { x: i * l * 0.51, z: j * l * 0.51, y: canna * 0.84, rx: j ? Math.PI / 2 : 0, rz: i ? Math.PI / 2 : 0 });  // l'orologio
+      pezzo(cubo, 0x2b2320, { x: i * l * 0.49, z: j * l * 0.49, y: canna * 0.45, sx: i ? 0.06 : l * 0.13, sz: j ? 0.06 : l * 0.13, sy: canna * 0.1 });
+    }
+    for (const i of [-1, 1]) for (const j of [-1, 1]) pezzo(cubo, M, { x: i * l * 0.38, z: j * l * 0.38, y: canna, sx: l * 0.22, sz: l * 0.22, sy: cella_ });
+    pezzo(new THREE.CylinderGeometry(l * 0.1, l * 0.25, cella_ * 0.66, 8), 0x8a6a2c, { y: canna + cella_ * 0.55 });
+    pezzo(cubo, P, { y: canna + cella_, sx: l * 1.22, sz: l * 1.22, sy: 0.22 });
+    for (const i of [-1, 1]) for (const j of [-1, 1]) pezzo(new THREE.ConeGeometry(l * 0.13, h * 0.09, 4), P, { x: i * l * 0.47, z: j * l * 0.47, y: canna + cella_ + 0.22 + h * 0.045, ry: Math.PI / 4 });  // pinnacoli
+    pezzo(new THREE.ConeGeometry(l * 0.47, cima, 8), 0x86b3a0, { y: canna + cella_ + 0.22 + cima / 2 });
+    pezzo(cubo, 0x3a3632, { y: h - 0.35, sx: 0.07, sz: 0.07, sy: 0.7 }); pezzo(cubo, 0x3a3632, { y: h + 0.08, sx: 0.36, sz: 0.07, sy: 0.07 });
+  }, { campana: true });
   const cascina = (x, s) => {
     const ry = (r() - 0.5) * 0.3;
     casa(x - 2, s + 2, 5.2, 2.5, 1.9, ry); casa(x + 2.6, s - 0.6, 2.3, 4.4, 1.5, ry);
@@ -320,8 +348,7 @@ function rilievi({ campi, confini }) {
     }
     if (p.chiesa) {
       casa(p.x, p.s, 3.6, 8, 3.2, 0, 0xd9b795, 0xa57a64);
-      metti(p.x + 3, p.s + 2.6, cubo, 0xb87c5c, { sx: 1.35, sz: 1.35, sy: 5.4 }, cella(3));
-      metti(p.x + 3, p.s + 2.6, new THREE.ConeGeometry(1.05, 1.5, 4), 0x9a7464, { y: 6.1, ry: Math.PI / 4 }, cella(1));
+      campanile(p.x + 3, p.s - 4.4, CAMPANILI.posti.find((c) => c.x === p.x + 3).h);
     }
   }
   // golena del Po, ponte e chiatta
@@ -334,6 +361,13 @@ function rilievi({ campi, confini }) {
   for (const d of [-9, -3, 3, 9]) metti(strada(sp + d), sp + d, cubo, 0x8b8579, { sx: 2.7, sz: 0.9, sy: 1.1 }, cella(3));
   metti(-16, fiume(-16) + 2, cubo, 0x4b3a33, { y: 0.1, sx: 10, sz: 2.3, sy: 0.7, ry: 0.25 }, cella(3));
   metti(-12.4, fiume(-13) + 2.6, cubo, 0xd9d5c8, { y: 0.8, sx: 1.7, sz: 1.6, sy: 1, ry: 0.25 }, cella(3));
+  // per ultime, così il resto della campagna resta dov'era
+  pieve = true;
+  for (const p of PIEVI) {
+    campanile(p.x, p.s, p.h);
+    casa(p.x - 2.8, p.s + 3, 2.9, 5.6, 2.3, 0, 0xdcc09a, 0xa57a64); casa(p.x - 5, p.s + 4, 1.7, 2.2, 1.3, 0, 0xd2b189, 0x94644f);
+    for (const [dx, ds] of [[2.6, 4.6], [-5.6, -1], [-3.4, -3.6]]) pioppo(p.x + dx, p.s + ds);
+  }
   return { tutti, voci };
 }
 
@@ -382,6 +416,7 @@ export function creaTerreno(scena, qualita) {
 
   return {
     rovine, gruppo,
+    torri: voci.flatMap((v, i) => v.filter((q) => q.campana).map((q) => ({ x: q.x, s: (i + 0.5) * PROFONDO - q.z }))),  // per i collaudi: i campanili costruiti davvero
     tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
     // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
     aggiorna(scorrimento, tempo = 0, lontano = 122, ombre = 1e9) {  // ombre: oltre, case e alberi non ne fanno

@@ -75,6 +75,6 @@ export function creaPilota({ pacifista = false, quote = true } = {}) {
     const risalire = inBasso && (!u.bombe || !aTerra.some((b) => b.f < 100)) && !castelloVicino;
     const quota = quote && !pacifista && (scendere || risalire) && !u.passaggio && u.riposoQuota <= 0 && !haDanno(u.danni, 'quota') && m.t - ultimoCambio > 6;
     if (quota) ultimoCambio = m.t;
-    return { dx: taglia(dx * 0.6), df: taglia(df), fuoco: !pacifista && nemici.length > 0, quota, bomba: !pacifista && !!m.aggancio && m.aggancio.tipo !== 'cannone' };
+    return { dx: taglia(dx * 0.6), df: taglia(df), fuoco: !pacifista && nemici.length > 0, quota, bomba: !pacifista && !!m.aggancio && !['cannone', 'campanile'].includes(m.aggancio.tipo) };
   };
 }

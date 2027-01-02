@@ -4,6 +4,7 @@ import * as R from './regole.js';
 import { FERRARA, POSTI } from './livelli.js';
 import { creaPalloni, muoviPalloni } from './palloni.js';
 import { creaBoss, muoviBoss, prosegui } from './boss.js';
+import { creaCampane, muoviCampane } from './campane.js';
 
 // seguito: ciò che ci si porta dal giro prima { giro, generazione, punti, vite, arma, bombe, castello: parti già crollate }
 export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, seguito = {}, volo = 0 } = {}) {
@@ -21,6 +22,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
     } : null,
     palloni: creaPalloni(livello.palloni), avvisoPalloni: false, boss: null,
+    campane: creaCampane(livello.campane), campanili: 0,  // campanili: quanti ne sono stati abbattuti
     bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
     volo,  // modo di volare: posto in R.VOLI
     ufo: {
@@ -63,6 +65,7 @@ export function passo(m, comandi, dt) {
   seguiScaletta(m, dt);
   muoviNemici(m, dt);
   muoviTerra(m, dt);
+  muoviCampane(m, dt, !!(m.boss || m.castello?.dentro), (tipo, dati) => evento(m, tipo, dati));
   bombarda(m, comandi, dt);
   muoviColpi(m, dt);
   muoviRaccolte(m, dt);
@@ -412,8 +415,9 @@ function cercaAggancio(m) {
   const u = m.ufo;
   if (u.quota !== 'bassa' || u.passaggio) return null;
   const presi = new Set(m.bombe.map((b) => b.su)), { lato, da, a } = R.MIRA_BOMBA;
-  const scelti = m.terra.filter((b) => !b.distrutto && !presi.has(b) && Math.abs(b.x - u.x) < lato && b.f - u.f > da && b.f - u.f < a && b.f < R.MIRA_BOMBA.fino);
-  return scelti.sort((p, q) => p.f - q.f)[0] || null;
+  const scelti = [...m.terra, ...m.campane].filter((b) => !b.distrutto && !presi.has(b) && Math.abs(b.x - u.x) < lato && b.f - u.f > da && b.f - u.f < a && b.f < R.MIRA_BOMBA.fino);
+  // gli obiettivi prima di tutto: un campanile non deve rubare la bomba a un radar
+  return scelti.sort((p, q) => (p.tipo === 'campanile') - (q.tipo === 'campanile') || p.f - q.f)[0] || null;
 }
 
 function bombarda(m, c, dt) {
@@ -440,7 +444,8 @@ function bombarda(m, c, dt) {
     b.x = b.x0 + (xA - b.x0) * k; b.f = b.f0 + (fA - b.f0) * k; b.y = b.y0 * (1 - k * k);
     if (k < 1) continue;
     b.finita = true;
-    if (b.su) distruggi(m, b.su); else evento(m, 'scoppio', { x: b.x, f: b.f });
+    const colto = b.su || m.campane.find((c) => !c.distrutto && Math.hypot(c.x - b.x, c.f - b.f) < 3.5);  // anche a occhio, senza aggancio
+    if (colto && !colto.distrutto) distruggi(m, colto); else evento(m, 'scoppio', { x: b.x, f: b.f });
   }
   m.bombe = m.bombe.filter((b) => !b.finita);
 }
@@ -450,6 +455,7 @@ function distruggi(m, b) {
   m.punti += b.punti; m.attiOstili++;
   evento(m, 'distrutto', { cosa: b.tipo, x: b.x, f: b.f });
   if (b.tipo === 'cannone') return;
+  if (b.tipo === 'campanile') { m.campanili++; evento(m, 'comunicato', { testo: 'CAMPANILE ZITTITO. LA TERRA SI OFFENDE', tono: 'avviso' }); return; }
   m.bersagli++;
   if (++m.obiettivi[b.tipo] === m.livello.richiesti) evento(m, 'obiettivo', { cosa: b.tipo });
 }
@@ -666,7 +672,7 @@ export function colpisciUfo(m, scontro = false) {
   if (u.vite <= 0) { m.finita = true; m.esito = 'perduta'; evento(m, 'fine'); }
 }
 
-export const allertaDi = (m) => R.allerta(m.bersagli, m.abbattuti, castelloGiu(m));
+export const allertaDi = (m) => R.allerta(m.bersagli, m.abbattuti, castelloGiu(m), m.campanili);
 
 // Che cosa ci si porta nel giro dopo, premio compreso.
 export function seguitoDi(m) {

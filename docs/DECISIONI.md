@@ -57,3 +57,6 @@
 | 2 gen 2027 | Torrette e razzi in coda, che sparano nel sorpasso e nella virata: prima lì non succedeva niente. Tetto per raffica da 2 a 3 e reattore da 75 a 100: tre giri intero, due indebolito | Claude, da confermare giocando |
 | 2 gen 2027 | Le persone scappano e si buttano a terra, non vengono mai colpite | Ale, su proposta di Claude |
 | 2 gen 2027 | Contro il boss il ventaglio delle armi 3 e 4 resta aperto, col centro più forte; l'arma 5 è la più potente ma stretta: pro e contro. Sostituisce il ventaglio che si chiudeva sul mirino | Ale, su proposta di Claude |
+| 2 gen 2027 | Campanili sotto gli 8 metri dove passa la navicella, se no ci volerebbe attraverso: si riconoscono dalla guglia di rame | Claude |
+| 2 gen 2027 | Campane col suono fastidioso, che si zittiscono con una bomba solo per soddisfazione; la Terra si arrabbia. Stanno dove si vola bassi, perché le bombe di solito sono agli sgoccioli | Ale |
+| 2 gen 2027 | Una campana subito dopo ogni sito: con cinque bombe per quattro bersagli è il premio di chi non ne ha sprecate. Gli altri campanili tacciono, se no sarebbe un tormento senza rimedio | Claude |

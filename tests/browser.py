@@ -34,7 +34,7 @@ VOLUMI = '''async()=>{
   for(let i=0;i+n<=x.length;i+=n){let t=0;for(let j=0;j<n;j++)t+=x[i+j]**2;t=Math.sqrt(t/n);max=Math.max(max,t);if(i>=44100*1.5)coda=Math.max(coda,t);}
   const db=v=>+(20*Math.log10(v+1e-9)).toFixed(1);return [db(max),db(coda)];};
  const r={fermo:(await rendi(null,{},0,true))[1],spinta:(await rendi(null,{},1,true))[1]};
- for(const [n,e] of [['sparo',{livello:1}],['ali'],['botta'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto']])r[n]=(await rendi(n,e||{},0,false))[0];
+ for(const [n,e] of [['sparo',{livello:1}],['ali'],['botta'],['rintocco',{vicino:1}],['campaneLontane'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto']])r[n]=(await rendi(n,e||{},0,false))[0];
  window.AudioContext=Prima;return r;}'''
 
 def controlla(vero, cosa):
@@ -252,6 +252,14 @@ with sync_playwright() as p:
         controlla(stato("m.palloni.some((p) => p.stato === 'brucia')"), 'il pallone colpito brucia')
         pagina.evaluate("{ const m = __gioco.mondo; m.immortale = false; Object.assign(m.ufo, { quota: 'bassa', y: 8, invulnerabile: 0 }); const p = m.palloni.find((q) => !q.stato); m.ufo.x = p.x; m.ufo.f = p.f; } __gioco.avanza(3, false)"); foto('33-cavo')
         controlla('CAVO!' in pagina.locator('#messaggi').inner_text(), 'il cavo si riconosce da uno scontro')
+        # Campanili: quelli che suonano esistono davvero, e una bomba li butta giù
+        controlla(pagina.evaluate("__gioco.mondo.campane.every((c) => __gioco.vista.torri.some((t) => Math.abs(t.x - c.x) < 0.01 && Math.abs(t.s - c.s % 480) < 0.01))") and stato('m.campane.length') == 3, 'ogni campana che suona ha la sua torre')
+        pagina.evaluate("{ __gioco.inizia(11); const m = __gioco.mondo, c = m.campane[1]; m.immortale = true; m.terra.forEach((b) => { b.distrutto = true; }); Object.assign(m.ufo, { quota: 'bassa', y: 8, bombe: 1, x: c.x }); m.scorrimento = c.s - 56; } __gioco.avanza(20, false)"); foto('39-campanile')
+        pagina.evaluate("__gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: false, bomba: true }); __gioco.avanza(75, false)"); foto('39-campanile-colpito')
+        controlla(stato('m.campanili') == 1 and 'SI OFFENDE' in pagina.locator('#messaggi').inner_text(), 'il campanile si abbatte e la Terra si offende')
+        # Quelli muti crollano lo stesso, ma non contano
+        pagina.evaluate("{ __gioco.inizia(11); const m = __gioco.mondo; m.immortale = true; m.terra.forEach((b) => { b.distrutto = true; }); Object.assign(m.ufo, { quota: 'bassa', y: 8, bombe: 1, x: 6 }); m.scorrimento = 447 - 26 - m.ufo.f; window.__cadute = 0; const fila = __gioco.vista.effetti.suoni; fila.push = function (...v) { if (v.includes('campanaCade')) window.__cadute++; return Array.prototype.push.apply(this, v); }; __gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: false, bomba: true }); __gioco.avanza(75, false); delete fila.push; }"); foto('39-campanile-muto')
+        controlla(stato('m.campanili') == 0 and pagina.evaluate('window.__cadute') == 1, 'un campanile muto crolla sotto una bomba, senza contare')
         # Il boss: spunta in fondo, si vede che cosa gli manca, carica di fronte, ci supera, vira, cade
         scheletro = lambda: pagina.evaluate("() => { let g = __gioco.vista.ufo.gruppo, n = 0; while (g.parent) g = g.parent; g.traverseVisible((o) => { if (o.isMesh) n = (n * 31 + (o.geometry.attributes.position?.count || 0)) | 0; }); return n; }")
         fino = lambda quando: pagina.evaluate("() => { const g = __gioco, m = g.mondo; for (let i = 0; i < 3000 && !(m.boss && (%s)); i++) g.avanza(1, false, undefined, false, true); g.avanza(1, false); }" % quando)

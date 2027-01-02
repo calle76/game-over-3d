@@ -7,7 +7,7 @@
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).
 - **Richieste di Ale del 2 gennaio 2027**, una versione per ciascuna:
   1. Boss con tutte le armi: fatto nella 0.21.0, da provare.
-  2. Campanili in campagna, che suonano (il canale va aggiunto al mixer). Il Duomo accanto al castello no.
+  2. Campanili in campagna, che suonano: fatti nella 0.22.0, da provare.
   3. Persone: passanti sui marciapiedi in città, plotoni lungo le strade, contadini nei campi. Deciso: quando ci si spara vicino scappano e si buttano a terra, non vengono mai colpite. Attenzione ai triangoli.
 - **Suoni veri e musica.** Palloni e boss usano per ora i suoni che c'erano già.
   - Lo scontro fra auto (`botta`) per Ale è decisamente da cambiare. Lo stesso suono serve anche per il cavo spezzato e l'urto col boss: separarli. Le ali dei piccioni non le ha sentite.

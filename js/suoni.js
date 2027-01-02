@@ -12,6 +12,7 @@ export const CANALI = {
   colpi: { nome: 'Colpi su di te e sui nemici', livello: 100, voci: [['colpito', 'sei colpito', { danno: 'motore' }], ['parato', 'colpo parato'], ['ammaccato', 'nemico ammaccato']] },
   lamiera: { nome: 'Scontri fra auto e lamiera', livello: 100, voci: [['botta', 'lamiera e vetri']] },
   piccioni: { nome: 'Ali dei piccioni', livello: 100, voci: [['ali', 'stormo che si alza']] },
+  campane: { nome: 'Campane', livello: 100, voci: [['rintocco', 'campana a martello', { vicino: 0.9 }], ['campaneLontane', 'campane da lontano'], ['campanaCade', 'campana che cade']] },
   aria: { nome: 'Passaggi e cambio di quota', livello: 100, voci: [['tonfo', 'passaggio vicino, tonfo'], ['passaggio', 'cambio di quota', { a: 'bassa' }], ['quotaPresto', 'quota non pronta'], ['rinasce', 'navicella nuova']] },
   avvisi: { nome: 'Avvisi e segnali', livello: 100, voci: [['allarme', 'allarme'], ['assalto', 'assalto'], ['comunicato', 'comunicato', {}], ['raccolta', 'oggetto raccolto', {}], ['obiettivo', 'obiettivo raggiunto'], ['quotaBloccata', 'quota bloccata'], ['disturbo', 'monitor disturbato'], ['compiuta', 'livello compiuto'], ['fine', 'partita persa']] },
 };
@@ -106,6 +107,13 @@ export function creaSuoni(scelti = {}) {
     p.setTargetAtTime(0.4, t, 0.03); p.setTargetAtTime(1, t + 0.7, 0.4);
   }
 
+  let pari = false;
+  // Una campana: i suoi toni non sono multipli esatti, e quelli acuti si spengono prima. Il rintocco è il colpo del battaglio.
+  function campana(hz, forza, ritardo = 0, lunga = 1) {
+    for (const [k, f, d] of [[0.5, 0.5, 2.6], [1, 1, 1.9], [1.19, 0.75, 1.5], [1.5, 0.4, 1.1], [2, 0.8, 0.9], [2.67, 0.3, 0.5]]) nota({ da: hz * k, durata: d * lunga, forza: forza * f, ritardo, attacco: 0.003 });
+    soffio({ filtro: 'bandpass', da: hz * 5, a: hz * 4, durata: 0.05, forza: forza * 1.2, ritardo, q: 2 });
+  }
+
   const S = {
     sparo: (e) => {
       if (!pronto('sparo', 0.08)) return;
@@ -135,6 +143,15 @@ export function creaSuoni(scelti = {}) {
       for (const hz of [1870, 2630]) nota({ tipo: 'triangle', da: hz, a: hz * 0.93, durata: 0.35, forza: 0.07 });  // la lamiera che risuona
       for (let i = 0; i < 5; i++) soffio({ filtro: 'highpass', da: 5200, a: 3800, durata: 0.09, forza: 0.3, ritardo: 0.1 + i * 0.09 + Math.random() * 0.04 });
     },
+    // fastidiosa apposta: incrinata, due note che stridono fra loro, sempre più forte e più acuta avvicinandosi
+    rintocco: ({ vicino = 0 }) => {
+      if (!pronto('rintocco', 0.15)) return;
+      const hz = (pari = !pari) ? 466 : 494, f = 0.035 + 0.075 * vicino;
+      campana(hz, f, 0, 0.45); campana(hz * 1.035, f * 0.7, 0.012, 0.35);  // le due metà della crepa battono una contro l'altra
+      nota({ tipo: 'square', da: hz * 4.1, durata: 0.16, forza: f * 0.28 });
+    },
+    campaneLontane: () => { if (pronto('campane', 4)) for (let i = 0; i < 5; i++) campana(i % 2 ? 392 : 330, 0.024 * (1 - i * 0.1), i * 0.42, 0.8); },
+    campanaCade: () => { if (pronto('campanaCade', 0.3)) { campana(262, 0.15); campana(247, 0.11, 0.38, 0.6); campana(277, 0.07, 0.62, 0.4); } },
     // uno stormo che si alza: tanti battiti d'ala fitti che si allontanano
     ali: () => { if (pronto('ali', 1)) for (let i = 0; i < 26; i++) soffio({ filtro: 'bandpass', da: 1500 + Math.random() * 900, a: 700, durata: 0.08, forza: 0.85 * (1 - i / 30), ritardo: i * 0.075 + Math.random() * 0.03, q: 1.2 }); },
     // la protezione para un urto: un rintocco sordo, niente di rotto
@@ -187,7 +204,7 @@ export function creaSuoni(scelti = {}) {
     get attivo() { return !!ctx && ctx.state === 'running'; },
     sospendi(si) { if (ctx) si ? ctx.suspend() : ctx.resume(); },
     // Ad audio spento non si prepara nulla, altrimenti partirebbe tutto insieme alla riaccensione.
-    suona(tipo, e = {}) { if (!this.attivo || !S[tipo]) return; voce = CANALE_DI[tipo]; banco = banchi[voce.c]; S[tipo](e); if (!tipo.startsWith('sparo')) cedi(); },
+    suona(tipo, e = {}) { if (!this.attivo || !S[tipo]) return; voce = CANALE_DI[tipo]; banco = banchi[voce.c]; S[tipo](e); if (!tipo.startsWith('sparo') && tipo !== 'rintocco') cedi(); },
     // La turbina sale con la velocità; zero quando non si gioca.
     motore(m, acceso) {
       if (!motore || ctx.state !== 'running') return;
