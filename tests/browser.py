@@ -159,6 +159,16 @@ with sync_playwright() as p:
         pagina.screenshot(path=FOTO / '17-misura.png')
         pagina.keyboard.press('Escape'); pagina.wait_for_timeout(300)
         controlla(stato('g.fase') == 'titolo' and pagina.locator('#avviso').inner_text() == '', 'ESC chiude la misura')
+        # Salti dello sviluppatore
+        dove = lambda: (stato('g.fase'), stato('m.scorrimento'), stato('m.ufo.quota'))
+        pagina.keyboard.press('KeyM'); pagina.wait_for_timeout(500); d = dove()
+        controlla(d[0] == 'partita' and 590 < d[1] < 645 and d[2] == 'bassa', f'M dal titolo porta ai grattacieli {d}')
+        pagina.screenshot(path=FOTO / '36-salto-grattacieli.png')
+        pagina.evaluate('__gioco.mondo.obiettivi.radar = 3; __gioco.mondo.ufo.arma = 5')
+        pagina.keyboard.press('KeyB'); pagina.wait_for_timeout(500); d = dove()
+        controlla(1290 < d[1] < 1382 and d[2] == 'alta' and stato('m.obiettivi.radar') == 3 and stato('m.ufo.arma') == 5, f'B in volo porta ai palloni, con arma e siti di prima {d}')
+        pagina.keyboard.press('KeyM'); pagina.wait_for_timeout(300)
+        controlla(dove()[1] < 645, 'in volo M porta ai grattacieli')
 
     def foto(nome):
         pagina.screenshot(path=FOTO / f'{nome}.png')

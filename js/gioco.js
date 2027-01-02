@@ -1,5 +1,5 @@
 // GIOCO: tiene insieme tutto. Fasi: titolo, partita, pausa, fine, misura.
-import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello, portaAlBoss, daDietro } from './mondo.js';
+import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello, portaAlBoss, salta, daDietro } from './mondo.js';
 import { GENERAZIONI, VOLI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
@@ -9,7 +9,9 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.18.0';
+export const VERSIONE = '0.18.1';
+// Tasti di Ale per saltare al monumento (M) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
+const SVILUPPO = true;
 const $ = (id) => document.getElementById(id);
 
 function leggiQualita() {
@@ -28,6 +30,7 @@ export function avviaGioco() {
   let fuocoBloccato = false, toccoQuota = false, toccoFuoco = false, toccoBomba = false, avvisoAudio = false;
   const tempo = creaTempo();
   $('versione').textContent = VERSIONE;
+  $('sviluppo').hidden = !SVILUPPO;
   $('qualita').textContent = leggiQualita();
   let volo = leggiVolo();
   function scriviVolo() {
@@ -65,6 +68,14 @@ export function avviaGioco() {
     attesaFine = 0;
     vai('partita');
   }
+  // Partita nuova già al punto scelto. In volo ci si porta dietro arma, bombe, siti distrutti e atti ostili; dal titolo si parte con l'arma 3.
+  function saltaA(dove) {
+    const v = ['partita', 'pausa'].includes(fase) ? mondo : null;
+    inizia();
+    if (v) { Object.assign(mondo.obiettivi, v.obiettivi); Object.assign(mondo, { attiOstili: v.attiOstili, bersagli: v.bersagli }); mondo.ufo.bombe = v.ufo.bombe; }
+    mondo.ufo.arma = v ? v.ufo.arma : 3;
+    salta(mondo, dove);
+  }
   function iniziaMisura() {
     mondo = creaMondo({ seme: 7, immortale: true });
     pilota = creaPilota();
@@ -97,8 +108,12 @@ export function avviaGioco() {
   function tasti(c) {
     const t = c.premuti;
     if (t.size) suoni.avvia();
-    if (t.has('KeyM')) schermo.messaggio(suoni.alternaMuto() ? 'AUDIO SPENTO' : 'AUDIO ACCESO');
+    if (t.has('KeyN')) schermo.messaggio(suoni.alternaMuto() ? 'AUDIO SPENTO' : 'AUDIO ACCESO');
     if (t.has('KeyV') && ['titolo', 'partita', 'pausa'].includes(fase)) cambiaVolo();
+    if (SVILUPPO && ['titolo', 'fine', 'partita', 'pausa'].includes(fase)) {
+      const dove = t.has('KeyB') ? 'boss' : t.has('KeyM') ? 'monumento' : '';
+      if (dove) { saltaA(dove); return; }
+    }
     // alla fine si aspetta un secondo: chi sta ancora sparando non deve saltare il rapporto
     const via = (t.has('Space') || t.has('Enter')) && (fase !== 'fine' || performance.now() - daQuando > 1000);
     if (fase === 'titolo' || fase === 'fine') {

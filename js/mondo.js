@@ -302,6 +302,14 @@ export function portaAlCastello(m, f = 150) {
   m.nemici = []; m.colpiNemici = []; m.castello.annunciato = true;
 }
 
+// I salti dello sviluppatore, a partita nuova. 'monumento': in basso, nove secondi prima che cominci la scena dei grattacieli. 'boss': in alto, poco prima dei palloni.
+export function salta(m, dove) {
+  if (dove === 'monumento') { portaAlCastello(m, R.ASSALTO.entra + 50); m.castello.annunciato = false; return; }
+  m.scorrimento = Math.min(...m.palloni.map((p) => p.s)) - 85; m.t = m.scorrimento / R.VELOCITA_TERRENO;
+  m.livello.scaletta.forEach((o, i) => { if (o.t < m.t) m.fatte.add(i); });
+  m.castello.fatto = true;
+}
+
 // Lo stesso per il boss: alla fine della scaletta, coi siti distrutti che si vogliono.
 export function portaAlBoss(m, obiettivi = {}) {
   m.t = m.livello.durata; m.scorrimento = m.t * R.VELOCITA_TERRENO;

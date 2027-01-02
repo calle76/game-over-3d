@@ -135,6 +135,7 @@ const ROTTURE = [
   ['palloni.js', 'c.usato = true; m.attiOstili++;', 'c.usato = true;', 'incendiare un pallone non è un atto ostile'],
   ['palloni.js', 'm.avvisoPalloni = true; evento', 'evento', 'l\'avviso dei palloni si ripete'],
   ['regole.js', 'cavo: { lato: 2.1', 'cavo: { lato: 4.5', 'il cavo taglia a distanza'],
+  ['mondo.js', "m.palloni.map((p) => p.s)) - 85", "m.palloni.map((p) => p.s)) + 85", 'il tasto B salta oltre i palloni'],
   ['boss.js', "const coperto = (b, p) => p.nome === 'reattore' &&", "const coperto = (b, p) => false &&", 'il reattore si colpisce attraverso il cannone'],
   ['boss.js', 'senzaAntenna ? B.fragile : 1', '1', 'l\'antenna distrutta non indebolisce il boss'],
   ['boss.js', 'centrale && b.senzaRadar ? B.lento : 1', '1', 'senza radar il cannone non rallenta'],

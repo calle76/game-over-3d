@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.18.1 (2 gennaio 2027): tasti per saltare
+- Per chi sviluppa: M porta poco prima dei grattacieli, B poco prima dei palloni e del boss. L'audio passa da M a N. In volo restano arma, bombe e siti distrutti; dal titolo si parte con l'arma 3.
+
 ## 0.18.0 (2 gennaio 2027): il boss di Ferrara
 - Finiti i palloni arriva il bombardiere pesante del 1946: quattro eliche e il reattore rosso sul dorso. Passa sopra la navicella, si mette davanti e spara all'indietro. Si combatte in quota alta, visto da dietro, coi comandi da cloche.
 - Poche armi: un cannone in coda e due cannoncini alle ali. Il cannone copre il reattore: prima l'uno, poi l'altro. Abbattuto il cannone si riceve una riparazione.

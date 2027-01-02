@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, allarmeDi } from '../js/mondo.js';
+import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
 import { ARCO, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
 import { avvisoBoss, statoBoss } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
@@ -979,4 +979,13 @@ test('boss: un\'arma più alta non è mai più debole', () => {
 test('boss: abbattuto si schianta a terra una volta, ben prima della fine', () => {
   const m = duello(); abbattiBoss(m); const ev = []; let quando = 0, t = 0; assert.equal(m.boss.fase, 'cade'); while (!m.finita && t < 20) { passo(m, FERMO, 1 / 60); t += 1 / 60; if (m.eventi.some((e) => e.tipo === 'bossTerra')) quando = t; ev.push(...m.eventi); assert.ok(m.boss.y > 0); }
   assert.equal(ev.filter((e) => e.tipo === 'bossTerra').length, 1); assert.ok(quando > 2 && t - quando > 2);
+});
+
+test('salti dello sviluppatore: M arriva prima dei grattacieli e si entra nel viale, B prima dei palloni e poi c\'è il boss', () => {
+  const m = creaMondo({ seme: 3, immortale: true }); salta(m, 'monumento');
+  assert.ok(m.scorrimento < 645 && m.ufo.quota === 'bassa' && !m.castello.dentro); let t = 0;
+  while (!m.castello.dentro && t < 30) { passo(m, FERMO, 1 / 60); t += 1 / 60; } assert.ok(m.castello.dentro && t > 6 && t < 12, `nel viale dopo ${t}`);
+  const b = creaMondo({ seme: 3, immortale: true }); salta(b, 'boss'); assert.ok(b.ufo.quota === 'alta' && b.palloni.length === 10 && !b.boss);
+  const ev = corri(b, 4); assert.ok(ev.some((e) => e.testo?.startsWith('PALLONI')), 'i palloni si annunciano'); assert.ok(b.palloni.some((p) => p.f > 40));
+  for (t = 0; !b.boss && t < 60; t += 1 / 60) passo(b, FERMO, 1 / 60); assert.ok(b.boss && t < 30, `boss dopo ${t}`);
 });
