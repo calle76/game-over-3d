@@ -1,7 +1,13 @@
 # Da fare, in ordine
 
 ## Prossima sessione: ritocchi di grafica (chiesti da Ale il 2 gennaio 2027)
-Si comincia chiedendo ad Ale che cosa vuole ritoccare: l'elenco è suo. Cose già dette da lui, da proporre:
+**Richieste di Ale, in quest'ordine:**
+1. Sporcare le superfici del bombardiere (`Livrea` di `pitture.js`, usata in `boss-disegno.js`) e del castello (`mattoni()` in `castello.js`): fuliggine, colature, usura. Solo immagini, niente triangoli.
+2. Più nebbia contro il boss, tanto che ci scompaia dentro. Oggi va da 55 a 275 (`scena.fog` in `vista.js`). Da provare: cerchi, scritta e razzi devono restare leggibili, e chi gioca deve capire da dove torna.
+3. Una scintilla quando il colpo va a segno sul nucleo. Nel codice c'è già (`ammaccato` in `vista.js`: 16 puntini arancio per 0,35 secondi), ma Ale non la vede: guardare in una foto da dietro se è coperta, troppo piccola o dello stesso colore del nucleo, poi farla più chiara e più grande lì.
+4. Visuale da dietro sporcata dal carbonio dei razzi posteriori del boss: fuliggine che si deposita sullo «schermo» quando i razzi passano vicino, e che poi se ne va. Idea di Claude: un velo con macchie sopra l'immagine, senza coprire il centro dove si mira; da misurare sulla scheda vera, perché un velo a tutto schermo costa.
+
+Altre cose dette da lui in passato, da proporre dopo:
 - asfalto del viale con macchie ondulate poco credibili; facciate tutte uguali; luce più calda;
 - elicotteri troppo moderni per il 1946; alberi ancora un po' finti;
 - nebbia in fondo a viale Cavour (proposta di Claude, aspetta il suo sì: `nebbia` in `vista.js`).

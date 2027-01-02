@@ -20,11 +20,11 @@
 - **Collaudi:** 127 di regole e partite, 209 rotture, 116 controlli nel browser, giro lungo da 200 partite. Revisione indipendente anche sul duello a passaggi: due difetti seri e i minori corretti; su quello con tutte le armi: nessuno grave, i minori corretti; sulle persone: due minori, corretti; su cerchi e castello (0.24.1): nessuno grave, quattro corretti.
 - **Fluidità:** sulla scheda vera (0.24.2) campagna 7,7 ms, viale e castello 10,3, boss 8,6 (limite 16,7), come la 0.24.1. Triangoli nel duello: al massimo circa 89.000 su 90.000, quindi margine quasi finito. Prova T automatica: 52,4 al secondo sulla 0.23.0, non rifatta dopo. Ultimo tasto T di Ale: **LISCIO** sulla 0.23.0 (59,2 al secondo, boss compreso).
 - **Difficoltà:** in SIMULAZIONE il pilota automatico che non spara arriva in fondo 18 volte su 40 (erano 25 prima dei palloni; 40 su 40 col volo semplice). Le partite perse finiscono prima del boss.
-- **Prossima sessione:** ritocchi di grafica, scelti da Ale. Poi il colpo ricevuto e la musica. Ordine in `DA-FARE.md`.
+- **Prossima sessione:** ritocchi di grafica chiesti da Ale: boss e castello sporchi, più nebbia nel duello, scintilla sul nucleo, fuliggine sulla visuale da dietro. Poi il colpo ricevuto e la musica. Ordine in `DA-FARE.md`.
 
 **Da chiedere ad Ale sulla 0.24:** alzarsi per le torri dietro viene naturale o è difficile? Contro il boss si capisce sempre dove colpire? Vuole un velo di nebbia anche in fondo a viale Cavour?
 
-**Da guardare all'inizio:** esito su GitHub dei controlli dalla 0.25.0 alla 0.25.2, e se il sito mostra la 0.25.2: il 2 gennaio la coda era ferma da ore. Lanciare poi il giro lungo.
+**Da guardare all'inizio:** esito su GitHub dei controlli dalla 0.25.0 alla 0.25.2, e se il sito mostra la 0.25.2: il 2 gennaio la coda era ferma da ore. Il giro lungo è stato lanciato sulla 0.25.2.
 
 **Da sentire da Ale:** campana in volo; palloni e boss (facile? troppo lungo? visuale giusta?); suoni della 0.25.2; zona d'urto più larga della 0.15.2; castello che crolla della 0.15.0.
 
