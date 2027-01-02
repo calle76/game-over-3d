@@ -3,7 +3,7 @@
 ## Prossime sessioni (piano di Ale)
 - A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
 - Da Ale: provare palloni e boss (0.17.0 e 0.18.0), e il tasto T.
-- Da decidere con Ale: il boss contro chi ha colpito qualcosa e poi non spara più resta per sempre. Proposta: dopo 5-6 minuti se ne va senza munizioni.
+- **Prima di tutto: il boss di fronte.** Ale lo vuole frontale, che arriva da lontano, grande, con rischio di scontro. Proposta di Claude, da confermare: il duello a passaggi (carica di fronte, ci sfiora, ci risupera da dietro mostrando il reattore, si allontana, vira e torna).
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).
 - **Adesso: suoni veri e musica.** Palloni e boss usano per ora i suoni che c'erano già.
   - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.

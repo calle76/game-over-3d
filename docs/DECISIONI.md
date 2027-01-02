@@ -45,4 +45,5 @@
 | 2 gen 2027 | Il cannone di coda copre il reattore; una raffica toglie al massimo 2, se no con l'arma 5 il boss cadeva in 7 secondi (ora circa 30) | Claude, da confermare giocando |
 | 2 gen 2027 | «Chi non spara mai» vuol dire nessun atto ostile in tutto il livello, come nel 2D: un solo bersaglio colpito, anche prima, e il boss resta | Claude, da confermare |
 | 2 gen 2027 | Incendiare un pallone è un atto ostile, ma non conta fra gli aerei abbattuti né nella «Terra impara» | Claude |
-| 2 gen 2027 | Chi ha colpito qualcosa e poi smette di sparare tiene il boss davanti senza limite di tempo | Da decidere con Ale: proposta, se ne va dopo 5-6 minuti «senza munizioni» |
+| 2 gen 2027 | Chi ha colpito qualcosa tiene il boss davanti finché uno dei due muore: se se ne andasse, il livello non sarebbe completato | Ale |
+| 2 gen 2027 | Contro il boss la visuale da dietro va bene, ma il boss si deve vedere di fronte, arrivare da lontano ed essere grande. Fermi a mezz'aria uno davanti all'altro è strano: ci si deve poter scontrare | Ale |
