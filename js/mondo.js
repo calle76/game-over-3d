@@ -457,7 +457,7 @@ function bombarda(m, c, dt) {
       const su = m.aggancio, lontano = su ? su.f - u.f : 26;
       m.bombe.push({ x: u.x, f: u.f, y: u.y, x0: u.x, f0: u.f, y0: u.y, su, fuori: u.f + lontano, t: 0, durata: Math.max(0.5, lontano / 38) });
       m.aggancio = cercaAggancio(m);
-      evento(m, 'bomba');
+      evento(m, 'bomba', { durata: m.bombe.at(-1).durata });
       if (!u.bombe) evento(m, 'comunicato', { testo: m.castello && !m.castello.fatto && !castelloGiu(m) && m.castello.f < R.ASSALTO.entra + 100 ? 'BOMBE FINITE: RESTA BASSO PER IL CASTELLO' : 'BOMBE FINITE: RISALI CON Z', tono: 'avviso' });
     }
   }

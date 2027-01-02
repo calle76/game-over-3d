@@ -70,3 +70,4 @@
 | 2 gen 2027 | Contro il boss c'è nebbia in fondo: a Ferrara ci sta, e copre il punto dove il paesaggio comincia | Ale |
 | 2 gen 2027 | Un suono vero per ogni caso, scelto da Ale ascoltando; aerei a terra muti perché il botto l'hanno già fatto; motore della navicella a volume costante | Ale; Claude il montaggio e i casi che mancavano |
 | 2 gen 2027 | Spari della navicella a volume basso, phaser anni 60; aerei nemici muti, si sente solo chi spara grosso (cannoni a terra, castello, cannone del bombardiere) | Ale; Claude quali nemici |
+| 2 gen 2027 | Scudo che si rompe: scarica elettrica; colpi dopo: piccole esplosioni, provvisorie. Prima la grafica, poi la musica | Ale |

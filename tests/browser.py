@@ -34,7 +34,7 @@ VOLUMI = '''async()=>{
   for(let i=0;i+n<=x.length;i+=n){let t=0;for(let j=0;j<n;j++)t+=x[i+j]**2;t=Math.sqrt(t/n);max=Math.max(max,t);if(i>=44100*1.5)coda=Math.max(coda,t);}
   const db=v=>+(20*Math.log10(v+1e-9)).toFixed(1);return [db(max),db(coda)];};
  const r={fermo:(await rendi(null,{},0,true))[1],spinta:(await rendi(null,{},1,true))[1]};
- for(const v of [['sparo',{livello:1}],['sparo5','sparo',{livello:5}],['sparoNemico',{grosso:true}],['urto','colpito',{danno:'motore',scontro:'boss'}],['ali'],['botta'],['rintocco',{vicino:1}],['campaneLontane'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto'],['trasportatore'],['palloneBrucia'],['casa'],['sassi'],['campanile'],['clacson'],['scoppio'],['distrutto',{cosa:'radar'}],['crollo',{nome:'torre'}],['bossCade']]){const [k,n,e]=typeof v[1]==='string'?v:[v[0],...v];r[k]=(await rendi(n,e||{},0,false))[0];}
+ for(const v of [['sparo',{livello:1}],['sparo5','sparo',{livello:5}],['sparoNemico',{grosso:true}],['urto','colpito',{danno:'motore',scontro:'boss'}],['ali'],['botta'],['rintocco',{vicino:1}],['campaneLontane'],['mira'],['bomba'],['razzo'],['spruzzo'],['colonna'],['bossPassa'],['passaggio',{a:'bassa'}],['scudo','colpito',{danno:'scudo'}],['colpito',{danno:'motore'}],['abbattuto'],['trasportatore'],['palloneBrucia'],['casa'],['sassi'],['campanile'],['clacson'],['scoppio'],['distrutto',{cosa:'radar'}],['crollo',{nome:'torre'}],['bossCade']]){const [k,n,e]=typeof v[1]==='string'?v:[v[0],...v];r[k]=(await rendi(n,e||{},0,false))[0];}
  r.smorza=await rendi('rintocco',{vicino:1},0,false);
  window.AudioContext=Prima;return r;}'''
 
@@ -113,7 +113,7 @@ with sync_playwright() as p:
         pagina.keyboard.up('KeyK'); pagina.keyboard.up('KeyJ')
         pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
         controlla(stato('m.t') > t1, 'P riprende')
-        pagina.evaluate('__gioco.suoni.pronti'); controlla(stato('Object.keys(g.suoni.registrati).length') == 30, 'le registrazioni sono arrivate')
+        pagina.evaluate('__gioco.suoni.pronti'); controlla(stato('Object.keys(g.suoni.registrati).length') == 39, 'le registrazioni sono arrivate')
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
         forti = pagina.evaluate(VOLUMI); spinta = forti.pop('spinta'); forti.pop('fermo'); colpo, coda = forti.pop('smorza')
         controlla(12 < colpo - coda < 45, f'un rintocco si smorza piano, non di colpo ({colpo} dB, dopo un secondo e mezzo {coda})')

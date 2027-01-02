@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.25.2 (2 gennaio 2027): colpi ricevuti, bomba, razzi, acqua e quota
+- Quando ti colpiscono: una scarica elettrica se si rompe lo scudo, poi piccole esplosioni addosso.
+- La bomba che cade ha fischio e aria, lunghi quanto la caduta. I razzi del bombardiere partono con un getto vero.
+- Caduta in acqua: colonna per le bombe, spruzzo per i rottami. Prima era un tonfo, uguale a quello del bombardiere che ti sfiora, che ora è il passaggio di un reattore.
+- Cambio di quota: una folata, più acuta salendo e più grave scendendo.
+
 ## 0.25.1 (2 gennaio 2027): spari e urto col bombardiere
 - I tuoi spari sono un phaser da fantascienza anni 60, basso e a volume basso perché si spara di continuo: uno per livello d'arma, sempre più grave.
 - Gli aerei nemici sparano muti: si sentono solo i cannoni a terra, il castello e il cannone del bombardiere.

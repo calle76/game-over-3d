@@ -45,6 +45,7 @@ Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con l
 - `tests/prova_t.py . [altra copia]`: il tasto T in automatico sulla scheda vera, per confrontare due versioni (segna meno di quello di Ale).
 - La prova finale della fluidità è il tasto T sul PC di Ale (Quadro FX 4800 del 2008, Chrome): mediana sotto 17,5 ms, 95% sotto 25. Limite: 90.000 triangoli.
 - Il PC scalda: un collaudo del browser per volta.
+- Quando Ale sta scegliendo (suoni, colori, forme) si raccolgono tutte le scelte e il giro lungo del browser si fa una volta sola, alla fine.
 - Revisore indipendente a fine passo e sul codice delicato; non per testi e colori.
 
 ## Git

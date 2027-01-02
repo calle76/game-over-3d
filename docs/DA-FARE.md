@@ -1,16 +1,24 @@
 # Da fare, in ordine
 
-## Suoni veri (0.25.0, 0.25.1): fatti, da sentire in volo
+## Prossima sessione: ritocchi di grafica (chiesti da Ale il 2 gennaio 2027)
+Si comincia chiedendo ad Ale che cosa vuole ritoccare: l'elenco è suo. Cose già dette da lui, da proporre:
+- asfalto del viale con macchie ondulate poco credibili; facciate tutte uguali; luce più calda;
+- elicotteri troppo moderni per il 1946; alberi ancora un po' finti;
+- nebbia in fondo a viale Cavour (proposta di Claude, aspetta il suo sì: `nebbia` in `vista.js`).
+Attenzione: nel duello si arriva a circa 89.000 triangoli su 90.000, quindi si ritocca con immagini e colori, o si toglie prima di aggiungere. Alla fine `tests/scheda.py`, `tests/prova_t.py` e il tasto T di Ale: fluidità non rimisurata dopo la 0.24.2, i suoni non toccano il disegno.
+
+## Suoni: fatti (0.25.0-0.25.2)
 Scelti da Ale uno per uno; spezzoni, originali e scartati in `ascolto/0.25` (fuori da git), chi fa che cosa in `suoni.js`.
-- Da confermare giocando: massiccia per gli aerei davanti al castello («forse») e per la navicella che esplode (scelta di Claude, mancava); pezzi del bombardiere col doppio scoppio, razzo abbattuto con la corta (scelte di Claude); cavo con le lamiere accorciate.
-- **Spari (0.25.1):** approvati in volo phaser (73 in `caso-9`), urto col bombardiere, aerei nemici muti, pazzo senza sirena. Da sentire: il colpo a segno (75 in `caso-10`).
-- Ancora costruiti dal computer: bomba che cade, razzo, colpo ricevuto, passaggi, avvisi. Poi la musica.
-- Gusti di Ale: niente botti secchi («pistola al poligono», «bocca che imita un'esplosione»), niente fischi all'inizio, niente lamiera che rotea, niente tuoni al posto degli scoppi, niente doppioni (gli aerei a terra sono muti), motore a volume costante. Un solo collaudo lungo, alla fine.
+- **Da rifare: il colpo ricevuto.** Ad Ale non piace molto, per ora resta così (`colpito-1`, `colpito-2`: piccole esplosioni). Già bocciati: lamiera con proiettili («sembra che partano, non che arrivino»).
+- Non ha ancora detto la sua su: scarica dello scudo, folata del cambio di quota, bomba, razzi, acqua, bombardiere che sfiora, colpo a segno, massiccia per la navicella che esplode.
+- Restano fatti dal computer: segnali della cabina (bip, allarme, messaggi, quota bloccata, disturbo) e musichette (raccolta, obiettivo, fine livello, sconfitta): queste insieme alla musica.
+- **Musica:** rimandata, Ale è stanco. Da chiedergli: fantascienza anni 60, come i phaser, o film di guerra anni 40?
+- Gusti di Ale: niente botti secchi («pistola al poligono», «bocca che imita un'esplosione»), niente fischi negli spari, niente lamiera che rotea, niente tuoni al posto degli scoppi, niente doppioni (gli aerei a terra sono muti), motore a volume costante, ciò che si ripete sempre va tenuto basso.
 
 ## Poi (piano di Ale)
+- **Idea di Ale, da decidere:** scudo che regge più colpi nei livelli dopo. Cambia la difficoltà.
 - A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
 - Da Ale: provare la 0.24: scritta e cerchi contro il boss, ombra dei palloni da bassi, torri dietro del castello da prendere alzandosi, campagna e nebbia. L'altezza per le torri dietro è `ASSALTO.sopra` in `regole.js`.
-- Nebbia in fondo a viale Cavour: proposta, aspetta il sì di Ale (`nebbia` in `vista.js`).
 - Da Ale: regolare i volumi col mixer (tasto R) e mandare il testo di «Copia i livelli»: vanno riportati in `CANALI` (`suoni.js`).
 - Da Ale: provare palloni (0.17.0) e boss con tutte le armi (0.21.0), e il tasto T.
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).
@@ -42,7 +50,6 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
 2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Boss fatto nella 0.18.0. Poi briefing. Piante che si piegano, vetri.
 3. Formazione corazzata, missili da terra all'antenna.
 4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).
-   Suoni: da rivedere tutti, uno per uno.
 5. Mettere ordine negli avvisi, quando ci sono tutti.
 6. Da decidere con Ale: le case distrutte contano nella «Terra impara»?
 7. Musica.

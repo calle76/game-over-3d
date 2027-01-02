@@ -210,7 +210,7 @@ export function creaVista(tela, qualita = 'media') {
         effetti.frammenti(e.x, e.y + 2, -e.f, 24, [0x565c3c, 0x2a2825, 0xff5a30], { spinta: 18, su: 14, grandi: 1, vz: 9, fuma: 8 });
         tremito = 1.8;
       } else if (e.tipo === 'bossPassa') {  // sfiorati: l'aria spostata scuote tutto
-        effetti.suoni.push('tonfo'); tremito = Math.max(tremito, 1.5);
+        tremito = Math.max(tremito, 1.5);
       } else if (e.tipo === 'bossTerra') {
         // si schianta: una fila di scoppi lungo il solco, e resta a bruciare
         const nato = m.scorrimento, qui = () => scorso - nato - e.f;

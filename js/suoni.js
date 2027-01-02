@@ -13,13 +13,14 @@ export const CANALI = {
   lamiera: { nome: 'Scontri fra auto e lamiera', livello: 100, voci: [['botta', 'scontro fra auto'], ['clacson', 'clacson']] },
   piccioni: { nome: 'Ali dei piccioni', livello: 100, voci: [['ali', 'stormo che si alza']] },
   campane: { nome: 'Campane', livello: 100, voci: [['rintocco', 'campana', { vicino: 0.9 }], ['campaneLontane', 'campane da lontano']] },
-  aria: { nome: 'Passaggi e cambio di quota', livello: 100, voci: [['tonfo', 'passaggio vicino, tonfo'], ['passaggio', 'cambio di quota', { a: 'bassa' }], ['quotaPresto', 'quota non pronta'], ['rinasce', 'navicella nuova']] },
+  aria: { nome: 'Passaggi, quota e acqua', livello: 100, voci: [['bossPassa', 'il bombardiere ti sfiora'], ['spruzzo', 'caduta in acqua'], ['colonna', 'bomba in acqua'], ['passaggio', 'cambio di quota', { a: 'bassa' }], ['quotaPresto', 'quota non pronta'], ['rinasce', 'navicella nuova']] },
   avvisi: { nome: 'Avvisi e segnali', livello: 100, voci: [['allarme', 'allarme'], ['assalto', 'assalto'], ['comunicato', 'comunicato', {}], ['raccolta', 'oggetto raccolto', {}], ['obiettivo', 'obiettivo raggiunto'], ['quotaBloccata', 'quota bloccata'], ['disturbo', 'monitor disturbato'], ['compiuta', 'livello compiuto'], ['fine', 'partita persa']] },
 };
 const CANALE_DI = Object.fromEntries(Object.entries(CANALI).flatMap(([c, { voci }]) => voci.map(([n, nome]) => [n, { c, nome }])));
 
 // Registrazioni vere, con licenza libera (da dove vengono: README.md)
-export const FILE = { campana: 'campana.mp3', aereo: 'aereo.mp3', trasportatore: 'trasportatore.mp3', pallone: 'pallone.mp3', casa: 'casa.mp3', sassi: 'sassi.mp3', massiccia: 'massiccia.mp3', bomba: 'bomba.mp3', target: 'target.mp3', deposito: 'deposito.mp3', torre: 'torre.mp3', castello: 'castello.mp3', campanile: 'campanile.mp3', lamiere: 'lamiere.mp3', urtoBoss: 'urto-boss.mp3', bossAPezzi: 'boss-a-pezzi.mp3', stormo: 'stormo.mp3', cannone: 'cannone.mp3', ammaccato: 'ammaccato.mp3',
+export const FILE = { campana: 'campana.mp3', aereo: 'aereo.mp3', trasportatore: 'trasportatore.mp3', pallone: 'pallone.mp3', casa: 'casa.mp3', sassi: 'sassi.mp3', massiccia: 'massiccia.mp3', bomba: 'bomba.mp3', target: 'target.mp3', deposito: 'deposito.mp3', torre: 'torre.mp3', castello: 'castello.mp3', campanile: 'campanile.mp3', lamiere: 'lamiere.mp3', urtoBoss: 'urto-boss.mp3', bossAPezzi: 'boss-a-pezzi.mp3', stormo: 'stormo.mp3', cannone: 'cannone.mp3', ammaccato: 'ammaccato.mp3', colpito1: 'colpito-1.mp3', colpito2: 'colpito-2.mp3', scudo: 'scudo.mp3',
+  bombaCade: 'bomba-cade.mp3', razzo: 'razzo.mp3', spruzzo: 'spruzzo.mp3', colonna: 'colonna.mp3', sfiorato: 'sfiorato.mp3', quota: 'quota.mp3',
   sparo1: 'sparo-1.mp3', sparo2: 'sparo-2.mp3', sparo3: 'sparo-3.mp3', sparo4: 'sparo-4.mp3', sparo5: 'sparo-5.mp3',
   clacson1: 'clacson-1.mp3', clacson2: 'clacson-2.mp3', clacson3: 'clacson-3.mp3', scontro1: 'scontro-1.mp3', scontro2: 'scontro-2.mp3', scontro3: 'scontro-3.mp3' };
 
@@ -132,7 +133,7 @@ export function creaSuoni(scelti = {}) {
     sparo: (e) => { if (pronto('sparo', 0.08)) registrato('sparo' + e.livello, FORZA_SPARO[e.livello - 1], { tono: 0.96 + Math.random() * 0.08 }); },
     // gli aerei sparano muti, sarebbe il caos (scelta di Ale): si sente solo chi spara grosso, cioè cannoni a terra, castello e cannone del bombardiere
     sparoNemico: (e) => { if (e.grosso && pronto('sparoNemico', 0.15)) scoppia('cannone', 0.22); },
-    razzo: () => { if (pronto('razzo', 0.1)) { soffio({ filtro: 'bandpass', da: 500, a: 2600, durata: 0.9, forza: 0.5, attacco: 0.06, q: 1.2 }); soffio({ da: 900, a: 200, durata: 0.5, forza: 0.3 }); } },
+    razzo: () => { if (pronto('razzo', 0.1)) scoppia('razzo', 0.3); },
     abbattuto: (e) => { if (e.aspetto !== 'trasportatore' && pronto('abbattuto', 0.05)) scoppia(e.castello ? 'massiccia' : 'aereo', 0.5); },  // il Trasportatore ha il suo
     trasportatore: () => { if (pronto('trasportatore', 0.1)) scoppia('trasportatore', 0.5); },
     palloneBrucia: () => { if (pronto('palloneBrucia', 0.1)) scoppia('pallone', 0.5); },
@@ -146,39 +147,39 @@ export function creaSuoni(scelti = {}) {
     rintocco: ({ vicino = 0, tono = 1, poi = tono }) => { if (pronto('rintocco', 0.4)) registrato('campana', 0.09 + 0.26 * vicino, { tono, scivola: poi / tono }); },
     campaneLontane: () => { if (pronto('campane', 4)) for (let i = 0; i < 4; i++) registrato('campana', 0.11 * (1 - i * 0.15), { ritardo: i, filtro: 1400 }); },
     ali: () => { if (pronto('ali', 1)) registrato('stormo', 0.5); },
-    // la protezione para un urto: un rintocco sordo, niente di rotto
-    parato: () => { if (pronto('parato', 0.3)) nota({ tipo: 'triangle', da: 620, a: 410, durata: 0.3, forza: 0.14 }); },
+    // appena colpiti si è protetti per un attimo: chi ci tocca striscia soltanto
+    parato: () => { if (pronto('parato', 0.3)) registrato('lamiere', 0.2, { tono: 1.1, durata: 0.9 }); },
     colpito: (e) => {
       // la navicella salta in aria
       if (e.danno === 'nucleo') { registrato('massiccia', 0.6); if (e.scontro === 'boss') registrato('urtoBoss', 0.5); return; }
       // un aereo addosso, il bombardiere o il cavo di un pallone: lamiere che sfregano, non un botto
       if (e.scontro) { if (e.scontro === 'boss') registrato('urtoBoss', 0.6); else registrato('lamiere', 0.5, e.scontro === 'cavo' ? { tono: 1.15, durata: 0.9 } : {}); return; }
-      if (e.danno === 'scudo') { nota({ da: 980, a: 240, durata: 0.5, forza: 0.22 }); nota({ tipo: 'triangle', da: 1470, a: 420, durata: 0.4, forza: 0.12 }); return; }
-      soffio({ da: 1800, a: 150, durata: 0.4, forza: 0.45 });
-      nota({ tipo: 'sawtooth', da: 210, a: 48, durata: 0.45, forza: 0.25 });
+      // lo scudo si rompe con una scarica, una volta sola; dopo, ogni colpo è una piccola esplosione addosso
+      if (e.danno === 'scudo') { registrato('scudo', 0.4); return; }
+      scoppia(Math.random() < 0.5 ? 'colpito1' : 'colpito2', 0.4);
       if (e.danno === 'quota') for (let i = 0; i < 3; i++) nota({ tipo: 'square', da: 440, a: 330, durata: 0.2, forza: 0.08, ritardo: 0.25 + i * 0.28 });
     },
     raccolta: (e) => { const base = e.cosa === 'arma' ? 440 : 523; [1, 1.25, 1.5, 2].forEach((k, i) => nota({ tipo: 'triangle', da: base * k, durata: 0.18, forza: 0.16, ritardo: i * 0.06 })); },
     quotaPresto: () => { nota({ da: 300, a: 220, durata: 0.1, forza: 0.12 }); },
     rinasce: () => { soffio({ da: 300, a: 1600, durata: 0.8, forza: 0.25 }); },
     quotaBloccata: () => { if (pronto('bloccata', 0.3)) for (const r of [0, 0.14]) nota({ tipo: 'square', da: 150, durata: 0.1, forza: 0.12, ritardo: r }); },
-    passaggio: (e) => {
-      const giu = e.a === 'bassa';
-      soffio({ filtro: 'bandpass', da: giu ? 2200 : 350, a: giu ? 260 : 2400, durata: 1.8, forza: 0.5, attacco: 0.5 });
-      nota({ da: giu ? 380 : 90, a: giu ? 80 : 420, durata: 1.7, forza: 0.16, attacco: 0.3 });
-    },
+    // folata: più acuta se si sale, più grave se si scende
+    passaggio: (e) => { registrato('quota', 0.35, { tono: e.a === 'bassa' ? 0.9 : 1.12 }); },
     assalto: () => { for (let i = 0; i < 3; i++) nota({ tipo: 'sawtooth', da: 196, a: 294, durata: 0.55, forza: 0.09, attacco: 0.06, ritardo: i * 0.62 }); nota({ da: 49, durata: 2.6, forza: 0.3, attacco: 0.5 }); },
     crollo: (e) => { registrato(e.nome === 'corpo' ? 'castello' : 'torre', e.nome === 'corpo' ? 0.65 : 0.45); },
     // avviso importante: due toni alternati, come l'allarme di una cabina. Serve al castello, servirà al boss.
     allarme: () => { if (pronto('allarme', 1)) for (let i = 0; i < 6; i++) { nota({ tipo: 'square', da: i % 2 ? 587 : 880, durata: 0.2, forza: 0.1, ritardo: i * 0.21 }); nota({ tipo: 'triangle', da: i % 2 ? 294 : 440, durata: 0.2, forza: 0.2, ritardo: i * 0.21 }); } },
     disturbo: () => { if (pronto('disturbo', 2)) soffio({ filtro: 'highpass', da: 3800, a: 2600, durata: 0.16, forza: 0.035 }); },
-    bomba: () => { nota({ da: 900, a: 260, durata: 0.55, forza: 0.1 }); soffio({ filtro: 'bandpass', da: 1400, a: 400, durata: 0.25, forza: 0.16 }); },
+    // fischio e aria, lunghi quanto la caduta: finiscono con lo scoppio
+    bomba: (e) => { registrato('bombaCade', 0.25, { durata: e.durata || 0.8, scivola: 0.8 }); },
     scoppio: () => { scoppia('bomba', 0.5); },
     distrutto: (e) => { if (e.cosa === 'campanile') registrato('campanile', 0.5); else if (e.cosa === 'deposito') registrato('deposito', 0.6); else scoppia('target', 0.5); },
     bossPezzo: () => { if (pronto('bossPezzo', 0.1)) scoppia('target', 0.5); },
     bossCade: () => { registrato('bossAPezzi', 0.65); },
     razzoGiu: () => { if (pronto('razzoGiu', 0.1)) scoppia('casa', 0.35); },
-    tonfo: () => { if (pronto('tonfo', 0.1)) { soffio({ da: 1900, a: 300, durata: 0.9, forza: 0.35, attacco: 0.03 }); nota({ da: 95, a: 40, durata: 0.35, forza: 0.35 }); } },
+    spruzzo: () => { if (pronto('spruzzo', 0.15)) scoppia('spruzzo', 0.35); },
+    colonna: () => { if (pronto('colonna', 0.15)) scoppia('colonna', 0.45); },
+    bossPassa: () => { registrato('sfiorato', 0.5); },
     obiettivo: () => { [523, 659, 784, 1047].forEach((hz, i) => nota({ tipo: 'square', da: hz, durata: 0.22, forza: 0.07, ritardo: 0.35 + i * 0.1 })); },
     compiuta: () => { [392, 523, 659, 784, 1047].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.5, forza: 0.18, ritardo: i * 0.16 })); },
     comunicato: (e) => { if (pronto('comunicato', 0.4)) for (const r of [0, 0.12]) nota({ tipo: 'square', da: e.tono === 'male' ? 190 : 760, durata: 0.07, forza: 0.06, ritardo: r }); },

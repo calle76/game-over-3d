@@ -178,7 +178,7 @@ export function creaEffetti(scena) {
   function tonfo(x, z, grande = 1) {
     for (let i = 0; i < 26 * grande; i++) fumo.nuova({ porta: VELOCITA_TERRENO, x: x + caso(0.8), y: 0.5, z: z + caso(0.8), vx: caso(7), vy: 9 + Math.random() * 15, vz: caso(7), peso: 22, vita: 0.9 + Math.random() * 0.5, da: 1, a: 2.6 * grande, colore: 0xf4fbff, forza: 0.75 });
     for (let i = 0; i < 3; i++) { const o = onde[prossimaOnda++ % onde.length]; o.position.set(x, 0.4, z); o.userData = { vita: 0.9 + i * 0.5, tutta: 0.9 + i * 0.5, grande: 1.3 * grande, porta: VELOCITA_TERRENO }; o.visible = true; }
-    suoni.push('tonfo');
+    suoni.push(grande > 1 ? 'colonna' : 'spruzzo');  // bombe e Trasportatore alzano una colonna, i rottami uno spruzzo
   }
 
   const azioni = {
