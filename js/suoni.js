@@ -1,8 +1,28 @@
 // SUONI: tutti costruiti dal browser al momento, nessun file. Una sola voce per raffica.
 
-export function creaSuoni() {
+// I canali del mixer. Ogni suono sta in un canale solo: [nome nel codice, come lo si chiama a schermo, esempio per l'ascolto].
+// `livello` è la partenza in percento: qui si riportano le scelte di Ale.
+export const CANALI = {
+  generale: { nome: 'TUTTO', livello: 100, voci: [] },
+  motore: { nome: 'Motore della navicella', livello: 100, voci: [['motore', 'turbina']] },
+  spari: { nome: 'I tuoi spari e le bombe', livello: 100, voci: [['sparo', 'sparo', { livello: 1 }], ['bomba', 'bomba che cade']] },
+  nemici: { nome: 'Aerei nemici', livello: 100, voci: [['sparoNemico', 'sparo nemico'], ['mira', 'ti prendono di mira'], ['picchiata', 'picchiata']] },
+  esplosioni: { nome: 'Esplosioni', livello: 100, voci: [['abbattuto', 'aereo abbattuto'], ['schianto', 'schianto'], ['scoppio', 'bomba a terra'], ['distrutto', 'bersaglio distrutto', { cosa: 'deposito' }]] },
+  crolli: { nome: 'Crolli', livello: 100, voci: [['macerie', 'macerie'], ['crollo', 'castello', { nome: 'corpo' }]] },
+  colpi: { nome: 'Colpi su di te e sui nemici', livello: 100, voci: [['colpito', 'sei colpito', { danno: 'motore' }], ['parato', 'colpo parato'], ['ammaccato', 'nemico ammaccato']] },
+  lamiera: { nome: 'Scontri fra auto e lamiera', livello: 100, voci: [['botta', 'lamiera e vetri']] },
+  piccioni: { nome: 'Ali dei piccioni', livello: 100, voci: [['ali', 'stormo che si alza']] },
+  aria: { nome: 'Passaggi e cambio di quota', livello: 100, voci: [['tonfo', 'passaggio vicino, tonfo'], ['passaggio', 'cambio di quota', { a: 'bassa' }], ['quotaPresto', 'quota non pronta'], ['rinasce', 'navicella nuova']] },
+  avvisi: { nome: 'Avvisi e segnali', livello: 100, voci: [['allarme', 'allarme'], ['assalto', 'assalto'], ['comunicato', 'comunicato', {}], ['raccolta', 'oggetto raccolto', {}], ['obiettivo', 'obiettivo raggiunto'], ['quotaBloccata', 'quota bloccata'], ['disturbo', 'monitor disturbato'], ['compiuta', 'livello compiuto'], ['fine', 'partita persa']] },
+};
+const CANALE_DI = Object.fromEntries(Object.entries(CANALI).flatMap(([c, { voci }]) => voci.map(([n, nome]) => [n, { c, nome }])));
+
+export function creaSuoni(scelti = {}) {
   let ctx = null, uscita = null, rumore = null, motore = null, muto = false;
-  const ultimo = {};
+  const ultimo = {}, banchi = {}, sentiti = {};
+  const volumi = Object.fromEntries(Object.entries(CANALI).map(([n, c]) => [n, scelti[n] ?? c.livello]));
+  let banco = null, voce = null, provaMotore = 0;  // il canale e il nome del suono che si sta costruendo
+  const forzaGenerale = () => (muto ? 0 : 0.6 * volumi.generale / 100);
 
   // Il browser permette il suono solo dopo un tasto: si chiama al primo comando.
   function avvia() {
@@ -13,8 +33,9 @@ export function creaSuoni() {
     const limite = ctx.createDynamicsCompressor();
     limite.threshold.value = -16; limite.ratio.value = 8;
     uscita = ctx.createGain();
-    uscita.gain.value = muto ? 0 : 0.6;
+    uscita.gain.value = forzaGenerale();
     uscita.connect(limite).connect(ctx.destination);
+    for (const n of Object.keys(CANALI)) if (n !== 'generale') { banchi[n] = ctx.createGain(); banchi[n].gain.value = volumi[n] / 100; banchi[n].connect(uscita); }
     rumore = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = rumore.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -34,7 +55,8 @@ export function creaSuoni() {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(forza, t + attacco);
     g.gain.exponentialRampToValueAtTime(0.0001, t + durata);
-    g.connect(uscita);
+    g.connect(banco);
+    sentiti[voce.c] = { nome: voce.nome, t: performance.now() };  // solo qui: un suono scartato perché ripetuto non accende il canale
     return g;
   }
   function nota({ tipo = 'sine', da, a = da, durata, forza, attacco = 0.004, ritardo = 0 }) {
@@ -59,7 +81,7 @@ export function creaSuoni() {
   // Niente onde a dente di sega basse: a 60 colpi al secondo l'orecchio sente un'elica.
   function accendiMotore() {
     const g = ctx.createGain(), cede = ctx.createGain(), soffiante = ctx.createBufferSource();
-    g.gain.value = 0; g.connect(cede).connect(uscita);
+    g.gain.value = 0; g.connect(cede).connect(banchi.motore);
     soffiante.buffer = rumore; soffiante.loop = true;
     const filtri = [['lowpass', 260, 0.5, 1.5], ['bandpass', 950, 0.5, 0.75], ['highpass', 4200, 0.4, 0.05]].map(([tipo, hz, q, forza]) => {
       const f = ctx.createBiquadFilter(), v = ctx.createGain();
@@ -164,17 +186,31 @@ export function creaSuoni() {
     get attivo() { return !!ctx && ctx.state === 'running'; },
     sospendi(si) { if (ctx) si ? ctx.suspend() : ctx.resume(); },
     // Ad audio spento non si prepara nulla, altrimenti partirebbe tutto insieme alla riaccensione.
-    suona(tipo, e = {}) { if (!this.attivo || !S[tipo]) return; S[tipo](e); if (!tipo.startsWith('sparo')) cedi(); },
+    suona(tipo, e = {}) { if (!this.attivo || !S[tipo]) return; voce = CANALE_DI[tipo]; banco = banchi[voce.c]; S[tipo](e); if (!tipo.startsWith('sparo')) cedi(); },
     // La turbina sale con la velocità; zero quando non si gioca.
     motore(m, acceso) {
       if (!motore || ctx.state !== 'running') return;
       const t = ctx.currentTime, v = Math.min(1, Math.hypot(m.ufo.vx, m.ufo.vf) / 28);
       const spinta = v * 0.4 + Math.max(0, m.ufo.gas) * 0.3 + Math.abs(m.ufo.ala) * 0.15 + (m.ufo.passaggio ? 0.45 : 0);
-      motore.g.gain.setTargetAtTime(acceso ? 0.019 + spinta * 0.008 : 0, t, 0.1);
+      motore.g.gain.setTargetAtTime(acceso || performance.now() < provaMotore ? 0.019 + spinta * 0.008 : 0, t, 0.1);
       for (const n of motore.note) n.o.frequency.setTargetAtTime(n.hz * (1 + spinta * 0.3), t, 0.35);
       motore.filtri[1].f.frequency.setTargetAtTime(motore.filtri[1].hz * (1 + spinta * 1.2), t, 0.3);
     },
-    alternaMuto() { muto = !muto; if (uscita) uscita.gain.value = muto ? 0 : 0.6; return muto; },
+    alternaMuto() { muto = !muto; if (uscita) uscita.gain.value = forzaGenerale(); return muto; },
+    // Mixer: volumi in percento, canali che hanno appena suonato, ascolto di un suono solo.
+    volumi, sentiti, nomi: Object.keys(S),
+    get muto() { return muto; },
+    regola(canale, v = CANALI[canale].livello) {
+      volumi[canale] = v;
+      if (!ctx) return;
+      if (canale === 'generale') uscita.gain.value = forzaGenerale(); else banchi[canale].gain.value = v / 100;
+    },
+    prova(canale, quale) {
+      const [n, nome, e] = CANALI[canale].voci[quale];
+      // l'audio si accende con questo clic: il suono parte appena è pronto
+      avvia();
+      ctx?.resume().then(() => { if (n === 'motore') { provaMotore = performance.now() + 2000; sentiti.motore = { nome, t: performance.now() }; } else this.suona(n, e); });
+    },
     get contesto() { return ctx; },
   };
 }

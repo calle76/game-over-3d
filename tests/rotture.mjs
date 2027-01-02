@@ -125,6 +125,8 @@ const ROTTURE = [
   ['vita.js', 'm.storto = m.traverso * Math.min(1, m.da * 1.6);', '', 'i mezzi parcheggiano dritti'],
   ['vita.js', "q.fa === 'inchioda' ? tocca - 0.4 : tocca + 0.8", 'tocca + 0.8', 'nessuno tampona'],
   ['vita.js', '.filter((q) => !q.rotto)', '', 'una carcassa esplode di nuovo'],
+  ['suoni.js', "['ali', 'stormo che si alza']", '', 'un suono resta fuori dal mixer'],
+  ['suoni.js', 'scelti[n] ?? c.livello', 'c.livello', 'il mixer dimentica le scelte salvate'],
   ['vita.js', 'if (q.t === null && f < u.f + (u.bassa ? q.fuga : 12))', 'if (false)', 'i piccioni non si alzano'],
   ['vita.js', '(f < -14 || f > 260)) { mezzi.splice(i, 1); continue; }', 'false) ;', 'i mezzi passati restano in memoria'],
   ['mondo.js', 'n.hp -= c.danno;', 'n.hp = 0;', 'la corazza non conta'],

@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.20.0 (2 gennaio 2027): mixer dei suoni
+- Il tasto R apre a sinistra il mixer, in volo, in pausa o dal titolo: un cursore per il volume generale e uno per ciascuno dei dieci canali. Si usa col mouse e la partita continua.
+- Quando un canale suona si accende e scrive quale suono è. Il triangolo fa ascoltare i suoni del canale, uno a ogni clic.
+- I livelli si salvano da soli nel browser. «Copia i livelli» li dà come testo, «Come prima» torna a quelli di partenza.
+
 ## 0.19.0 (2 gennaio 2027): il boss di fronte, duello a passaggi
 - Il bombardiere spunta piccolo all'orizzonte e viene addosso di fronte, sparando, fino a riempire lo schermo. Insegue fino a metà strada, poi tira dritto: ci si scansa, meglio in su o in giù. Chi non si sposta si scontra: un danno, e si ammacca anche lui.
 - Poi ci risupera da sopra, col reattore rosso scoperto: è il momento di colpirlo. Si allontana, vira inclinato mostrando tutta l'ala e torna alla carica.

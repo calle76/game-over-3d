@@ -9,6 +9,7 @@ import { ARCO, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js
 import { avvisoBoss, statoBoss } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
 import { creaVita } from '../js/vita.js';
+import { CANALI, creaSuoni } from '../js/suoni.js';
 
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
 const Q = { ...FERMO, quota: true };
@@ -1027,4 +1028,13 @@ test('salti dello sviluppatore: N arriva prima dei grattacieli e si entra nel vi
   const b = creaMondo({ seme: 3, immortale: true }); salta(b, 'boss'); assert.ok(b.ufo.quota === 'alta' && b.palloni.length === 10 && !b.boss);
   const ev = corri(b, 4); assert.ok(ev.some((e) => e.testo?.startsWith('PALLONI')), 'i palloni si annunciano'); assert.ok(b.palloni.some((p) => p.f > 40));
   for (t = 0; !b.boss && t < 60; t += 1 / 60) passo(b, FERMO, 1 / 60); assert.ok(b.boss && t < 30, `boss dopo ${t}`);
+});
+
+test('mixer: ogni suono sta in un canale solo, e le scelte salvate valgono', () => {
+  const voci = Object.values(CANALI).flatMap((c) => c.voci.map(([n]) => n)), s = creaSuoni({ piccioni: 250 });
+  assert.deepEqual([...voci].sort(), [...s.nomi, 'motore'].sort());
+  assert.equal(s.volumi.piccioni, 250);
+  assert.equal(s.volumi.motore, CANALI.motore.livello);
+  s.regola('piccioni');
+  assert.equal(s.volumi.piccioni, CANALI.piccioni.livello);
 });

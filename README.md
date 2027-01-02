@@ -11,6 +11,7 @@ Sparatutto 3D che si gioca nel browser. Tu sei l'invasore.
 | X | sgancia una bomba (solo in quota bassa) |
 | Z | cambia quota |
 | P / M | pausa / audio |
+| R | volumi dei suoni |
 
 Primo livello, Ferrara, con bombe, bersagli a terra, planata su viale Cavour e assalto al castello, palloni di sbarramento e il bombardiere finale. Usa [three.js](https://threejs.org) (licenza MIT, in `lib/LICENZA-three.txt`).
 

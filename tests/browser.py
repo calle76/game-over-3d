@@ -117,6 +117,25 @@ with sync_playwright() as p:
         controlla(all(x > spinta for x in forti.values()), f'il motore sta sotto agli altri suoni ({spinta} dB; {forti})')
         controlla(min(forti['ali'], forti['botta']) > forti['abbattuto'] - 6, 'ali e tamponamenti si sentono anche fra le esplosioni')
 
+        # Mixer: R lo apre in volo, il cursore cambia il volume vero, si salva, e dopo i clic i tasti guidano ancora
+        pagina.evaluate('__gioco.inizia(3)'); pagina.keyboard.press('KeyR'); pagina.wait_for_timeout(200)
+        controlla(pagina.locator('#mixer').is_visible() and stato('g.fase') == 'partita', 'R apre il mixer senza fermare la partita')
+        riga = pagina.locator('#mixer li', has_text='piccioni'); cursore = riga.locator('input'); q = cursore.bounding_box()
+        pagina.mouse.click(q['x'] + q['width'] - 3, q['y'] + q['height'] / 2); pagina.wait_for_timeout(100)
+        controlla(stato('g.suoni.volumi.piccioni') == 300 and '"piccioni":300' in pagina.evaluate("localStorage.getItem('go3d-volumi')"), 'il cursore cambia il volume e lo salva')
+        riga.locator('button').click(); pagina.wait_for_timeout(200)
+        controlla('suona' in (riga.get_attribute('class') or '') and 'stormo' in riga.inner_text(), 'il tasto di ascolto suona e accende il canale')
+        pagina.evaluate('Object.assign(__gioco.mondo.ufo, { vx: 0 })'); prima = stato('u.x')
+        pagina.keyboard.down('ArrowRight'); passa(0.5); pagina.keyboard.up('ArrowRight')
+        controlla(stato('u.x') - prima > 0.3 and stato('g.suoni.volumi.piccioni') == 300, 'dopo un clic sul mixer le frecce guidano la navicella')
+        pagina.screenshot(path=FOTO / '38-mixer.png')
+        pagina.get_by_text('Copia i livelli').click(); pagina.wait_for_timeout(200)
+        controlla('piccioni 300' in pagina.locator('#mixer textarea').input_value(), 'i livelli si copiano come testo')
+        pagina.get_by_text('Come prima', exact=True).click(); pagina.wait_for_timeout(100)
+        controlla(stato('g.suoni.volumi.piccioni') == 100, 'Come prima rimette i livelli di partenza')
+        pagina.keyboard.press('KeyR'); pagina.wait_for_timeout(200)
+        controlla(not pagina.locator('#mixer').is_visible(), 'R chiude il mixer')
+
         # Bombe: X in basso sgancia, e le fasce laterali lo mostrano
         pagina.evaluate("__gioco.inizia(3); Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8, bombe: 5 })"); pagina.wait_for_timeout(300)
         controlla(pagina.locator('#bombe').inner_text().count('●') == 5, 'le bombe si leggono di lato')

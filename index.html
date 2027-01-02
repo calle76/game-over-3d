@@ -6,39 +6,40 @@
 <title>GAME OVER 3D</title>
 <meta name="description" content="Sparatutto 3D nel browser: tu sei l'invasore.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 1l4 12 11 11v4l-10-3-2 5h-6l-2-5-10 3v-4l11-11z' fill='%23e8eaec' stroke='%23222'/><path d='M15 2h2v26h-2z' fill='%23c0181c'/><path d='M14 8h4v6h-4z' fill='%230b62b4'/></svg>">
-<link rel="stylesheet" href="stile.css?v=0.19.0">
+<link rel="stylesheet" href="stile.css?v=0.20.0">
 <!-- ogni file porta la versione: così il browser non mescola pezzi vecchi e nuovi. Si aggiorna con strumenti/versione.py -->
 <script type="importmap">{ "imports": {
   "three": "./lib/three.module.js",
-  "./js/avvio.js": "./js/avvio.js?v=0.19.0",
-  "./js/boss-disegno.js": "./js/boss-disegno.js?v=0.19.0",
-  "./js/boss.js": "./js/boss.js?v=0.19.0",
-  "./js/calore.js": "./js/calore.js?v=0.19.0",
-  "./js/castello.js": "./js/castello.js?v=0.19.0",
-  "./js/citta.js": "./js/citta.js?v=0.19.0",
-  "./js/comandi.js": "./js/comandi.js?v=0.19.0",
-  "./js/comparse.js": "./js/comparse.js?v=0.19.0",
-  "./js/effetti.js": "./js/effetti.js?v=0.19.0",
-  "./js/gioco.js": "./js/gioco.js?v=0.19.0",
-  "./js/livelli.js": "./js/livelli.js?v=0.19.0",
-  "./js/misura.js": "./js/misura.js?v=0.19.0",
-  "./js/modelli.js": "./js/modelli.js?v=0.19.0",
-  "./js/mondo.js": "./js/mondo.js?v=0.19.0",
-  "./js/palloni-disegno.js": "./js/palloni-disegno.js?v=0.19.0",
-  "./js/palloni.js": "./js/palloni.js?v=0.19.0",
-  "./js/pianta.js": "./js/pianta.js?v=0.19.0",
-  "./js/pilota.js": "./js/pilota.js?v=0.19.0",
-  "./js/pitture.js": "./js/pitture.js?v=0.19.0",
-  "./js/regole.js": "./js/regole.js?v=0.19.0",
-  "./js/rovine.js": "./js/rovine.js?v=0.19.0",
-  "./js/schermo.js": "./js/schermo.js?v=0.19.0",
-  "./js/suoni.js": "./js/suoni.js?v=0.19.0",
-  "./js/tempo.js": "./js/tempo.js?v=0.19.0",
-  "./js/terreno.js": "./js/terreno.js?v=0.19.0",
-  "./js/vista.js": "./js/vista.js?v=0.19.0",
-  "./js/vita.js": "./js/vita.js?v=0.19.0"
+  "./js/avvio.js": "./js/avvio.js?v=0.20.0",
+  "./js/boss-disegno.js": "./js/boss-disegno.js?v=0.20.0",
+  "./js/boss.js": "./js/boss.js?v=0.20.0",
+  "./js/calore.js": "./js/calore.js?v=0.20.0",
+  "./js/castello.js": "./js/castello.js?v=0.20.0",
+  "./js/citta.js": "./js/citta.js?v=0.20.0",
+  "./js/comandi.js": "./js/comandi.js?v=0.20.0",
+  "./js/comparse.js": "./js/comparse.js?v=0.20.0",
+  "./js/effetti.js": "./js/effetti.js?v=0.20.0",
+  "./js/gioco.js": "./js/gioco.js?v=0.20.0",
+  "./js/livelli.js": "./js/livelli.js?v=0.20.0",
+  "./js/misura.js": "./js/misura.js?v=0.20.0",
+  "./js/mixer.js": "./js/mixer.js?v=0.20.0",
+  "./js/modelli.js": "./js/modelli.js?v=0.20.0",
+  "./js/mondo.js": "./js/mondo.js?v=0.20.0",
+  "./js/palloni-disegno.js": "./js/palloni-disegno.js?v=0.20.0",
+  "./js/palloni.js": "./js/palloni.js?v=0.20.0",
+  "./js/pianta.js": "./js/pianta.js?v=0.20.0",
+  "./js/pilota.js": "./js/pilota.js?v=0.20.0",
+  "./js/pitture.js": "./js/pitture.js?v=0.20.0",
+  "./js/regole.js": "./js/regole.js?v=0.20.0",
+  "./js/rovine.js": "./js/rovine.js?v=0.20.0",
+  "./js/schermo.js": "./js/schermo.js?v=0.20.0",
+  "./js/suoni.js": "./js/suoni.js?v=0.20.0",
+  "./js/tempo.js": "./js/tempo.js?v=0.20.0",
+  "./js/terreno.js": "./js/terreno.js?v=0.20.0",
+  "./js/vista.js": "./js/vista.js?v=0.20.0",
+  "./js/vita.js": "./js/vita.js?v=0.20.0"
 } }</script>
-<script type="module" src="js/avvio.js?v=0.19.0"></script>
+<script type="module" src="js/avvio.js?v=0.20.0"></script>
 </head>
 <body>
 <canvas id="tela"></canvas>
@@ -77,6 +78,7 @@
     <dt>V</dt><dd>modo di volare: <b id="volo"></b></dd>
     <dt>P</dt><dd>pausa</dd>
     <dt>M</dt><dd>audio sì/no</dd>
+    <dt>R</dt><dd>regola i volumi dei suoni, anche in volo</dd>
   </dl>
   <p class="via">Premi SPAZIO per decollare</p>
   <p class="piccolo">G: qualità grafica (<span id="qualita"></span>) · T: prova di fluidità, 80 secondi, guida il pilota automatico</p>
@@ -84,7 +86,8 @@
   <p class="piccolo">Pianta di Ferrara: © contributori di <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licenza ODbL</p>
 </section>
 
-<section class="riquadro" id="pausa" hidden><h2>PAUSA</h2><p class="via">P per riprendere</p>  <p>Prova tastiera, tieni premuti i tasti: <b id="tasti">nessuno</b></p>
+<section class="riquadro" id="pausa" hidden><h2>PAUSA</h2><p class="via">P per riprendere · R per i suoni</p>
+  <p>Prova tastiera, tieni premuti i tasti: <b id="tasti">nessuno</b></p>
 </section>
 <section class="riquadro" id="fine" hidden><h1 id="titolo-fine">GAME OVER</h1><pre id="rapporto"></pre><p class="via" id="via-fine">SPAZIO per riprovare</p></section>
 <section class="riquadro" id="misura" hidden>

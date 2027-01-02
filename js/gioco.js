@@ -4,12 +4,13 @@ import { GENERAZIONI, VOLI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
 import { creaSuoni } from './suoni.js';
+import { creaMixer, leggiVolumi } from './mixer.js';
 import { creaComandi } from './comandi.js';
 import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.19.0';
+export const VERSIONE = '0.20.0';
 // Tasti di Ale per saltare al monumento (N) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
 const SVILUPPO = true;
 const $ = (id) => document.getElementById(id);
@@ -24,7 +25,7 @@ function leggiVolo() {
 
 export function avviaGioco() {
   const vista = creaVista($('tela'), leggiQualita());
-  const suoni = creaSuoni(), comandi = creaComandi(), schermo = creaSchermo((nome) => { if (fase === 'partita') suoni.suona(nome); });
+  const suoni = creaSuoni(leggiVolumi()), mixer = creaMixer(suoni, VERSIONE), comandi = creaComandi(), schermo = creaSchermo((nome) => { if (fase === 'partita') suoni.suona(nome); });
   let fase = 'titolo', mondo = creaMondo({ seme: 7, immortale: true }), pilota = creaPilota();
   let misura = null, misuraCastello = false, misuraBoss = false, attesaFine = 0, daQuando = 0;
   let fuocoBloccato = false, toccoQuota = false, toccoFuoco = false, toccoBomba = false, avvisoAudio = false;
@@ -109,6 +110,7 @@ export function avviaGioco() {
     const t = c.premuti;
     if (t.size) suoni.avvia();
     if (t.has('KeyM')) schermo.messaggio(suoni.alternaMuto() ? 'AUDIO SPENTO' : 'AUDIO ACCESO');
+    if (t.has('KeyR')) mixer.alterna();
     if (t.has('KeyV') && ['titolo', 'partita', 'pausa'].includes(fase)) cambiaVolo();
     if (SVILUPPO && ['titolo', 'fine', 'partita', 'pausa'].includes(fase)) {
       const dove = t.has('KeyB') ? 'boss' : t.has('KeyN') ? 'monumento' : '';
@@ -165,6 +167,7 @@ export function avviaGioco() {
     suoni.motore(mondo, fase === 'partita' && !mondo.finita);
     if (fase === 'pausa') schermo.tasti(comandi.tenuti());
     schermo.aggiorna(mondo, dt);
+    mixer.aggiorna();
     vista.disegna();
   }
 

@@ -23,7 +23,8 @@ Ale decide gusto e priorità e non è un programmatore: italiano semplice, rappo
 | `js/calore.js` | aria calda dietro i motori: ricopia un pezzo dell'immagine già disegnata e lo sposta |
 | `js/rovine.js` | case e alberi che crollano se colpiti, e tornano interi fuori dallo schermo |
 | `js/pitture.js` | tutte le immagini (livree, campi, tetti, nuvole), calcolate all'avvio. I fogli vanno aperti con `willReadFrequently`, altrimenti la scheda di Ale rallenta di 2,5 ms ovunque |
-| `js/suoni.js` | suoni sintetizzati, una voce sola per raffica |
+| `js/suoni.js` | suoni sintetizzati, una voce sola per raffica. `CANALI`: in che canale del mixer sta ogni suono e i volumi di partenza |
+| `js/mixer.js` | pannello dei volumi (tasto R) |
 | `js/gioco.js` | fasi, ciclo, tasti. `VERSIONE` sta qui |
 | `lib/` | three.js r188, non si apre e non si modifica |
 

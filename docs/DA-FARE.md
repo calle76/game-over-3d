@@ -2,9 +2,15 @@
 
 ## Prossime sessioni (piano di Ale)
 - A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
+- Da Ale: regolare i volumi col mixer (tasto R) e mandare il testo di «Copia i livelli»: vanno riportati in `CANALI` (`suoni.js`).
 - Da Ale: provare palloni (0.17.0) e boss a passaggi (0.19.0), e il tasto T.
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).
-- **Adesso: suoni veri e musica.** Palloni e boss usano per ora i suoni che c'erano già.
+- **Richieste di Ale del 2 gennaio 2027**, una versione per ciascuna:
+  1. Boss di Ferrara non più limitato: tutte le armi, e ogni bersaglio a terra (radar, deposito, antenna) gli toglie qualcosa di visibile. Aggiornare `FERRARA.md` (il deposito oggi non lo tocca), rivedere il tetto ai danni per raffica e rimisurare durata e fluidità.
+  2. Campanili in campagna, che suonano (il canale va aggiunto al mixer). Il Duomo accanto al castello no.
+  3. Persone: passanti sui marciapiedi in città, plotoni lungo le strade, contadini nei campi. Da decidere con Ale che cosa succede se vengono colpite. Attenzione ai triangoli.
+- **Suoni veri e musica.** Palloni e boss usano per ora i suoni che c'erano già.
+  - Lo scontro fra auto (`botta`) per Ale è decisamente da cambiare. Lo stesso suono serve anche per il cavo spezzato e l'urto col boss: separarli. Le ali dei piccioni non le ha sentite.
   - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.
 
 ## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.
