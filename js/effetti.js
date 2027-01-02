@@ -151,6 +151,7 @@ export function creaEffetti(scena) {
 
   // porta: velocità con cui il terreno trascina via fuoco e fumo di uno schianto
   function esplosione(x, y, z, grande = 1, porta = 0) {
+    azioni.spaventa(x, y, z, grande);
     const pezzo = Math.min(grande, 1 + (grande - 1) * 0.35);  // i pezzi grandi e sovrapposti pesano sulla scheda: crescono meno
     fuoco.nuova({ porta, x, y, z, vita: 0.1, da: 7 * pezzo, a: 5 * pezzo, colore: 0xffdf9a, forza: 0.8 });
     // palle di fuoco: nascono gialle, diventano rosso scuro
@@ -181,6 +182,7 @@ export function creaEffetti(scena) {
 
   const azioni = {
     esplosione, suoni, incendio, frammenti, bruciatura, abbatte, tonfo,
+    spaventa() {},  // la imposta la vista: chi è a terra lì vicino scappa
     urta: () => [],  // la imposta la vista: rompe case e alberi in un punto e dice quali
     // partita nuova: via rottami e fuochi di quella prima
     pulisci() { incendi.length = 0; for (const q of [...fumo.p, ...fuoco.p]) q.vita = 0; for (const p of pezzi) p.vita = 0; for (const s of macchie) s.g = 0; for (const r of rottami.splice(0)) riponi(r); },

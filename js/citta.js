@@ -34,6 +34,8 @@ function raccordi() {
 // La linea di viale Cavour e della Giovecca, per i mezzi: x a ogni s della rotta, dentro TRATTO.
 export const TRATTO = { da: 752, a: 1143 };
 const linea = VIE.filter(([l]) => l > 6).flatMap(([, p]) => coppie(p)).map(([x, y]) => [x, y + (CITTA.da + CITTA.a) / 2]).filter(([x, s]) => s < 1144.5 && (s > 751 || Math.abs(x) < 1)).sort((a, b) => a[1] - b[1]);
+export const PASSEGGIO = { da: 756, a: 962 };  // dove i marciapiedi sono larghi: dopo, le case arrivano a ridosso della strada
+export const PIAZZA = { x: 0, s: 1009, lx: 17, ls: 15, quanti: 12 };  // lo slargo davanti al castello
 export function viale(s) {
   let i = 1;
   while (i < linea.length - 1 && linea[i][1] < s) i++;
@@ -312,6 +314,7 @@ export function creaCitta(scena, matRilievi, grana, rovine) {
     g.add(m);
     rovine.aggiungi(m, voci[i], g);
   });
+  g.userData.tronchi = belli.flatMap((q) => q.voci.map((v) => ({ x: v.x, s: (CITTA.da + CITTA.a) / 2 - v.z })));
   scena.add(g);
   return g;
 }

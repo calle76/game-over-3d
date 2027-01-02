@@ -9,6 +9,7 @@ import { ARCO, CAMPANE, CAMPANILI, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, 
 import { avvisoBoss, statoBoss } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
 import { creaVita } from '../js/vita.js';
+import { creaPersone, GENTE } from '../js/persone.js';
 import { muoviCampane } from '../js/campane.js';
 import { creaPilota } from '../js/pilota.js';
 import { CANALI, creaSuoni } from '../js/suoni.js';
@@ -872,6 +873,59 @@ test('i piccioni stanno a terra, e si alzano quando la navicella bassa si avvici
   for (let i = 0; i < 240; i++) assert.deepEqual(v.aggiorna(44, { f: 22, bassa: true }, 1 / 60), [], 'il suono si fa una volta');
   assert.ok(q.uccelli.every((b) => b.y > 3 && Math.hypot(b.x, b.s - 105) < 16));
   const totale = Math.max(...STORMI.map((a) => STORMI.filter((b) => b.s >= a.s && b.s - a.s < 300).reduce((n, b) => n + b.quanti, 0))); assert.ok(totale <= 90, `${totale} insieme: se ne disegnano 90`);
+});
+
+// ---- Persone (0.23.0) ----
+// una campagna finta: acqua oltre x 40, un fienile e un filare vicino a dove si lavora e si marcia
+const OSTACOLI = [[26.5, 70, 1.2], [29, 96, 0.8], [3, 62, 1.5], [-3, 57, 1.5]], sgombro = (x, s) => x < 40 && Math.abs(x - 20) > 2.3 && OSTACOLI.every(([a, b, r]) => Math.hypot(a - x, b - s) > r);
+const folla = (seme = 5, altro = {}) => creaPersone({ strada: () => 20, viale: (s) => Math.sin(s / 30) * 4, tratto: { da: 756, a: 962 }, piazza: { x: 0, s: 1009, lx: 17, ls: 15, quanti: 12 }, campi: [{ x: 0, s: 60 }, { x: -12, s: 75 }], marce: [{ s: 60, lato: 1, verso: 1 }], libero: sgombro, ...altro }, seme);
+const vivi = (g, secondi, scorri, ogni) => { for (let i = 0; i < secondi * 60; i++) { g.aggiorna(scorri, 1 / 60); ogni?.(i); } };
+const alPosto = (g) => { for (const p of g.gente) { assert.ok(Number.isFinite(p.x + p.s + p.gira + p.giu)); if (p.luogo === 'viale') { const o = (p.x - Math.sin(p.s / 30) * 4) * p.lato; assert.ok(GENTE.viale.some(([a, b]) => o > a - 1e-6 && o < b + 1e-6) && p.s >= 756 && p.s <= 962, `passante a ${o} dal centro`); } else assert.ok(sgombro(p.x, p.s), `${p.tipo} dentro un ostacolo a ${p.x}, ${p.s}`); if (p.luogo === 'piazza') assert.ok(Math.abs(p.x) <= 17 && Math.abs(p.s - 1009) <= 15); } };
+test('persone: passeggiano, marciano e lavorano senza finire in strada, nei muri o nell\'acqua, nemmeno quando scappano', () => {
+  for (const [scorri, x, s] of [[740, 0, 860], [740, 2, 1010], [0, 20, 66]]) {
+    const g = folla(), prima = g.gente.map((p) => [p.x, p.s]), qui = (p) => p.s > scorri && p.s < scorri + (scorri ? 300 : 130);
+    vivi(g, 8, scorri, (i) => i % 10 || alPosto(g)); assert.ok(g.gente.filter((p, i) => qui(p) && Math.hypot(p.x - prima[i][0], p.s - prima[i][1]) > 0.3).length > 8, 'si muovono');
+    for (let n = 0; n < 12; n++) { g.spavento(x + (n % 5 - 2) * 4, s + (n * 7) % 41 - 20, 12, true); vivi(g, 1.5, scorri, (i) => i % 5 || alPosto(g)); }
+  }
+});
+test('persone: vicino a uno scoppio dopo poco nessuno è più in piedi; chi è lontano non se ne accorge; poi si rialzano tutti', () => {
+  for (const [scorri, x, s] of [[740, 5, 860], [740, 0, 1005], [0, 21, 58], [0, -4, 64]]) {
+    const g = folla(), vicini = g.gente.filter((p) => Math.hypot(p.x - x, p.s - s) < 13), lontani = g.gente.filter((p) => Math.hypot(p.x - x, p.s - s) > 15), quanti = g.gente.length; assert.ok(vicini.length > 1);
+    g.spavento(x, s, 13); const d0 = vicini.map((p) => Math.hypot(p.x - x, p.s - s)); vivi(g, 2.3, scorri);
+    assert.ok(vicini.every((p) => p.fa === 'terra' && p.giu > 0.9), 'tutti a terra'); assert.ok(lontani.every((p) => p.fa === 'calma' && p.giu === 0));
+    assert.ok(vicini.filter((p, i) => Math.hypot(p.x - x, p.s - s) > d0[i] + 0.5).length > vicini.length * 0.6, 'prima sono scappati via');
+    for (let n = 0; n < 10; n++) { g.spavento(x, s, 30); vivi(g, 0.5, scorri); } assert.ok(vicini.every((p) => p.fa === 'terra'), 'finché si spara restano giù');
+    vivi(g, 12, scorri); assert.ok(g.gente.every((p) => p.fa === 'calma' && p.giu === 0)); assert.equal(g.gente.length, quanti);
+  }
+});
+test('persone: nessuno resta sotto uno scoppio, nemmeno chi era già a terra', () => {
+  for (const scorri of [740, 0]) for (let seme = 1; seme <= 4; seme++) {
+    const g = folla(seme), scelti = g.gente.filter((p) => p.s > scorri && p.s < scorri + 300).filter((p, i) => i % 7 === 0);
+    for (const c of scelti) for (const gia of [false, true]) {
+      if (gia) { g.spavento(c.x, c.s, 9); vivi(g, 1.9, scorri); }
+      const x = c.x + 0.4, s = c.s - 0.3; g.spavento(x, s, 12, true); vivi(g, 0.5, scorri);
+      for (const p of g.gente) assert.ok(Math.hypot(p.x - x, p.s - s) > 2.6, `${p.tipo} a ${Math.hypot(p.x - x, p.s - s).toFixed(1)} dallo scoppio`);
+    }
+  }
+});
+test('plotone: marcia in colonna, si disperde e poi si ricompone; davanti a un ostacolo si ferma', () => {
+  const g = folla(), z = g.plotoni[0], s0 = z.s; vivi(g, 4, 0); assert.ok(z.s > s0 + 3.5, 'marcia');
+  const inFila = () => z.uomini.every((p) => Math.abs(p.s - (z.s - z.verso * p.r * GENTE.passoRiga)) < 0.15 && Math.abs(p.x - 20 - GENTE.fila - p.k * GENTE.colonna) < 0.15); assert.ok(inFila());
+  g.spavento(21, z.s, 15); vivi(g, 2, 0); assert.ok(!inFila(), 'si disperde'); const fermo = z.s; vivi(g, 1, 0); assert.equal(z.s, fermo, 'nessuno marcia da solo');
+  vivi(g, 14, 0); assert.ok(z.s > fermo && inFila(), 'di nuovo in colonna'); assert.equal(z.uomini.length, 12);
+  const b = folla(5, { libero: (x, s) => sgombro(x, s) && s < 75 }); vivi(b, 30, 0); assert.ok(b.plotoni[0].s < 75 && b.plotoni[0].uomini.every((p) => p.s < 75));
+  const m = folla(5, { marce: [{ s: 60, lato: 1, verso: 1 }] }); assert.deepEqual([m.sulCiglio(55, 1), m.sulCiglio(55, -1), m.sulCiglio(90, 1)], [true, false, false]);
+});
+test('persone: chi si rialza, o scappa di nuovo mentre si alza, non striscia da sdraiato', () => {
+  for (const ancora of [false, true]) {
+    const g = folla(), z = g.plotoni[0]; g.spavento(21, z.s, 15); let prima = new Map(), alzati = 0;
+    vivi(g, 14, 0, () => { for (const p of z.uomini) { const q = prima.get(p); if (q && q.giu > 0.55 && p.giu < q.giu) { alzati++; assert.ok(Math.hypot(p.x - q.x, p.s - q.s) < 1e-9, `${p.fa} da sdraiato`); } prima.set(p, { x: p.x, s: p.s, giu: p.giu }); } if (ancora && z.uomini.some((p) => p.fa === 'calma' && p.giu > 0.8)) g.spavento(21, z.s, 15); });
+    assert.ok(alzati > 0);
+  }
+});
+test('un mezzo spaventato non accosta dove marcia un plotone', () => {
+  const accosta = (gente) => { let n = 0; for (let seme = 1; seme <= 6; seme++) { const v = creaVita({ strada: () => 23, quotaStrada: () => 0, viale: () => 0, citta: CITTA, tratto: { da: 752, a: 1143 }, stormi: [], gente }, seme); for (let i = 0; i < 1500; i++) v.aggiorna(i * 0.09, { f: 22, bassa: true }, 1 / 60); n += v.mezzi.filter((m) => m.via === 'campagna' && m.fa === 'accosta').length; } return n; };
+  assert.ok(accosta(undefined) > 0); assert.equal(accosta(() => true), 0);
 });
 
 test('campanili: dove si passa stanno sotto la navicella, e suonano solo quelli che si possono raggiungere', () => {

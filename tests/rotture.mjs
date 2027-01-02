@@ -189,6 +189,17 @@ const ROTTURE = [
   ['mondo.js', "if (m.castello?.dentro || m.boss) return;", "if (m.castello?.dentro) return;", 'durante il boss arrivano altri aerei'],
   ['mondo.js', "if (c.quota && !u.passaggio && m.boss)", "if (false)", 'col boss si scende di quota'],
   ['mondo.js', "if (u.passaggio ? u.passaggio.a === 'bassa' : u.quota === 'bassa')", 'if (false)', 'chi è in basso non incontra mai il boss'],
+  ['persone.js', "if (p.t > p.corre) cambia(p, 'terra');", '', 'chi scappa non si butta a terra'],
+  ['persone.js', "if (d > raggio) continue;", '', 'si spaventa anche chi è lontano'],
+  ['persone.js', "if (scoppio && d < GENTE.salvo)", 'if (false)', 'chi è sotto uno scoppio ci resta'],
+  ['persone.js', "{ p.resta = Math.max(p.resta, p.t + 2 + caso() * 2); continue; }", 'continue;', 'ci si rialza mentre si spara ancora'],
+  ['persone.js', 'if (puo(p, p.x + dx, p.s + ds)) {', 'if (true) {', 'scappando si entra nei muri'],
+  ['persone.js', 'p.o = Math.max(p.corsia[0], Math.min(p.corsia[1], p.o + dx * p.lato));', 'p.o += dx * p.lato;', 'i passanti scappano in mezzo alla strada o nelle case'],
+  ['persone.js', "let dx = p.x - x, ds = p.s - s;", 'let dx = x - p.x, ds = s - p.s;', 'si scappa verso il pericolo'],
+  ['persone.js', 'const sdraiato = p.giu > 0.5;', 'const sdraiato = false;', 'chi si rialza striscia da sdraiato'],
+  ['persone.js', "if (z.marcia) z.s = s;", 'z.s = s;', 'il plotone marcia senza i suoi uomini'],
+  ['persone.js', "if (p.t > p.resta) { cambia(p, 'calma');", "if (false) { cambia(p, 'calma');", 'chi è a terra non si rialza più'],
+  ['vita.js', 'k < 0.5 && !occupato && !gente ?', 'k < 0.5 && !occupato ?', 'i mezzi accostano sul plotone'],
   ['livelli.js', '[-14, 1416], [8, 1414]', '[-14, 1416], [-21, 1416], [-4, 1416], [17, 1416], [8, 1414]', 'fra i cavi non si passa'],
 ];
 

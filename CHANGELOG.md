@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.23.0 (2 gennaio 2027): le persone a Ferrara
+- Passanti sui marciapiedi di viale Cavour, da soli o in coppia, sotto gli alberi e lungo le case; una dozzina nello slargo davanti al castello.
+- Plotoni di dodici soldati che marciano in colonna sul ciglio della strada di campagna; contadini che zappano nei campi.
+- Se si spara volando bassi, se sta per cadere una bomba o se scoppia qualcosa vicino, scappano dalla parte opposta e si buttano a terra; restano giù finché si spara, poi si rialzano e riprendono. I plotoni si ricompongono e ripartono.
+- Non vengono mai colpite: chi è troppo vicino a uno scoppio si tuffa via. Niente punti e niente allerta.
+- I mezzi spaventati non accostano dove marcia un plotone. Durante il boss le persone non si disegnano.
+
 ## 0.22.2 (2 gennaio 2027): una campana vera, registrata
 - Via la campana sintetizzata, che sembrava una pentola di rame: ora è la registrazione di una campana di Nanno, in Trentino, resa più acuta. Un colpo al secondo, che si smorza.
 - Stessa campana per l'eco dalla quota alta e per quando cade.

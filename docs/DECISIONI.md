@@ -63,3 +63,4 @@
 | 2 gen 2027 | Effetto Doppler sulle campane, e cadenza fissa: una campana non batte più in fretta perché ci si avvicina | Ale |
 | 2 gen 2027 | Suoni registrati al posto di quelli sintetizzati: la campana fatta al computer sembrava prima una pentola, poi un organo. Scelta «Nanno molto acuta», un colpo al secondo; Doppler leggero | Ale |
 | 2 gen 2027 | Solo registrazioni CC0 o di dominio pubblico, perché il progetto è pubblico; provenienza in `README.md`; Ale ascolta gli spezzoni in `ascolto/` e sceglie prima che entrino nel gioco | Claude |
+| 2 gen 2027 | Persone: passanti solo nel tratto largo del viale e in piazza (in Giovecca le case sono a ridosso della strada); plotoni sul ciglio, non sull'asfalto; scappano anche dalla bomba che sta cadendo, così allo scoppio sono già lontane; nascoste durante il boss per i triangoli | Claude |

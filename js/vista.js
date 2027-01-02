@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { creaUfo, creaCaccia, creaPezzi, creaRaccolta, creaTerra, creaBomba, ASPETTI, TERRA } from './modelli.js';
 import { creaTerreno, creaNuvole, inAcqua, strada, quotaStrada } from './terreno.js';
-import { viale, TRATTO } from './citta.js';
+import { viale, TRATTO, PASSEGGIO, PIAZZA } from './citta.js';
 import { CITTA, STORMI } from './livelli.js';
 import { daDietro } from './mondo.js';
 import { creaVita } from './vita.js';
+import { creaPersone } from './persone.js';
 import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
 import { creaBossDisegno } from './boss-disegno.js';
@@ -55,8 +56,9 @@ export function creaVista(tela, qualita = 'media') {
   }
 
   const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena);
-  const comparse = creaComparse(scena), nuovaVita = () => creaVita({ strada, quotaStrada, viale, citta: CITTA, tratto: TRATTO, stormi: STORMI });
-  let vita = nuovaVita();
+  const comparse = creaComparse(scena), nuovaVita = () => creaVita({ strada, quotaStrada, viale, citta: CITTA, tratto: TRATTO, stormi: STORMI, gente: (s, lato) => persone.sulCiglio(s, lato) });
+  const nuovaGente = () => creaPersone({ strada, viale, tratto: PASSEGGIO, piazza: PIAZZA, campi: terreno.campi, marce: terreno.marce, libero: terreno.libero });
+  let persone = nuovaGente(), vita = nuovaVita();
   const palloni = creaPalloniDisegno(scena), boss = creaBossDisegno(scena);
   const castello = creaCastello();
   castello.gruppo.visible = false;
@@ -129,6 +131,8 @@ export function creaVista(tela, qualita = 'media') {
   let scorso = 0, ultimo = null;
   const dopo = [];  // esplosioni a catena: [secondi, cosa fare]
   effetti.acqua = (x, z) => inAcqua(x, scorso - z);
+  // uno scoppio lassù in alto non fa paura a nessuno
+  effetti.spaventa = (x, y, z, grande) => { if (y < 9) persone.spavento(x, scorso - z, 7 + 4 * grande, y < 4); };
   effetti.urta = (x, z, y, raggio, massimo) => {
     const m = y < 2.5 && vita.colpisci(x, scorso - z, raggio);
     if (m) {  // un mezzo in strada: salta in aria e resta a bruciare
@@ -175,7 +179,7 @@ export function creaVista(tela, qualita = 'media') {
     const u = m.ufo;
     for (const e of m.eventi) {
       if (e.tipo === 'abbattuto') { effetti.precipita(e); tremito = Math.max(tremito, 0.25); }
-      else if (e.tipo === 'sparo') effetti.vampa(u.x, u.y, -u.f - 2.9, e.livello === 5 ? 0xff6a50 : 0x7fc4ff);
+      else if (e.tipo === 'sparo') { if (u.quota === 'bassa' && !u.passaggio && !m.boss) persone.spavento(u.x, m.scorrimento + u.f + 12, 17); effetti.vampa(u.x, u.y, -u.f - 2.9, e.livello === 5 ? 0xff6a50 : 0x7fc4ff); }
       else if (e.tipo === 'ammaccato') effetti.scintille(e.x, e.y + 0.3, -e.f, 0xffc27a);
       else if (e.tipo === 'colpito') {
         tremito = e.danno === 'nucleo' ? 2 : 0.8;
@@ -324,7 +328,7 @@ export function creaVista(tela, qualita = 'media') {
     tempo += dt;
     const u = m.ufo;
     const nuovo = m !== ultimo;
-    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
+    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); persone = nuovaGente(); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (daDietro(m) ? dt : -dt) / DIETRO.passaggio));
@@ -336,6 +340,10 @@ export function creaVista(tela, qualita = 'media') {
     effetti.suoni.push(...vita.aggiorna(m.scorrimento, { f: u.f, bassa: u.quota === 'bassa' && !u.passaggio }, dt));
     for (const b of vita.botte.splice(0)) { effetti.scintille(b.x, b.y + 0.5, m.scorrimento - b.s, 0xffc27a); effetti.frammenti(b.x, b.y + 0.5, m.scorrimento - b.s, 5, [0x3a3a3a, 0xb8b4a8], { spinta: 4, su: 4, grandi: 0.22, vz: suolo.v }); }
     comparse.aggiorna(vita, m.scorrimento, quanto > 0 && !m.boss ? 300 : 125);
+    // la bomba si vede arrivare: dove sta per cadere si scappa prima dello scoppio
+    for (const b of m.bombe) persone.spavento(b.su ? b.su.x : b.x0, m.scorrimento + (b.su ? b.su.f : b.fuori), 9);
+    persone.aggiorna(m.scorrimento, dt);
+    comparse.persone(persone.gente, m.scorrimento, m.boss ? 0 : quanto > 0 ? 230 : 125);  // durante il boss i triangoli servono a lui, e da lassù non si vedrebbero
     if (m.castello) {
       const f = m.castello.f;
       castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
@@ -455,6 +463,8 @@ export function creaVista(tela, qualita = 'media') {
     torri: terreno.torri,
     aggiorna, effetti, ufo, calore,
     get vita() { return vita; },
+    get persone() { return persone; },
+    libero: terreno.libero,
     get mirino() { return mirino.position; },
     // dove cade un punto sullo schermo: da -1 a 1 (per i collaudi)
     sulloSchermo(x, y, f) { camera.updateMatrixWorld(); punto.set(x, y, -f).project(camera); return [punto.x, punto.y]; },

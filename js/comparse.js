@@ -1,9 +1,9 @@
-// COMPARSE: disegna ciò che si muove in vita.js. Una forma sola per tipo di mezzo, una per tutti i piccioni.
+// COMPARSE: disegna ciò che si muove in vita.js e persone.js. Una forma sola per tipo di mezzo, una per tutti i piccioni.
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { cubo } from './terreno.js';
 
-const MAX = 40, PICCIONI = 90;
+const MAX = 40, PICCIONI = 90, PERSONE = 110;
 // Muso verso il fondo (z negativo). Il bianco prende la tinta del mezzo.
 function forme() {
   const ruote = (u, posti, largo, alto) => { for (const z of posti) u.aggiungi(cubo, 0x1b1a19, { z, sx: largo, sy: alto, sz: alto }); return u; };
@@ -27,6 +27,18 @@ function piccione() {
   return g;
 }
 
+// Una persona: busto (prende il colore dell'abito), testa, cappello, due gambe. Il perno è dove si muove: anca per il busto, cima per la gamba.
+function figura() {
+  const senzaFondo = (g) => { const i = [...g.index.array]; i.splice(18, 6); g.setIndex(i); return g; };
+  const pezzo = (...l) => { const u = new Unione(); for (const q of l) u.aggiungi(...q); return u.geometria(); }, scatola = senzaFondo(cubo.clone());
+  return {
+    busto: pezzo([scatola, 0xffffff, { sx: 0.34, sy: 0.46, sz: 0.2 }], [scatola, 0xd8d8d8, { x: -0.21, y: 0.04, sx: 0.09, sy: 0.38, sz: 0.13 }], [scatola, 0xd8d8d8, { x: 0.21, y: 0.04, sx: 0.09, sy: 0.38, sz: 0.13 }]),
+    testa: pezzo([scatola, 0xc99a7a, { y: 0.47, sx: 0.17, sy: 0.2, sz: 0.18 }]),
+    cappello: pezzo([scatola, 0xffffff, { y: 0.63, sx: 0.22, sy: 0.09, sz: 0.24 }]),
+    gamba: pezzo([scatola, 0xffffff, { y: -0.48, sx: 0.13, sy: 0.5, sz: 0.15 }]),
+  };
+}
+
 export function creaComparse(scena) {
   const rete = (forma, mat, max, ombra) => {
     const r = new THREE.InstancedMesh(forma, mat, max);
@@ -36,6 +48,8 @@ export function creaComparse(scena) {
   const vernice = new THREE.MeshLambertMaterial({ vertexColors: true }), f = forme();
   const reti = { auto: rete(f.auto.geometria(), vernice, MAX, true), camion: rete(f.camion.geometria(), vernice, MAX, true), bici: rete(f.bici.geometria(), vernice, MAX, false) };
   const ali = rete(piccione(), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), PICCIONI, false);
+  const fig = figura(), corpi = { busto: rete(fig.busto, vernice, PERSONE, true), testa: rete(fig.testa, vernice, PERSONE, false), cappello: rete(fig.cappello, vernice, PERSONE, false), gamba: rete(fig.gamba, vernice, PERSONE * 2, false) };
+  const intera = new THREE.Matrix4(), pezzo = new THREE.Matrix4(), bianco = new THREE.Color(1, 1, 1);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), dove = new THREE.Vector3(), mis = new THREE.Vector3(), tinta = new THREE.Color();
   const PIUME = [0x565b66, 0x6b707a, 0x454952, 0x8d9097, 0xd8d6d0];
   const posa = (r, n, x, y, z, rx, ry, rz, sx, sy, sz, colore, buio = 1) => {
@@ -61,6 +75,27 @@ export function creaComparse(scena) {
         if (n < PICCIONI && avanti > -2 && avanti < lontano) posa(ali, n++, b.x, b.y, -avanti, 0, b.gira, 0, 1, b.ali, 1, PIUME[i % PIUME.length]);
       });
       chiudi(ali, n);
+    },
+    persone(gente, scorrimento, lontano) {
+      let n = 0, g = 0;
+      for (const p of gente) {
+        const avanti = p.s - scorrimento;
+        if (avanti < -3 || avanti > lontano || n >= PERSONE) continue;
+        const giu = p.giu * p.giu * (3 - 2 * p.giu), va = p.v > 0.01 && p.giu < 0.5, passo = va ? Math.sin(p.fase) * (p.v > 2 ? 0.95 : 0.5) : 0, h = p.alta;
+        // stesa: tutta la figura ruota in avanti attorno ai piedi
+        intera.compose(dove.set(p.x, p.y + 0.1 * giu + (va ? Math.abs(Math.cos(p.fase)) * 0.05 : 0), -avanti), q.setFromEuler(e.set(-1.5 * giu, p.gira, 0)), mis.set(h, h, h));
+        // il busto si piega dall'anca, e testa e cappello con lui
+        m4.multiplyMatrices(intera, pezzo.makeRotationX(-p.piega * (1 - giu)).setPosition(0, 0.5, 0));
+        corpi.busto.setMatrixAt(n, m4); corpi.busto.setColorAt(n, tinta.set(p.colore));
+        corpi.testa.setMatrixAt(n, m4); corpi.testa.setColorAt(n, bianco);
+        corpi.cappello.setMatrixAt(n, m4);
+        corpi.cappello.setColorAt(n++, tinta.set(p.cappello));
+        for (const l of p.gonna ? [0] : [-1, 1]) {
+          pezzo.makeRotationX(l * passo).scale(mis.set(p.gonna ? 2.5 : 1, 1, p.gonna ? 1.7 : 1)).setPosition(l * 0.09, 0.5, 0);
+          corpi.gamba.setMatrixAt(g, m4.multiplyMatrices(intera, pezzo)); corpi.gamba.setColorAt(g++, tinta.set(p.gonna ? p.colore : p.calzoni).multiplyScalar(p.gonna ? 0.85 : 1));
+        }
+      }
+      chiudi(corpi.busto, n); chiudi(corpi.testa, n); chiudi(corpi.cappello, n); chiudi(corpi.gamba, g);
     },
   };
 }

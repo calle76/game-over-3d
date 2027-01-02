@@ -18,6 +18,7 @@ Ale decide gusto e priorità e non è un programmatore: italiano semplice, rappo
 | `js/modelli.js`, `terreno.js`, `effetti.js` | forme, campagna e nuvole, esplosioni |
 | `js/citta.js`, `castello.js` | centro di Ferrara e Castello Estense; `pianta.js` è generato da `strumenti/pianta.py` (OpenStreetMap, ODbL: l'attribuzione nel titolo non si toglie) |
 | `js/vita.js`, `comparse.js` | mezzi sulle strade e piccioni: come si muovono (senza grafica, gira in Node) e come si disegnano. Solo spettacolo, la partita non ne sa nulla |
+| `js/persone.js` | passanti, plotoni e contadini: come si muovono e scappano (gira in Node). Dove possono camminare lo dicono `creaPassi` in `terreno.js` e `PASSEGGIO`, `PIAZZA` in `citta.js`; li disegna `comparse.js` |
 | `js/palloni.js`, `palloni-disegno.js` | palloni di sbarramento: regole (gira in Node) e disegno |
 | `js/campane.js` | campanili che suonano e si zittiscono con una bomba: regole (gira in Node). Le torri le costruisce `terreno.js` |
 | `js/boss.js`, `boss-disegno.js` | boss di Ferrara: regole (gira in Node) e disegno |

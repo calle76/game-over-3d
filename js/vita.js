@@ -7,7 +7,7 @@ const LUNGO = { camion: 3.7, auto: 2.2, bici: 1.4 };
 const ANDATURA = { camion: 2.4, auto: 3.6, bici: 1.3 };
 const TINTE = { camion: [0x6a6a55, 0x5d6152, 0x766e5c], auto: [0x8c2f26, 0x35506b, 0xd6cba8, 0x4d5a44, 0x2e2e30, 0xa08a5c], bici: [0x7a3b30, 0x39485a, 0xb7a988, 0x3d3a36] };
 
-// posti: { strada(s), quotaStrada(s), viale(s) -> x; citta: { da, a }, tratto: { da, a } del viale, stormi: [...] }
+// posti: { strada(s), quotaStrada(s), viale(s) -> x; citta: { da, a }, tratto: { da, a } del viale, stormi: [...]; gente(s, lato): c'è un plotone sul ciglio }
 export function creaVita(posti, seme = 46) {
   const caso = creaCaso(seme), scegli = (l) => l[Math.floor(caso() * l.length)];
   const mezzi = [], botte = [], stormi = posti.stormi.map((q) => ({
@@ -40,8 +40,8 @@ export function creaVita(posti, seme = 46) {
   const inCampagna = (s) => s < posti.citta.da - 9 || s > posti.citta.a + 9;
   // Arriva la navicella: ognuno decide una volta sola. Le bici tirano dritto.
   function spaventa(m) {
-    const occupato = mezzi.some((q) => q !== m && q.via === m.via && q.verso === m.verso && (q.fermo || q.fa === 'accosta') && Math.abs(q.s - m.s - m.verso * 3) < 6), k = caso(), seguito = mezzi.some((q) => q.capo === m);
-    m.fa = m.tipo === 'bici' || m.capo ? 'niente' : seguito && k < 0.65 ? 'inchioda' : k < 0.5 && !occupato ? 'accosta' : 'fugge';
+    const occupato = mezzi.some((q) => q !== m && q.via === m.via && q.verso === m.verso && (q.fermo || q.fa === 'accosta') && Math.abs(q.s - m.s - m.verso * 3) < 6), k = caso(), gente = m.via === 'campagna' && posti.gente?.(m.s + m.verso * 4, m.verso), seguito = mezzi.some((q) => q.capo === m);
+    m.fa = m.tipo === 'bici' || m.capo ? 'niente' : seguito && k < 0.65 ? 'inchioda' : k < 0.5 && !occupato && !gente ? 'accosta' : 'fugge';
   }
 
   return {

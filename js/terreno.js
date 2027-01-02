@@ -5,6 +5,7 @@ import { Unione } from './modelli.js';
 import { creaCaso } from './regole.js';
 import { SPIANATE, CITTA, CAMPANILI } from './livelli.js';
 import { creaCitta, inPeriferia } from './citta.js';
+import { GENTE } from './persone.js';
 import { creaRovine } from './rovine.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
 
@@ -257,7 +258,7 @@ function curva2(t, f, s, lungo) { t.beginPath(); t.fillStyle = '#d6d2c4'; t.fill
 
 // ---- Case, alberi, covoni: una forma sola per riquadro ----
 function rilievi({ campi, confini }) {
-  const tutti = Array.from({ length: RIQUADRI }, () => new Unione()), voci = tutti.map(() => []);
+  const tutti = Array.from({ length: RIQUADRI }, () => new Unione()), voci = tutti.map(() => []), ingombri = [];  // ingombri: dove non si cammina
   const occupati = new Map();  // dove arriva la periferia della città, niente cose di campagna
   const occupato = (x, s) => { const k = Math.round(x) + ',' + Math.round(s); if (!occupati.has(k)) occupati.set(k, [GIRO, GIRO * 2].some((g) => inPeriferia(x, s + g, 4))); return occupati.get(k); };
   const r = creaCaso(77), scegli = (l) => l[Math.floor(r() * l.length)];
@@ -270,6 +271,7 @@ function rilievi({ campi, confini }) {
     if (!pieve && x > -24 && x < 17 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo - 3)) return;  // qui sorgono i siti
     if (occupato(x, s) || (!pieve && PIEVI.some((p) => Math.hypot(x - p.x, s - p.s) < SAGRATO))) return;
     const i = Math.floor(s / PROFONDO);
+    ingombri.push({ x: x + (posto.x || 0), s: s - (posto.z || 0), r: pelle === FOGLIE ? 0.5 : Math.hypot(posto.sx || 1.1, posto.sz || 1.1) / 2 });
     tutti[i].aggiungi(forma, colore, { ...posto, x: x + (posto.x || 0), z: (i + 0.5) * PROFONDO - s + (posto.z || 0) }, pelle);
   };
   // ricorda quali vertici formano questa casa o quest'albero, perché possa crollare
@@ -368,7 +370,32 @@ function rilievi({ campi, confini }) {
     casa(p.x - 2.8, p.s + 3, 2.9, 5.6, 2.3, 0, 0xdcc09a, 0xa57a64); casa(p.x - 5, p.s + 4, 1.7, 2.2, 1.3, 0, 0xd2b189, 0x94644f);
     for (const [dx, ds] of [[2.6, 4.6], [-5.6, -1], [-3.4, -3.6]]) pioppo(p.x + dx, p.s + ds);
   }
-  return { tutti, voci };
+  return { tutti, voci, ingombri };
+}
+
+// ---- Dove stanno le persone in campagna: si cammina lontano da case, tronchi, acqua e siti ----
+function creaPassi({ campi }, ingombri) {
+  const celle = new Map(), L = 8, chiave = (x, s) => Math.floor(x / L) + ',' + Math.floor(s / L);
+  for (const q of ingombri) { const k = chiave(q.x, q.s); if (!celle.has(k)) celle.set(k, []); celle.get(k).push(q); }
+  const passa = (x, s, margine = 0.35) => {
+    s = giro(s);
+    if (Math.abs(s - fiume(x)) < largoFiume(x) + 1.5 + margine || Math.abs(x - canale(s)) < 2.8 + margine || Math.abs(x - strada(s)) < 2 + margine) return false;
+    if (x > -25 && x < 18 && SPIANATE.some((q) => Math.abs(s - q.s) < q.lungo)) return false;
+    for (const dx of [-L, 0, L]) for (const ds of [-L, 0, L]) for (const q of celle.get(chiave(x + dx, giro(s + ds))) || []) if (Math.hypot(q.x - x, q.s - s) < q.r + margine) return false;
+    return true;
+  };
+  const fuori = (s) => s < CITTA.da - 48 || s > CITTA.a + 48, r = creaCaso(1946), tutti = (l) => [0, 1, 2, 3].flatMap((k) => l.map((q) => ({ ...q, s: q.s + k * GIRO }))).filter((q) => fuori(q.s));
+  const lavoro = campi.map((q) => ({ x: (q.x0 + q.x1) / 2 + (r() - 0.5) * 3, s: (q.s0 + q.s1) / 2 + (r() - 0.5) * 3 })).filter((q) => Math.abs(q.x) < 30 && libero(q.x, q.s, 1) && passa(q.x, q.s, 2.5) && r() < 0.65);  // non in tutti i campi: sarebbe una folla
+  // un plotone ha bisogno di un ciglio sgombro: la colonna e trenta passi davanti
+  const marce = [];
+  for (let s = 0; s < GIRO; s += 4) for (const lato of [-1, 1]) {
+    const sgombro = (d) => [0, 1].every((k) => passa(strada(s + d) + lato * (GENTE.fila + k * GENTE.colonna), s + d, 0.4));
+    if (marce.some((q) => Math.min(giro(q.s - s), giro(s - q.s)) < 110)) continue;
+    let bene = true;
+    for (let d = -2; d <= 36 && bene; d += 0.5) bene = sgombro(d);
+    if (bene) marce.push(r() < 0.5 ? { s: s + 5, lato, verso: 1 } : { s: s + 31, lato, verso: -1 });
+  }
+  return { passa, campi: tutti(lavoro), marce: tutti(marce) };
 }
 
 export function creaTerreno(scena, qualita) {
@@ -376,7 +403,7 @@ export function creaTerreno(scena, qualita) {
   scena.add(gruppo);
   const mappa = disponi(), tinte = colture(), velo = macchie(), grana = dettaglio();
   const fitto = { bassa: 8, media: 16, alta: 24 }[qualita];
-  const { tutti: casette, voci } = rilievi(mappa), rovine = creaRovine();
+  const { tutti: casette, voci, ingombri } = rilievi(mappa), rovine = creaRovine(), passi = creaPassi(mappa, ingombri);
   const matRilievi = new THREE.MeshLambertMaterial({ vertexColors: true, map: rivestimenti(), shadowSide: THREE.FrontSide });  // gli alberi sotto sono aperti: l'ombra la fa la parte di sopra
   const piano = new THREE.PlaneGeometry(LARGO, PROFONDO).rotateX(-Math.PI / 2);
   const pezzi = [];
@@ -416,6 +443,8 @@ export function creaTerreno(scena, qualita) {
 
   return {
     rovine, gruppo,
+    campi: passi.campi, marce: passi.marce,
+    libero: (x, s) => (s > CITTA.da && s < CITTA.a ? citta.userData.tronchi.every((t) => Math.hypot(t.x - x, t.s - s) > 0.7) : passi.passa(x, s)),  // dove si può camminare
     torri: voci.flatMap((v, i) => v.filter((q) => q.campana).map((q) => ({ x: q.x, s: (i + 0.5) * PROFONDO - q.z }))),  // per i collaudi: i campanili costruiti davvero
     tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
     // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
