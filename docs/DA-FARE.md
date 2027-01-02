@@ -43,6 +43,7 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
 ## Passo 3: il resto
 8. Livelli nuovi, che usano la Terra che impara con nebbia, pioggia, notte e fulmini.
 9. Boss diversi a ogni livello (elenco in `DISEGNO.md`): il prossimo è il treno corazzato di Roma.
+   Ogni livello ha la stessa ricchezza di Ferrara, con cose sue (Ale, 2 gennaio 2027: Roma, Giappone, USA): un suo «campanile» (un dispetto sonoro da zittire, solo per soddisfazione), sfondi animati, situazioni. Prima di costruirne uno si fanno ricerche sul posto e sull'epoca e si porta ad Ale una scheda di una pagina con le stesse caselle: monumento, boss, dispetto, mezzi, animali, persone, difese, sfondo, suoni.
 10. Negozio fra un livello e l'altro.
 11. Finale pacifista.
 

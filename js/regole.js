@@ -33,8 +33,8 @@ export const LENTO_SE_ROTTO = 0.6;  // stabilizzatori o motore danneggiati: velo
 
 // ---- Bombe: le porta il Trasportatore in alto, si usano in basso ----
 export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
-// Campanili: fin dove si sentono, ogni quanti secondi battono da lontano e da vicino, punti, e quanto si offende la Terra (un bersaglio vale 5)
-export const CAMPANE = { davanti: 46, dietro: 12, piano: 0.55, fitto: 0.24, punti: 100, offesa: 7 };
+// Campanili: fin dove si sentono, ogni quanti secondi batte il batacchio (sempre uguale: una campana ha la sua cadenza), di quanto sale e poi scende la nota passandoci sopra (più del vero, se no non si nota), punti, e quanto si offende la Terra (un bersaglio vale 5)
+export const CAMPANE = { davanti: 46, dietro: 30, doppler: 0.14, cadenza: 0.5, punti: 100, offesa: 7 };
 export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44, fino: 80 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza; fino: oltre, è fuori dallo schermo
 
 // ---- Viale Cavour e castello, visti da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----

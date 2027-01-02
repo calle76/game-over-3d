@@ -102,7 +102,7 @@ const ROTTURE = [
   ['mondo.js', 'fitte = A ? 0 : 0.3', 'fitte = 0.3', 'da dietro la navicella vibra'],
   ['regole.js', 'slancio: 0.45', 'slancio: 0.1', 'la simulazione non scivola'],
   ['mondo.js', 'u.vx += (u.ala * V - u.vx)', 'u.vx += (dx * k * V - u.vx)', 'si vira senza inclinarsi'],
-  ['rovine.js', 'if (v.prima || y > v.h ||', 'if (v.prima ||', 'una casa crolla per un aereo che le passa sopra'],
+  ['rovine.js', ' || y > v.h ||', ' ||', 'una casa crolla per un aereo che le passa sopra'],
   ['rovine.js', 'rete.geometry.attributes.position.array.set(v.prima.p, v.da * 3);', '', 'le macerie restano per sempre'],
   ['mondo.js', 'colpisciUfo(m, true); }', 'colpisciUfo(m); }', 'lo scontro sembra un proiettile'],
   ['mondo.js', "n.parato = true; evento(m, 'parato');", '', 'l\'urto a navicella protetta non si capisce'],
@@ -128,7 +128,9 @@ const ROTTURE = [
   ['campane.js', 'if (!c.distrutto && c.f', 'if (c.f', 'un campanile abbattuto suona ancora'],
   ['livelli.js', '{ x: -9, s: 661 }', '{ x: -9, s: 690 }', 'suona un campanile coperto dalla città'],
   ['campane.js', 'if (!vicina || zitte) return;', 'if (!vicina) return;', 'le campane suonano anche col boss'],
-  ['campane.js', '(C.fitto - C.piano) * k', '0', 'le campane non incalzano'],
+  ['campane.js', 'C.doppler * davanti', '0 * davanti', 'le campane perdono l\'effetto Doppler'],
+  ['campane.js', 'C.doppler * davanti', '-C.doppler * davanti', 'effetto Doppler alla rovescia'],
+  ['campane.js', '+= C.cadenza', '+= C.cadenza * (1.5 - k)', 'la campana cambia cadenza avvicinandosi'],
   ['mondo.js', 'Math.hypot(c.x - b.x, c.f - b.f) < 3.5)', 'false)', 'una bomba vicina non tocca il campanile'],
   ['pilota.js', "['cannone', 'campanile']", "['cannone']", 'il pilota spreca bombe sui campanili'],
   ['mondo.js', "(p.tipo === 'campanile') - (q.tipo === 'campanile') || ", '', 'un campanile ruba la bomba al radar'],
@@ -210,6 +212,11 @@ async function collauda(file, da, a) {
   rmSync(copia, { recursive: true });
   return verde ? 'verde' : 'rosso';
 }
+
+// Una rottura che non trova più la sua riga non prova niente: `npm test` lo controlla in un attimo, prima del commit.
+const perse = ROTTURE.filter(([file, da]) => readFileSync(new URL('../js/' + file, import.meta.url), 'utf8').split(da).length !== 2);
+for (const r of perse) console.log(`NON VALIDA ${r[3]}`);
+if (process.argv[2] === 'valide') process.exit(perse.length ? 1 : 0);
 
 // Prima di tutto il gioco sano deve essere verde, altrimenti "rosso" non dimostra niente.
 if ((await collauda()) !== 'verde') { console.log('I collaudi sono rossi già a gioco sano: rotture non provate'); process.exit(1); }

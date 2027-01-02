@@ -881,12 +881,18 @@ test('campanili: dove si passa stanno sotto la navicella, e suonano solo quelli 
   assert.deepEqual(CAMPANE.map((c) => FERRARA.siti.some((q) => c.s - q.s > 10 && c.s - q.s < 45)), [true, true, true]); assert.equal(CAMPANE.length, FERRARA.siti.length);
 });
 const aCampana = (o = {}) => { const m = vuoto({ seme: 1, immortale: true }), c = m.campane[0]; m.scorrimento = c.s - 80; Object.assign(m.ufo, { quota: 'bassa', y: R.QUOTA_BASSA, x: c.x, bombe: 3, ...o }); return { m, c }; };
-test('campane: da bassi martellano sempre più in fretta e più forte finché si passa oltre; da alti una sola eco; mai col boss', () => {
+test('campane: da bassi martellano sempre più forte, a cadenza fissa, finché si passa oltre; da alti una sola eco; mai col boss', () => {
   const { m } = aCampana(), t = []; for (let i = 0; i < 22 * 60; i++) { passo(m, FERMO, 1 / 60); for (const e of m.eventi) if (e.tipo === 'rintocco') t.push([i / 60, e.vicino]); }
-  const mezzo = t.findIndex((q, i) => i && t[i + 1]?.[1] < q[1]); assert.ok(t.length > 15 && t[1][0] - t[0][0] > 0.45 && t[mezzo][0] - t[mezzo - 1][0] < 0.3, JSON.stringify(t.slice(0, 3))); assert.ok(t[mezzo][1] > 0.95 && t[0][1] < 0.1);
-  assert.ok(t.at(-1)[0] < 14, `dopo si tace: ${t.at(-1)[0]}`);
+  const mezzo = t.findIndex((q, i) => i && t[i + 1]?.[1] < q[1]); assert.ok(t.length > 15 && t.every((q, i) => !i || Math.abs(q[0] - t[i - 1][0] - R.CAMPANE.cadenza) < 0.02), 'la cadenza non cambia mai'); assert.ok(t[mezzo][1] > 0.95 && t[0][1] < 0.1);
+  assert.ok(t.at(-1)[0] < 17, `dopo si tace: ${t.at(-1)[0]}`);
   const su = aCampana({ quota: 'alta', y: R.QUOTA_ALTA }).m, ev = corri(su, 14); assert.deepEqual([ev.filter((e) => e.tipo === 'campaneLontane').length, ev.filter((e) => e.tipo === 'rintocco').length], [1, 0]);
   const b = aCampana().m; b.castello = { ...b.castello, dentro: false }; b.boss = { dentro: false, fase: 'attesa', parti: [], finito: false }; b.scorrimento = b.campane[0].s - b.ufo.f - 10; muoviCampane(b, 1, true, () => assert.fail('col boss tace')); let suona = 0; muoviCampane(b, 1, false, () => suona++); assert.equal(suona, 1);
+});
+test('campane: effetto Doppler: acute andandoci incontro, gravi appena passate, e la nota cala mentre suona', () => {
+  const senti = (lato) => { const { m, c } = aCampana(), t = []; for (let i = 0; i < 18 * 60; i++) { m.ufo.x = c.x + lato; passo(m, FERMO, 1 / 60); for (const e of m.eventi) if (e.tipo === 'rintocco') t.push({ d: c.f - m.ufo.f, tono: e.tono, poi: e.poi }); } return t; };
+  const t = senti(0), prima = t.filter((e) => e.d > 20), dopo = t.filter((e) => e.d < -15); assert.ok(prima.length > 3 && dopo.length > 3);
+  assert.ok(prima.every((e) => e.tono > 1.1) && dopo.every((e) => e.tono < 0.9)); assert.ok(t.every((e, i) => e.poi < e.tono && (!i || e.tono < t[i - 1].tono)), 'cala sempre');
+  const vicino = (q) => Math.max(...q.filter((e) => Math.abs(e.d) < 4).map((e) => e.tono - e.poi)); assert.ok(vicino(senti(15)) < vicino(t), 'di lato è più dolce');
 });
 test('campane: una bomba le zittisce, dà punti e offende la Terra; non è un obiettivo e non ruba la bomba a un radar', () => {
   const { m, c } = aCampana(); while (m.aggancio !== c) passo(m, FERMO, 1 / 60); const prima = allertaDi(m), punti = m.punti; passo(m, { ...FERMO, bomba: true }, 1 / 60); const ev = corri(m, 2.5);

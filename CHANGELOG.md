@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.22.1 (2 gennaio 2027): campane con l'effetto Doppler e la loro cadenza
+- Cadenza fissa: avvicinandosi la campana non batte più in fretta, si sente solo più forte.
+- La campana suona acuta mentre le si va incontro e cala di quasi cinque semitoni quando la si supera; passandole di lato il calo è più dolce. Dopo il passaggio si sente ancora per qualche secondo, sempre più piano.
+
 ## 0.22.0 (2 gennaio 2027): campanili
 - Otto campanili in campagna, con lesene, orologio, cella campanaria, pinnacoli e guglia di rame: due nei paesi che avevano già la chiesa, gli altri accanto a sei pievi nuove col loro sagrato. Dove passa la navicella sono bassi, ai lati arrivano a 12 metri.
 - Tre suonano a martello, uno subito dopo ogni sito (radar, deposito, antenna), dove si vola già bassi. Il suono è fastidioso apposta: una campana incrinata che batte sempre più forte e più in fretta finché si passa oltre. Dalla quota alta arriva solo un'eco.

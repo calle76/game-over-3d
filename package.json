@@ -1,1 +1,1 @@
-{ "name": "game-over-3d", "private": true, "type": "module", "scripts": { "test": "node --test tests/" } }
+{ "name": "game-over-3d", "private": true, "type": "module", "scripts": { "test": "node --test tests/ && node tests/rotture.mjs valide" } }

@@ -1,9 +1,12 @@
 // CAMPANE: i campanili che si possono colpire e il loro scampanio. Regole senza grafica (gira anche in Node); le torri le disegna terreno.js.
-// Chi vola basso li sente martellare sempre più forte e più in fretta, finché non passa oltre o non li zittisce con una bomba.
+// Chi vola basso li sente martellare sempre più forte, a cadenza fissa, finché non passa oltre o non li zittisce con una bomba.
 // Non sono obiettivi: è solo una soddisfazione, e la Terra si offende.
-import { CAMPANE as C } from './regole.js';
+import { CAMPANE as C, VELOCITA_TERRENO } from './regole.js';
 
 export const creaCampane = (posti = []) => posti.map((c) => ({ tipo: 'campanile', x: c.x, s: c.s, h: 6.9, f: 999, y: 0, punti: C.punti, distrutto: false, attesa: 0, annunciata: false }));
+
+// Effetto Doppler: nota più acuta mentre le si va incontro, più grave appena superata; chi passa di lato lo sente più dolce.
+const doppler = (davanti, lato) => 1 + C.doppler * davanti / Math.hypot(davanti, 5 + Math.abs(lato) * 0.5);
 
 // zitte: durante il castello e il boss
 export function muoviCampane(m, dt, zitte, evento) {
@@ -20,7 +23,7 @@ export function muoviCampane(m, dt, zitte, evento) {
   }
   vicina.annunciata = true;
   if ((vicina.attesa -= dt) > 0) return;
-  const k = 1 - Math.min(1, Math.abs(vicina.f - u.f) / C.davanti);  // 0 lontana, 1 sotto di noi
-  vicina.attesa = C.piano + (C.fitto - C.piano) * k;
-  evento('rintocco', { vicino: k, x: vicina.x });
+  const d = vicina.f - u.f, lato = vicina.x - u.x, k = 1 - Math.min(1, d > 0 ? d / C.davanti : -d / C.dietro);  // 0 lontana, 1 sotto di noi
+  vicina.attesa += C.cadenza;
+  evento('rintocco', { vicino: k, x: vicina.x, tono: doppler(d, lato), poi: doppler(d - VELOCITA_TERRENO * 0.5, lato) });
 }

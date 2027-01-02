@@ -60,3 +60,4 @@
 | 2 gen 2027 | Campanili sotto gli 8 metri dove passa la navicella, se no ci volerebbe attraverso: si riconoscono dalla guglia di rame | Claude |
 | 2 gen 2027 | Campane col suono fastidioso, che si zittiscono con una bomba solo per soddisfazione; la Terra si arrabbia. Stanno dove si vola bassi, perché le bombe di solito sono agli sgoccioli | Ale |
 | 2 gen 2027 | Una campana subito dopo ogni sito: con cinque bombe per quattro bersagli è il premio di chi non ne ha sprecate. Gli altri campanili tacciono, se no sarebbe un tormento senza rimedio | Claude |
+| 2 gen 2027 | Effetto Doppler sulle campane, e cadenza fissa: una campana non batte più in fretta perché ci si avvicina | Ale |

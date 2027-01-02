@@ -109,8 +109,8 @@ export function creaSuoni(scelti = {}) {
 
   let pari = false;
   // Una campana: i suoi toni non sono multipli esatti, e quelli acuti si spengono prima. Il rintocco è il colpo del battaglio.
-  function campana(hz, forza, ritardo = 0, lunga = 1) {
-    for (const [k, f, d] of [[0.5, 0.5, 2.6], [1, 1, 1.9], [1.19, 0.75, 1.5], [1.5, 0.4, 1.1], [2, 0.8, 0.9], [2.67, 0.3, 0.5]]) nota({ da: hz * k, durata: d * lunga, forza: forza * f, ritardo, attacco: 0.003 });
+  function campana(hz, forza, ritardo = 0, lunga = 1, scivola = 1) {  // scivola: la nota che cala mentre ci si passa sopra
+    for (const [k, f, d] of [[0.5, 0.5, 2.6], [1, 1, 1.9], [1.19, 0.75, 1.5], [1.5, 0.4, 1.1], [2, 0.8, 0.9], [2.67, 0.3, 0.5]]) nota({ da: hz * k, a: hz * k * scivola, durata: d * lunga, forza: forza * f, ritardo, attacco: 0.003 });
     soffio({ filtro: 'bandpass', da: hz * 5, a: hz * 4, durata: 0.05, forza: forza * 1.2, ritardo, q: 2 });
   }
 
@@ -143,12 +143,12 @@ export function creaSuoni(scelti = {}) {
       for (const hz of [1870, 2630]) nota({ tipo: 'triangle', da: hz, a: hz * 0.93, durata: 0.35, forza: 0.07 });  // la lamiera che risuona
       for (let i = 0; i < 5; i++) soffio({ filtro: 'highpass', da: 5200, a: 3800, durata: 0.09, forza: 0.3, ritardo: 0.1 + i * 0.09 + Math.random() * 0.04 });
     },
-    // fastidiosa apposta: incrinata, due note che stridono fra loro, sempre più forte e più acuta avvicinandosi
-    rintocco: ({ vicino = 0 }) => {
+    // fastidiosa apposta: incrinata, due note che stridono fra loro, sempre più forte avvicinandosi, con l'effetto Doppler
+    rintocco: ({ vicino = 0, tono = 1, poi = tono }) => {
       if (!pronto('rintocco', 0.15)) return;
-      const hz = (pari = !pari) ? 466 : 494, f = 0.035 + 0.075 * vicino;
-      campana(hz, f, 0, 0.45); campana(hz * 1.035, f * 0.7, 0.012, 0.35);  // le due metà della crepa battono una contro l'altra
-      nota({ tipo: 'square', da: hz * 4.1, durata: 0.16, forza: f * 0.28 });
+      const hz = ((pari = !pari) ? 466 : 480) * tono, giu = poi / tono, f = 0.035 + 0.075 * vicino;
+      campana(hz, f, 0, 0.45, giu); campana(hz * 1.035, f * 0.7, 0.012, 0.35, giu);  // le due metà della crepa battono una contro l'altra
+      nota({ tipo: 'square', da: hz * 4.1, a: hz * 4.1 * giu, durata: 0.16, forza: f * 0.28 });
     },
     campaneLontane: () => { if (pronto('campane', 4)) for (let i = 0; i < 5; i++) campana(i % 2 ? 392 : 330, 0.024 * (1 - i * 0.1), i * 0.42, 0.8); },
     campanaCade: () => { if (pronto('campanaCade', 0.3)) { campana(262, 0.15); campana(247, 0.11, 0.38, 0.6); campana(277, 0.07, 0.62, 0.4); } },
