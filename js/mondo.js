@@ -326,11 +326,13 @@ function spara(m, c, dt) {
   // nell'assalto il colpo va da solo dove sarà il difensore agganciato dal mirino
   const a = m.boss?.mira || (m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null), arrivo = a ? Math.max(0.15, (a.f - u.f - 2.4) / (R.VELOCITA_COLPO + a.velocita)) : 1;
   const vy = a ? (a.y + (a.vy || 0) * arrivo - u.y) / arrivo : 0, vx = a ? (a.x + a.vx * arrivo - u.x) / arrivo : 0;
-  const stringe = m.boss?.mira ? R.BOSS.stringe : 1;
-  for (const r of R.raffica(u.arma)) {
+  // contro il boss il ventaglio resta aperto: il centro va al mirino e picchia di più, i laterali prendono torrette e razzi
+  const colpi = R.raffica(u.arma), ventaglio = !!m.boss?.mira && colpi.some((r) => r.angolo);
+  for (const r of colpi) {
+    const centro = ventaglio && !r.angolo;
     m.colpi.push({
-      x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: r.danno,
-      vx: Math.sin(r.angolo * stringe) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo * stringe) * R.VELOCITA_COLPO,
+      x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: centro ? R.BOSS.centro : r.danno, centro,
+      vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
     });
   }
   evento(m, 'sparo', { livello: u.arma });

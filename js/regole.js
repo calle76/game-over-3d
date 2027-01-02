@@ -91,7 +91,7 @@ export const BOSS = {
   colpo: 52,                       // i suoi proiettili: più veloci di lui, se no li raggiungerebbe
   ventaglio: 11, avviso: 0.4,      // quanto si aprono i tre colpi del cannone, e per quanto si vede che prende la mira
   raffica: 3,                      // danno massimo di una raffica: con l'arma 5 cadrebbe in un passaggio
-  stringe: 0.08,                   // il ventaglio delle armi 3 e 4 si chiude sulla parte agganciata: se no varrebbero meno della 2
+  centro: 2,                       // danno del colpo centrale delle armi a ventaglio sulla parte agganciata: i laterali restano aperti, e da sole varrebbero meno della 2
   calma: 1.5,                      // chi non spara mai lo vede rallentare il fuoco, fino a tanto in più
   // I bersagli a terra lo depotenziano, non lo disarmano (regola di Ale): ogni arma continua a sparare.
   // radar: cannone più lento e impreciso, insegue e guida i razzi a un terzo; deposito: torrette e cannoncini più lenti, metà razzi; antenna: 30% di resistenza in meno

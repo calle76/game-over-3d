@@ -1016,6 +1016,13 @@ test('boss: un\'arma più alta non è mai più debole', () => {
   for (let i = 1; i < 5; i++) assert.ok(tempi[i] <= tempi[i - 1] + 0.6, tempi.map((t) => t.toFixed(1)).join(' ')); assert.ok(tempi[4] > 30, 'e con l\'arma 5 non cade al primo passaggio');
 });
 
+test('boss: il ventaglio resta aperto: il centro va al reattore, i laterali prendono le torrette; l\'arma 5 è forte ma stretta', () => {
+  const prova = (arma) => { const m = duello({}, { immortale: true }); m.ufo.arma = arma; finoA(m, 'sorpasso', 36); let apre = 0; while (m.boss.passo === 'sorpasso') { m.ufo.x = m.boss.x; const n = m.colpi.length; passo(m, { ...FERMO, fuoco: true }, 1 / 60); if (m.boss.mira && m.colpi.length > n) { const vx = m.colpi.slice(n).map((c) => c.vx); apre = Math.max(apre, Math.max(...vx) - Math.min(...vx)); } }
+    const perso = (n) => parte(m, n).tutti - parte(m, n).hp; return { apre, torrette: perso('torretta sinistra') + perso('torretta destra'), reattore: perso('reattore') }; };
+  const tre = prova(3), quattro = prova(4), cinque = prova(5), dice = JSON.stringify({ tre, quattro, cinque });
+  for (const q of [tre, quattro]) assert.ok(q.apre > 20 && q.torrette > 0 && q.reattore > 10, dice); assert.ok(cinque.apre < 1 && cinque.torrette === 0 && cinque.reattore > tre.reattore, dice);
+});
+
 test('boss: abbattuto si schianta a terra una volta, ben prima della fine', () => {
   const m = duello(); abbattiBoss(m); const ev = []; let quando = 0, t = 0; assert.equal(m.boss.fase, 'cade'); while (!m.finita && t < 20) { passo(m, FERMO, 1 / 60); t += 1 / 60; if (m.eventi.some((e) => e.tipo === 'bossTerra')) quando = t; ev.push(...m.eventi); assert.ok(m.boss.y > 0); }
   assert.equal(ev.filter((e) => e.tipo === 'bossTerra').length, 1); assert.ok(quando > 2 && t - quando > 2);

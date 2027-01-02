@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.21.1 (2 gennaio 2027): il ventaglio resta aperto contro il boss
+- Le armi 3 e 4 non si chiudono più in colpi paralleli quando il mirino aggancia il boss. Il colpo centrale va al mirino e fa danno doppio, i laterali restano aperti e prendono torrette, lanciarazzi e razzi.
+- L'arma 5 resta com'era: tre colpi forti e stretti, senza ventaglio.
+
 ## 0.21.0 (2 gennaio 2027): il boss con tutte le armi
 - Il bombardiere spara anche all'indietro: due torrette sulle ali quando ci ha superato, e quattro razzi che partono mentre si allontana per virare. I razzi curvano verso la navicella e all'ultimo tirano dritto: ci si scansa, oppure si agganciano col mirino e si abbattono con un colpo.
 - I cannoncini alle ali sparano il doppio. Il reattore resiste di più (100 invece di 75), ma le armi forti contano di più.

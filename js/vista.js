@@ -395,7 +395,7 @@ export function creaVista(tela, qualita = 'media') {
     });
     const normali = [], rossi = [];
     const visto = (c) => quanto > 0 || c.y < u.y + 6;
-    for (const c of m.colpi) if (visto(c)) (c.danno > 1 ? rossi : normali).push(c);
+    for (const c of m.colpi) if (visto(c)) (c.danno > 1 && !c.centro ? rossi : normali).push(c);
     disegnaColpi([nostri], normali);
     disegnaColpi([forti], rossi);
     disegnaColpi([loro], m.colpiNemici.filter((c) => !c.razzo && visto(c)), false);
