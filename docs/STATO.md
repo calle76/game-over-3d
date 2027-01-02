@@ -14,18 +14,18 @@
 - **Mixer (0.20.0):** tasto R, anche in volo. Ogni canale si accende quando suona e dice quale suono è; i livelli si salvano nel browser e si copiano come testo.
 - **Campanili (0.22.0-0.22.2):** otto in campagna; tre suonano, uno dopo ogni sito, e si zittiscono con una bomba. La Terra si offende: tre campanili bastano, da soli, a far arrivare aerei più moderni al giro dopo. La campana è la prima registrazione vera del gioco (Nanno, CC0), scelta da Ale, con un Doppler leggero.
 - **Suoni veri (0.25.0-0.25.2):** quasi tutto ciò che vola, scoppia, crolla o cade è una registrazione CC0 scelta da Ale caso per caso (38 file, più la campana). I tuoi spari sono un phaser anni 60 a volume basso, uno per livello. Aerei nemici muti: si sente solo chi spara grosso. Motore a volume costante, aerei a terra muti. Scudo che si rompe: scarica; colpi dopo: piccole esplosioni, che ad Ale non piacciono molto. Restano elettronici i segnali della cabina e le musichette.
-- **Grafica (0.26.0):** castello rifatto dalle foto e approvato da Ale; boss sporco, nebbia che lo inghiotte, lampo bianco sul reattore, fuliggine dei motori e dei razzi: questi Ale deve ancora provarli.
+- **Grafica (0.26.0):** castello rifatto dalle foto e approvato da Ale; boss sporco, nebbia che lo inghiotte, lampo bianco sul reattore, fuliggine dei motori e dei razzi. Provata da Ale: «direi che ci siamo», nebbia molto bella. Due difetti visti da lui: auto sull'acqua del fossato, colpi del castello che non si capisce da dove partono.
 - **Tasti di Ale per saltare:** N ai grattacieli, B ai palloni e al boss.
 - **Durata del duello** mirando solo al reattore, boss intero (misura della 0.24.0, reattore da 120): un minuto e mezzo con l'arma 1, 50 secondi con la 2, 3 e 4, 35 con la 5. Chi resta immobile muore, anche col radar distrutto, ma più tardi.
 - **Parere di Ale:** persone proporzionate, bello che si buttino a terra; piccioni belli, traffico giusto, 0.16.1 «carino, funziona bene».
 - **Collaudi:** 128 di regole e partite, 210 rotture, 116 controlli nel browser, giro lungo da 200 partite. Revisione indipendente anche sul duello a passaggi: due difetti seri e i minori corretti; su quello con tutte le armi: nessuno grave, i minori corretti; sulle persone: due minori, corretti; su cerchi e castello (0.24.1): nessuno grave, quattro corretti.
 - **Fluidità:** sulla scheda vera (0.26.0) campagna 7,8 ms, viale e castello 10,8, boss 8,6 (limite 16,7); la 0.25.2 dava 7,8, 10,5 e 8,6. Triangoli nel duello: al massimo circa 89.000 su 90.000, quindi margine quasi finito. Prova T automatica: 52,4 al secondo sulla 0.23.0, non rifatta dopo. Ultimo tasto T di Ale: **LISCIO** sulla 0.23.0 (59,2 al secondo, boss compreso).
 - **Difficoltà:** in SIMULAZIONE il pilota automatico che non spara arriva in fondo 18 volte su 40 (erano 25 prima dei palloni; 40 su 40 col volo semplice). Le partite perse finiscono prima del boss.
-- **Prossima sessione:** parere di Ale sulla 0.26.0, poi l'arrivo in città (torri che crollano, Duomo, stadio). Ordine in `DA-FARE.md`.
+- **Prossima sessione:** i due difetti, macchie anche al centro, via la parte senza sparare, poi le due torri che crollano. Ordine in `DA-FARE.md`.
 
 **Da chiedere ad Ale sulla 0.24:** alzarsi per le torri dietro viene naturale o è difficile? Contro il boss si capisce sempre dove colpire?
 
-**Da guardare all'inizio:** esito su GitHub dei controlli della 0.26.0.
+**Da chiedere ad Ale:** l'esito del tasto T sulla 0.26.0, non ancora rifatto. I controlli su GitHub della 0.26.0 sono verdi e il sito è aggiornato.
 
 **Da sentire da Ale:** campana in volo; palloni e boss (facile? troppo lungo? visuale giusta?); suoni della 0.25.2; zona d'urto più larga della 0.15.2; castello che crolla della 0.15.0.
 

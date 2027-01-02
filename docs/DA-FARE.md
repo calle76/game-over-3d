@@ -1,16 +1,15 @@
 # Da fare, in ordine
 
-## Prima di tutto: il parere di Ale sulla 0.26.0
-Pubblicata senza che l'avesse provata, su sua richiesta: «se non va cambiamo qualcosa». Da sentire: fuliggine (giusta, poca, troppa?), nebbia (il boss si vede più tardi: più difficile?), lampo bianco sul nucleo sparando di continuo. Castello approvato.
+## Prossima sessione, in quest'ordine (parere di Ale sulla 0.26.0, 2 gennaio 2027)
+Approvati: castello, nebbia («molto bella»), macchie sullo schermo («belle»). «Lo schema è già completo, non c'è bisogno d'altro»: in Ferrara entrano solo le voci qui sotto.
+1. **Difetto: auto sull'acqua del castello.** In basso a sinistra la loro strada curva a sinistra, ma loro vanno dritte e finiscono sul fossato. Guardare `vita.js` (strada seguita) e `viale()` in `citta.js` vicino a `CASTELLO`; aggiungere un collaudo: nessun mezzo dentro `FOSSATO`.
+2. **Colpi dal castello: non si capisce da dove partono.** Oggi nascono a mezz'aria davanti alla torre, a y 15 (corpo centrale: y 9), in `mondo.js`. Farli uscire da una finestra o da un cannone visibile, con vampata e fumo in quel punto, e forse un bagliore un attimo prima.
+3. **Macchie anche al centro dello schermo:** Ale dice che vanno bene. Oggi `MACCHIE` in `fuliggine.js` sta solo sui bordi: aggiungerne di piccole e leggere, senza nascondere cerchi e colpi.
+4. **Togliere il non sparare mai** (deciso): boss che si ritira, finale pacifista, comunicati, taratura e collaudi per chi non spara. Resta la Terra che impara.
+5. **Le due torri che crollano addosso** (confermata). Si vedono da lontano, si spara, cedono e cadono addosso; ci si salva sempre, è solo spettacolo. Chi non spara le trova in piedi; restano a terra per tutta la partita. Oggi: due scatole alte 29 a x = ±15 (`grattacieli()` in `citta.js`, posto `GRATTACIELI` in `livelli.js`), ci si passa in mezzo dritti fino a `planata.da`. Regola in `mondo.js` senza grafica. Proposta di Claude, non ancora confermata: non contano per la Terra che impara. Ale è avvisato che il Grattacielo di Ferrara è vero e abitato, e che due torri che crollano possono ricordare l'11 settembre. Misurare polvere e macerie: il castello è a 98 passate di disegno su 100.
+6. **Suono del colpo sulla cupola del reattore** (`ammaccato`): Ale pensa di cambiarlo, insieme agli altri suoni rimasti.
 
-## Arrivo in città, sequenza di Ale (2 gennaio 2027)
-Stazione, col treno che si vede solo passare («è già moderno»: chiarire se va bene così) → due torri → crollo → stadio pieno, col tifo: nessuno scappa, in un secondo sarebbe impossibile → si gira in viale Cavour → risalita → castello → a destra, facoltativo, il Duomo, con folla e piccioni che scappano → boss nella nebbia.
-Una versione per pezzo. Ordine proposto da Claude:
-1. **Togliere la via pacifista** («la parte senza sparare»): boss che si ritira, finale pacifista, taratura per chi non spara. Resta la Terra che impara.
-2. **Torri che crollano.** Si vedono da lontano, si spara, cedono e cadono addosso; ci si salva sempre, è solo spettacolo. Chi non spara le trova in piedi. Oggi: due scatole alte 29 a x = ±15 (`grattacieli()` in `citta.js`, posto `GRATTACIELI` in `livelli.js`), ci si passa in mezzo dritti fino a `planata.da`. Regola in `mondo.js` senza grafica. Proposta di Claude: non contano per la Terra che impara. Ale è avvisato che il Grattacielo di Ferrara è vero e abitato, e che due torri che crollano possono ricordare l'11 settembre.
-3. **Duomo** a destra del castello: oggi è solo un edificio che non crolla (`tipo 2` in `citta.js`). Da rifare dalle foto. Cambia la decisione del 2 gennaio «il Duomo non si fa».
-4. **Stazione, treno, stadio** col tifo.
-Tutto cade nel tratto più pesante: misurare a ogni pezzo.
+Messe da parte, non servono a Ferrara: Duomo con folla e piccioni, stadio col tifo, stazione col treno, Montedison di notte. Possono tornare utili come spunti: Ale vuole riempire gli schemi nuovi di idee piccole come il campanile.
 
 ## Grafica, dopo
 - Luce più calda; elicotteri troppo moderni per il 1946.
