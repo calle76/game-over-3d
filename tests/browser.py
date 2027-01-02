@@ -26,7 +26,7 @@ VOLUMI = '''async()=>{
  const Vero=window.OfflineAudioContext,Prima=window.AudioContext;
  const {creaSuoni}=await import(new URL('js/suoni.js', location.href).href);
  const rendi=async(nome,e,gas,acceso)=>{let c;window.AudioContext=function(){c=new Vero(1,44100*3,44100);Object.defineProperty(c,'state',{value:'running'});return c;};
-  const s=creaSuoni();s.avvia();s.motore({ufo:{vx:gas*28,vf:0,gas,ala:0}},acceso);if(nome)s.suona(nome,e);
+  const s=creaSuoni();s.avvia();await s.pronti;s.motore({ufo:{vx:gas*28,vf:0,gas,ala:0}},acceso);if(nome)s.suona(nome,e);
   const b=await c.startRendering();
   // orecchio: pesatura K (toglie i bassi profondi, alza gli acuti)
   const d=new Vero(1,b.length,44100),q=d.createBufferSource(),h=d.createBiquadFilter(),k=d.createBiquadFilter();q.buffer=b;h.type='highpass';h.frequency.value=60;k.type='highshelf';k.frequency.value=1500;k.gain.value=4;q.connect(h).connect(k).connect(d.destination);q.start();
@@ -35,6 +35,7 @@ VOLUMI = '''async()=>{
   const db=v=>+(20*Math.log10(v+1e-9)).toFixed(1);return [db(max),db(coda)];};
  const r={fermo:(await rendi(null,{},0,true))[1],spinta:(await rendi(null,{},1,true))[1]};
  for(const [n,e] of [['sparo',{livello:1}],['ali'],['botta'],['rintocco',{vicino:1}],['campaneLontane'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto']])r[n]=(await rendi(n,e||{},0,false))[0];
+ r.smorza=await rendi('rintocco',{vicino:1},0,false);
  window.AudioContext=Prima;return r;}'''
 
 def controlla(vero, cosa):
@@ -112,8 +113,10 @@ with sync_playwright() as p:
         pagina.keyboard.up('KeyK'); pagina.keyboard.up('KeyJ')
         pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
         controlla(stato('m.t') > t1, 'P riprende')
+        pagina.evaluate('__gioco.suoni.pronti'); controlla(stato('Object.keys(g.suoni.registrati).length') == 1, 'le registrazioni sono arrivate')
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
-        forti = pagina.evaluate(VOLUMI); spinta = forti.pop('spinta'); forti.pop('fermo')
+        forti = pagina.evaluate(VOLUMI); spinta = forti.pop('spinta'); forti.pop('fermo'); colpo, coda = forti.pop('smorza')
+        controlla(12 < colpo - coda < 45, f'un rintocco si smorza piano, non di colpo ({colpo} dB, dopo un secondo e mezzo {coda})')
         controlla(all(x > spinta for x in forti.values()), f'il motore sta sotto agli altri suoni ({spinta} dB; {forti})')
         controlla(min(forti['ali'], forti['botta']) > forti['abbattuto'] - 6, 'ali e tamponamenti si sentono anche fra le esplosioni')
 

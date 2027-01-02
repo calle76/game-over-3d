@@ -16,3 +16,5 @@ Sparatutto 3D che si gioca nel browser. Tu sei l'invasore.
 Primo livello, Ferrara, con bombe, bersagli a terra, planata su viale Cavour e assalto al castello, palloni di sbarramento e il bombardiere finale. Usa [three.js](https://threejs.org) (licenza MIT, in `lib/LICENZA-three.txt`).
 
 La pianta di Ferrara in `js/pianta.js` viene da [OpenStreetMap](https://www.openstreetmap.org/copyright), © contributori di OpenStreetMap, licenza ODbL.
+
+La campana in `suoni/campana.mp3` è un colpo della seconda campana di San Biagio a Nanno (Trentino), reso più acuto: [registrazione su Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nanno_-_Mezzogiorno.wav), CC0.

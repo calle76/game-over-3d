@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.22.2 (2 gennaio 2027): una campana vera, registrata
+- Via la campana sintetizzata, che sembrava una pentola di rame: ora è la registrazione di una campana di Nanno, in Trentino, resa più acuta. Un colpo al secondo, che si smorza.
+- Stessa campana per l'eco dalla quota alta e per quando cade.
+- Effetto Doppler ridotto a un terzo e graduale: caricato sembrava finto.
+- È il primo suono registrato del gioco: `suoni/`, con la provenienza in `README.md`. `strumenti/ascolta.py` registra i suoni del gioco in file da ascoltare.
+
 ## 0.22.1 (2 gennaio 2027): campane con l'effetto Doppler e la loro cadenza
 - Cadenza fissa: avvicinandosi la campana non batte più in fretta, si sente solo più forte.
 - La campana suona acuta mentre le si va incontro e cala di quasi cinque semitoni quando la si supera; passandole di lato il calo è più dolce. Dopo il passaggio si sente ancora per qualche secondo, sempre più piano.

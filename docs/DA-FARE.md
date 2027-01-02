@@ -9,7 +9,7 @@
   1. Boss con tutte le armi: fatto nella 0.21.0, da provare.
   2. Campanili in campagna, che suonano: fatti nella 0.22.0, da provare.
   3. Persone: passanti sui marciapiedi in città, plotoni lungo le strade, contadini nei campi. Deciso: quando ci si spara vicino scappano e si buttano a terra, non vengono mai colpite. Attenzione ai triangoli.
-- **Suoni veri e musica.** Palloni e boss usano per ora i suoni che c'erano già.
+- **Suoni veri e musica.** Metodo deciso con la campana (0.22.2): registrazioni vere CC0 (Wikimedia Commons per categorie, BigSoundBank), spezzoni in `ascolto/`, Ale sceglie, poi `suoni/` e `FILE` in `suoni.js`. Palloni e boss usano per ora i suoni che c'erano già.
   - Lo scontro fra auto (`botta`) per Ale è decisamente da cambiare. Lo stesso suono serve anche per il cavo spezzato e l'urto col boss: separarli. Le ali dei piccioni non le ha sentite.
   - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.
 

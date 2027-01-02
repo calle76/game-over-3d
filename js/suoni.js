@@ -12,15 +12,19 @@ export const CANALI = {
   colpi: { nome: 'Colpi su di te e sui nemici', livello: 100, voci: [['colpito', 'sei colpito', { danno: 'motore' }], ['parato', 'colpo parato'], ['ammaccato', 'nemico ammaccato']] },
   lamiera: { nome: 'Scontri fra auto e lamiera', livello: 100, voci: [['botta', 'lamiera e vetri']] },
   piccioni: { nome: 'Ali dei piccioni', livello: 100, voci: [['ali', 'stormo che si alza']] },
-  campane: { nome: 'Campane', livello: 100, voci: [['rintocco', 'campana a martello', { vicino: 0.9 }], ['campaneLontane', 'campane da lontano'], ['campanaCade', 'campana che cade']] },
+  campane: { nome: 'Campane', livello: 100, voci: [['rintocco', 'campana', { vicino: 0.9 }], ['campaneLontane', 'campane da lontano'], ['campanaCade', 'campana che cade']] },
   aria: { nome: 'Passaggi e cambio di quota', livello: 100, voci: [['tonfo', 'passaggio vicino, tonfo'], ['passaggio', 'cambio di quota', { a: 'bassa' }], ['quotaPresto', 'quota non pronta'], ['rinasce', 'navicella nuova']] },
   avvisi: { nome: 'Avvisi e segnali', livello: 100, voci: [['allarme', 'allarme'], ['assalto', 'assalto'], ['comunicato', 'comunicato', {}], ['raccolta', 'oggetto raccolto', {}], ['obiettivo', 'obiettivo raggiunto'], ['quotaBloccata', 'quota bloccata'], ['disturbo', 'monitor disturbato'], ['compiuta', 'livello compiuto'], ['fine', 'partita persa']] },
 };
 const CANALE_DI = Object.fromEntries(Object.entries(CANALI).flatMap(([c, { voci }]) => voci.map(([n, nome]) => [n, { c, nome }])));
 
+// Registrazioni vere, con licenza libera (da dove vengono: README.md)
+const FILE = { campana: 'campana.mp3' };
+
 export function creaSuoni(scelti = {}) {
   let ctx = null, uscita = null, rumore = null, motore = null, muto = false;
-  const ultimo = {}, banchi = {}, sentiti = {};
+  const ultimo = {}, banchi = {}, sentiti = {}, registrati = {};
+  let pronti = null;  // si compie quando le registrazioni sono arrivate
   const volumi = Object.fromEntries(Object.entries(CANALI).map(([n, c]) => [n, scelti[n] ?? c.livello]));
   let banco = null, voce = null, provaMotore = 0;  // il canale e il nome del suono che si sta costruendo
   const forzaGenerale = () => (muto ? 0 : 0.6 * volumi.generale / 100);
@@ -41,6 +45,10 @@ export function creaSuoni(scelti = {}) {
     const d = rumore.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     accendiMotore();
+    const c = ctx;
+    pronti = Promise.all(Object.entries(FILE).map(async ([nome, file]) => {
+      try { const r = await fetch(new URL('../suoni/' + file, import.meta.url)); if (r.ok) registrati[nome] = await c.decodeAudioData(await r.arrayBuffer()); } catch { /* senza registrazione il gioco va avanti muto */ }
+    }));
   }
 
   // Evita che lo stesso suono si accavalli a se stesso.
@@ -107,11 +115,15 @@ export function creaSuoni(scelti = {}) {
     p.setTargetAtTime(0.4, t, 0.03); p.setTargetAtTime(1, t + 0.7, 0.4);
   }
 
-  let pari = false;
-  // Una campana: i suoi toni non sono multipli esatti, e quelli acuti si spengono prima. Il rintocco è il colpo del battaglio.
-  function campana(hz, forza, ritardo = 0, lunga = 1, scivola = 1) {  // scivola: la nota che cala mentre ci si passa sopra
-    for (const [k, f, d] of [[0.5, 0.5, 2.6], [1, 1, 1.9], [1.19, 0.75, 1.5], [1.5, 0.4, 1.1], [2, 0.8, 0.9], [2.67, 0.3, 0.5]]) nota({ da: hz * k, a: hz * k * scivola, durata: d * lunga, forza: forza * f, ritardo, attacco: 0.003 });
-    soffio({ filtro: 'bandpass', da: hz * 5, a: hz * 4, durata: 0.05, forza: forza * 1.2, ritardo, q: 2 });
+  // Suoni registrati: il file intero, a un'altezza e un volume scelti. tono: 1 = com'è registrato; scivola: di quanto cala in un secondo (effetto Doppler).
+  function registrato(nome, forza, { tono = 1, scivola = 1, ritardo = 0, durata = 9, filtro = 0 } = {}) {
+    const b = registrati[nome]; if (!b) return;  // non ancora arrivato: per quella volta si tace
+    const t = ctx.currentTime + ritardo, s = ctx.createBufferSource(), g = ctx.createGain(), dura = Math.min(durata, b.duration / tono);
+    s.buffer = b; s.playbackRate.setValueAtTime(tono, t); s.playbackRate.exponentialRampToValueAtTime(tono * scivola ** dura, t + dura);
+    g.gain.setValueAtTime(forza, t); if (durata < 9) g.gain.setTargetAtTime(0, t + durata * 0.6, durata * 0.12);
+    if (filtro) { const f = ctx.createBiquadFilter(); f.frequency.value = filtro; s.connect(f).connect(g); } else s.connect(g);
+    g.connect(banco); s.start(t); s.stop(t + dura + 0.3);
+    sentiti[voce.c] = { nome: voce.nome, t: performance.now() };
   }
 
   const S = {
@@ -143,15 +155,10 @@ export function creaSuoni(scelti = {}) {
       for (const hz of [1870, 2630]) nota({ tipo: 'triangle', da: hz, a: hz * 0.93, durata: 0.35, forza: 0.07 });  // la lamiera che risuona
       for (let i = 0; i < 5; i++) soffio({ filtro: 'highpass', da: 5200, a: 3800, durata: 0.09, forza: 0.3, ritardo: 0.1 + i * 0.09 + Math.random() * 0.04 });
     },
-    // fastidiosa apposta: incrinata, due note che stridono fra loro, sempre più forte avvicinandosi, con l'effetto Doppler
-    rintocco: ({ vicino = 0, tono = 1, poi = tono }) => {
-      if (!pronto('rintocco', 0.15)) return;
-      const hz = ((pari = !pari) ? 466 : 480) * tono, giu = poi / tono, f = 0.035 + 0.075 * vicino;
-      campana(hz, f, 0, 0.45, giu); campana(hz * 1.035, f * 0.7, 0.012, 0.35, giu);  // le due metà della crepa battono una contro l'altra
-      nota({ tipo: 'square', da: hz * 4.1, a: hz * 4.1 * giu, durata: 0.16, forza: f * 0.28 });
-    },
-    campaneLontane: () => { if (pronto('campane', 4)) for (let i = 0; i < 5; i++) campana(i % 2 ? 392 : 330, 0.024 * (1 - i * 0.1), i * 0.42, 0.8); },
-    campanaCade: () => { if (pronto('campanaCade', 0.3)) { campana(262, 0.15); campana(247, 0.11, 0.38, 0.6); campana(277, 0.07, 0.62, 0.4); } },
+    rintocco: ({ vicino = 0, tono = 1, poi = tono }) => { if (pronto('rintocco', 0.4)) registrato('campana', 0.09 + 0.26 * vicino, { tono, scivola: poi / tono }); },
+    campaneLontane: () => { if (pronto('campane', 4)) for (let i = 0; i < 4; i++) registrato('campana', 0.11 * (1 - i * 0.15), { ritardo: i, filtro: 1400 }); },
+    // cadendo sbatte: colpi soffocati, sempre più vicini
+    campanaCade: () => { if (pronto('campanaCade', 0.3)) { registrato('campana', 0.5, { tono: 0.94 }); registrato('campana', 0.4, { tono: 0.9, ritardo: 0.42, durata: 0.5 }); registrato('campana', 0.3, { tono: 1.03, ritardo: 0.68, durata: 0.3 }); } },
     // uno stormo che si alza: tanti battiti d'ala fitti che si allontanano
     ali: () => { if (pronto('ali', 1)) for (let i = 0; i < 26; i++) soffio({ filtro: 'bandpass', da: 1500 + Math.random() * 900, a: 700, durata: 0.08, forza: 0.85 * (1 - i / 30), ritardo: i * 0.075 + Math.random() * 0.03, q: 1.2 }); },
     // la protezione para un urto: un rintocco sordo, niente di rotto
@@ -201,6 +208,7 @@ export function creaSuoni(scelti = {}) {
 
   return {
     avvia,
+    get pronti() { return pronti; }, registrati,
     get attivo() { return !!ctx && ctx.state === 'running'; },
     sospendi(si) { if (ctx) si ? ctx.suspend() : ctx.resume(); },
     // Ad audio spento non si prepara nulla, altrimenti partirebbe tutto insieme alla riaccensione.

@@ -6,7 +6,7 @@ import { CAMPANE as C, VELOCITA_TERRENO } from './regole.js';
 export const creaCampane = (posti = []) => posti.map((c) => ({ tipo: 'campanile', x: c.x, s: c.s, h: 6.9, f: 999, y: 0, punti: C.punti, distrutto: false, attesa: 0, annunciata: false }));
 
 // Effetto Doppler: nota più acuta mentre le si va incontro, più grave appena superata; chi passa di lato lo sente più dolce.
-const doppler = (davanti, lato) => 1 + C.doppler * davanti / Math.hypot(davanti, 5 + Math.abs(lato) * 0.5);
+const doppler = (davanti, lato) => 1 + C.doppler * davanti / Math.hypot(davanti, 12 + Math.abs(lato) * 0.5);
 
 // zitte: durante il castello e il boss
 export function muoviCampane(m, dt, zitte, evento) {
@@ -25,5 +25,6 @@ export function muoviCampane(m, dt, zitte, evento) {
   if ((vicina.attesa -= dt) > 0) return;
   const d = vicina.f - u.f, lato = vicina.x - u.x, k = 1 - Math.min(1, d > 0 ? d / C.davanti : -d / C.dietro);  // 0 lontana, 1 sotto di noi
   vicina.attesa += C.cadenza;
-  evento('rintocco', { vicino: k, x: vicina.x, tono: doppler(d, lato), poi: doppler(d - VELOCITA_TERRENO * 0.5, lato) });
+  // poi: la nota fra un secondo, perché il colpo dura e intanto ci si sposta
+  evento('rintocco', { vicino: k, x: vicina.x, tono: doppler(d, lato), poi: doppler(d - VELOCITA_TERRENO, lato) });
 }

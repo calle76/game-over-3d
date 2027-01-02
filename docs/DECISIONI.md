@@ -61,3 +61,5 @@
 | 2 gen 2027 | Campane col suono fastidioso, che si zittiscono con una bomba solo per soddisfazione; la Terra si arrabbia. Stanno dove si vola bassi, perché le bombe di solito sono agli sgoccioli | Ale |
 | 2 gen 2027 | Una campana subito dopo ogni sito: con cinque bombe per quattro bersagli è il premio di chi non ne ha sprecate. Gli altri campanili tacciono, se no sarebbe un tormento senza rimedio | Claude |
 | 2 gen 2027 | Effetto Doppler sulle campane, e cadenza fissa: una campana non batte più in fretta perché ci si avvicina | Ale |
+| 2 gen 2027 | Suoni registrati al posto di quelli sintetizzati: la campana fatta al computer sembrava prima una pentola, poi un organo. Scelta «Nanno molto acuta», un colpo al secondo; Doppler leggero | Ale |
+| 2 gen 2027 | Solo registrazioni CC0 o di dominio pubblico, perché il progetto è pubblico; provenienza in `README.md`; Ale ascolta gli spezzoni in `ascolto/` e sceglie prima che entrino nel gioco | Claude |
