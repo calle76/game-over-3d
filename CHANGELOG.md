@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.24.2 (2 gennaio 2027): la campagna arriva all'orizzonte
+- Contro il boss la campagna era una striscia stretta su un piano verde vuoto, e il fiume finiva di colpo: ora campi e fiume continuano ai lati e in fondo, fino alla foschia.
+- Nebbia in fondo durante il duello: il bombardiere ne sbuca fuori, e non si vedono più alberi e case comparire di colpo.
+- Nuovo `strumenti/gioca.py`: si gioca dalla cartella locale, senza il sito.
+
 ## 0.24.1 (2 gennaio 2027): al castello ci si allinea anche in altezza
 - Le due torri dietro si colpiscono solo volando sopra le mura: da bassi i colpi si fermano sul muro davanti, e si vede.
 - Cerchio rosso acceso, i colpi finiscono dentro il cerchio anche sulle torri, sul corpo centrale e sugli aerei che lo difendono.

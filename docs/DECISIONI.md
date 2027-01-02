@@ -67,3 +67,4 @@
 | 2 gen 2027 | Contro il boss una scritta fissa dice che cosa fare e un cerchio sottile segna il bersaglio fuori linea; da bassi i palloni hanno un'ombra proprio sotto (quella vera del sole cadrebbe fuori dallo schermo) | Ale, su proposta di Claude |
 | 2 gen 2027 | Contro il boss, cerchio rosso acceso vuol dire che i colpi arrivano lì da soli, come sulle torri del castello. Reattore da 100 a 120 per tenere la durata | Ale la regola, Claude il numero |
 | 2 gen 2027 | Al castello ci si allinea anche in altezza: le torri dietro solo da sopra le mura (11), da bassi si colpisce il muro. Il cerchio rosso vuol dire «a segno» ovunque | Ale la regola, Claude il numero |
+| 2 gen 2027 | Contro il boss c'è nebbia in fondo: a Ferrara ci sta, e copre il punto dove il paesaggio comincia | Ale |

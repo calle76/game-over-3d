@@ -9,7 +9,8 @@ import { GENTE } from './persone.js';
 import { creaRovine } from './rovine.js';
 import { foglio, colture, macchie, dettaglio, rivestimenti, rumore, punti, immagine, batuffolo } from './pitture.js';
 
-const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 64, LARGO = META * 2;
+const PROFONDO = 40, RIQUADRI = 12, GIRO = PROFONDO * RIQUADRI, META = 64, LARGO = META * 2, COPIE = 5, ORIZZONTE = 380;  // ORIZZONTE: oltre, la foschia copre tutto
+const specchio = (x) => { const k = (((x + META) % (LARGO * 2)) + LARGO * 2) % (LARGO * 2); return (k > LARGO ? LARGO * 2 - k : k) - META; };  // il punto vero di cui x è il riflesso
 const giro = (s) => ((s % GIRO) + GIRO) % GIRO;
 
 // Curve: tutte tornano uguali dopo un giro
@@ -405,7 +406,9 @@ export function creaTerreno(scena, qualita) {
   const fitto = { bassa: 8, media: 16, alta: 24 }[qualita];
   const { tutti: casette, voci, ingombri } = rilievi(mappa), rovine = creaRovine(), passi = creaPassi(mappa, ingombri);
   const matRilievi = new THREE.MeshLambertMaterial({ vertexColors: true, map: rivestimenti(), shadowSide: THREE.FrontSide });  // gli alberi sotto sono aperti: l'ombra la fa la parte di sopra
-  const piano = new THREE.PlaneGeometry(LARGO, PROFONDO).rotateX(-Math.PI / 2);
+  // Da dietro si vede ben oltre il campo di gioco: ogni riquadro continua ai lati col suo disegno specchiato, senza giunte e senza triangoli in più
+  const piano = new THREE.PlaneGeometry(LARGO * COPIE, PROFONDO).rotateX(-Math.PI / 2), uvPiano = piano.attributes.uv;
+  for (let i = 0; i < uvPiano.count; i++) uvPiano.setX(i, (uvPiano.getX(i) - 0.5) * COPIE + 0.5);
   const pezzi = [];
   for (let i = 0; i < RIQUADRI; i++) {
     const mat = new THREE.MeshLambertMaterial({ map: immagine(dipingi(i, fitto, mappa, tinte, velo)) });
@@ -414,10 +417,12 @@ export function creaTerreno(scena, qualita) {
       s.fragmentShader = 'uniform sampler2D grana;\n' + s.fragmentShader.replace('#include <map_fragment>',
         '#include <map_fragment>\n diffuseColor.rgb *= 0.35 + 1.3 * texture2D(grana, vMapUv * vec2(13.0, 4.0)).r;');
     };
-    const p = new THREE.Group(), suolo = new THREE.Mesh(piano, mat), sopra = new THREE.Mesh(casette[i].geometria(), matRilievi);
+    mat.map.wrapS = THREE.MirroredRepeatWrapping;
+    const p = new THREE.Group(), pSuolo = new THREE.Group(), suolo = new THREE.Mesh(piano, mat), sopra = new THREE.Mesh(casette[i].geometria(), matRilievi);
     suolo.receiveShadow = sopra.receiveShadow = sopra.castShadow = true;
-    p.add(suolo, sopra);
-    gruppo.add(p);
+    pSuolo.add(suolo); p.add(sopra);
+    gruppo.add(pSuolo, p);
+    pezzi.push({ p: pSuolo, s: (i + 0.5) * PROFONDO, meta: PROFONDO / 2, suolo: true });
     pezzi.push({ p, sopra, s: (i + 0.5) * PROFONDO, meta: PROFONDO / 2 });
     rovine.aggiungi(sopra, voci[i], p);
   }
@@ -427,8 +432,8 @@ export function creaTerreno(scena, qualita) {
     return [128 + (q(x - 1, y) - q(x + 1, y)) * 420, 128 + (q(x, y - 1) - q(x, y + 1)) * 420, 255];
   }), { colore: false, ripeti: true });
   const pos = [], uv = [], ind = [];
-  for (let n = 0, x = -META; x <= META; x += 4, n++) {
-    for (const l of [-1, 1]) { const s = fiume(x) + l * largoFiume(x); pos.push(x, 0.06, FIUME - s); uv.push(x / 14, s / 14); }
+  for (let n = 0, x = -META * COPIE; x <= META * COPIE; x += Math.abs(x + 2) > META + 2 ? 8 : 4, n++) {
+    for (const l of [-1, 1]) { const v = specchio(x), s = fiume(v) + l * largoFiume(v); pos.push(x, 0.06, FIUME - s); uv.push(x / 14, s / 14); }
     if (n) { const k = n * 2; ind.push(k - 2, k, k - 1, k - 1, k, k + 1); }
   }
   const gAcqua = new THREE.BufferGeometry();
@@ -437,7 +442,7 @@ export function creaTerreno(scena, qualita) {
   const acqua = new THREE.Mesh(gAcqua, new THREE.MeshStandardMaterial({ color: 0x4d6a63, roughness: 0.16, metalness: 0.35, normalMap: onde, normalScale: new THREE.Vector2(0.35, 0.35) }));
   acqua.receiveShadow = true;
   const pAcqua = new THREE.Group(); pAcqua.add(acqua); gruppo.add(pAcqua);
-  pezzi.push({ p: pAcqua, s: FIUME, meta: 32 });
+  pezzi.push({ p: pAcqua, s: FIUME, meta: 32, suolo: true });
 
   const citta = creaCitta(gruppo, matRilievi, grana, rovine);
 
@@ -446,6 +451,8 @@ export function creaTerreno(scena, qualita) {
     campi: passi.campi, marce: passi.marce,
     libero: (x, s) => (s > CITTA.da && s < CITTA.a ? citta.userData.tronchi.every((t) => Math.hypot(t.x - x, t.s - s) > 0.7) : passi.passa(x, s)),  // dove si può camminare
     torri: voci.flatMap((v, i) => v.filter((q) => q.campana).map((q) => ({ x: q.x, s: (i + 0.5) * PROFONDO - q.z }))),  // per i collaudi: i campanili costruiti davvero
+    // per i collaudi: fin dove arriva la campagna disegnata adesso, di lato e in fondo
+    esteso() { piano.computeBoundingBox(); return [piano.boundingBox.max.x, Math.max(0, ...pezzi.filter((q) => q.suolo && q.p.visible).map((q) => q.meta - q.p.position.z))]; },
     tutti(si) { for (const { p } of pezzi) p.visible = si; citta.visible = si; },
     // lontano: fin dove si vede (di più quando si guarda da dietro la navicella)
     aggiorna(scorrimento, tempo = 0, lontano = 122, ombre = 1e9) {  // ombre: oltre, case e alberi non ne fanno
@@ -453,12 +460,13 @@ export function creaTerreno(scena, qualita) {
       citta.position.z = -fc;
       citta.visible = fc + mezza > -32 && fc - mezza < lontano + 32;
       for (const c of citta.children) if (c.userData.meta) { const f = fc + c.userData.s; c.visible = f + c.userData.meta > 2 && f - c.userData.meta < lontano; }
-      for (const { p, sopra, s, meta } of pezzi) {
+      const fondo = lontano > 150 ? ORIZZONTE : lontano;  // guardando avanti il suolo arriva alla foschia, case e alberi si fermano prima
+      for (const { p, sopra, s, meta, suolo } of pezzi) {
         const f = giro(s - scorrimento + 60) - 60;
         p.position.z = -f;
         if (sopra) sopra.castShadow = f - meta < ombre;
         const vero = scorrimento + f;
-        p.visible = f + meta > 2 && f - meta < lontano && !(vero > CITTA.da && vero < CITTA.a);
+        p.visible = f + meta > 2 && f - meta < (suolo ? fondo : lontano) && !(vero > CITTA.da && vero < CITTA.a);
       }
       rovine.ripristina();
       onde.offset.set(tempo * 0.035, tempo * 0.012);

@@ -39,6 +39,7 @@ Regola di fondo: `mondo.js` non importa mai grafica o suoni. Comunica solo con l
 - Il giro lungo (200 semi) sta su GitHub: `gh workflow run collaudi.yml`.
 - Python dei collaudi: `.venv/bin/python` (playwright 1.60.0, fuori da git). Chrome non parte dentro il recinto di sicurezza dei comandi: questi collaudi si lanciano fuori.
 - `strumenti/ascolta.py`: registra i suoni del gioco in `ascolto/`, da far sentire ad Ale.
+- `python3 strumenti/gioca.py`: il gioco dalla cartella locale, su http://127.0.0.1:8123 (con un doppio clic su `index.html` Chrome blocca i moduli).
 - `strumenti/foto.py`: foto di un momento scelto, sulla scheda vera.
 - `tests/scheda.py . [altra copia]`: costo di un'immagine sulla scheda vera, confrontabile fra due versioni (ultimi valori in `docs/STATO.md`; il limite è 16,7). Si rifà quando cambia la grafica.
 - `tests/prova_t.py . [altra copia]`: il tasto T in automatico sulla scheda vera, per confrontare due versioni (segna meno di quello di Ale).

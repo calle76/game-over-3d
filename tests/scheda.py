@@ -21,6 +21,7 @@ with sync_playwright() as p:
       return `${nome}: ${t.length} immagini, mediana ${v(.5)} ms, 95% ${v(.95)}, max ${v(1)}; peggiori (ms@secondo/quota) `+q.slice(-5).map(x=>x[0].toFixed(0)+'@'+x[1]+'/'+x[2]).join(' ');};
      let r=await giro('livello',20,()=>true);
      if(G.portaAlCastello){G.inizia(11);G.mondo.immortale=true;G.portaAlCastello(410);G.avanza(1);r+=' || '+await giro('viale e castello',25,()=>!G.mondo.castello.fatto);}
+     if(G.portaAlBoss){G.inizia(11);G.mondo.immortale=true;G.portaAlBoss();G.mondo.ufo.arma=1;r+=' || '+await giro('boss',15,()=>G.mondo.boss?.fase!=='cade');}
      return r}'''))
     print('  punti cambiati dall\'aria calda sulla scheda vera (0 = non si vede):',g.evaluate('''()=>{const G=__gioco,v=G.vista;if(!v.calore)return 'non c\\'è';G.inizia(11);G.mondo.immortale=true;G.avanza(60,false);
      const c=document.querySelector('#tela'),gl=c.getContext('webgl2'),W=c.width,H=c.height,foto=(si)=>{v.calore.velo.visible=si;v.disegna();const a=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,a);return a;};

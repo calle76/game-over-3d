@@ -436,6 +436,9 @@ export function creaVista(tela, qualita = 'media') {
     segue = VOLI[m.volo].ala ? segue + (u.x - segue) * (1 - Math.exp(-dt / 0.14)) : u.x;
     camera.position.set(Math.max(-LATO_MAX, Math.min(LATO_MAX, segue)) + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
+    // nebbia ferrarese contro il boss: si vede lontano, e copre il punto dove alberi e case cominciano (idea di Ale)
+    const nebbia = m.boss ? quanto : 0;
+    scena.fog.near = 90 - 35 * nebbia; scena.fog.far = 370 - 95 * nebbia;
     orizzonte.visible = quanto > 0;
     if (quanto > 0) {
       // dietro e un po' sopra la navicella, guardando le mura
@@ -470,7 +473,7 @@ export function creaVista(tela, qualita = 'media') {
     aggiorna, effetti, ufo, calore,
     get vita() { return vita; },
     get persone() { return persone; },
-    libero: terreno.libero,
+    libero: terreno.libero, esteso: terreno.esteso,
     get mirino() { return mirino.position; },
     get guida() { return guida.visible ? guida.position : null; },
     // dove cade un punto sullo schermo: da -1 a 1 (per i collaudi)

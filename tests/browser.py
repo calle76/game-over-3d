@@ -316,6 +316,8 @@ with sync_playwright() as p:
         picco = pagina.evaluate("() => { const g = __gioco, m = g.mondo; let n = 0; for (let i = 0; i < 400 && m.boss?.fase !== 'cade'; i++) { g.avanza(12, true); n = Math.max(n, g.vista.info().triangoli); } return n; }")
         controlla(0 < picco < 90000, f'peso del boss nei limiti per tutto il duello ({picco})')
         controlla(stato("m.boss.fase === 'cade'"), 'il pilota abbatte il boss')
+        esteso = pagina.evaluate('__gioco.vista.esteso()')
+        controlla(esteso[0] >= 300 and esteso[1] >= 320, f'col boss la campagna arriva alla foschia, di lato e in fondo {esteso}')
         pagina.evaluate("__gioco.avanza(110)"); foto('35-boss-cade')
         # Chi è in alto trova il mondo fermo e il conto alla rovescia
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(425); Object.assign(__gioco.mondo.ufo, { quota: 'alta', y: 34 }); __gioco.mondo.immortale = true; __gioco.avanza(200, false)"); foto('17-attesa-in-alto')
