@@ -1,7 +1,8 @@
-// BOSS DI FERRARA: bombardiere quadrimotore del 1946 col reattore rosso sul dorso. Facile apposta, con poche armi.
+// BOSS DI FERRARA: bombardiere quadrimotore del 1946 col reattore rosso sul dorso, armato dappertutto.
 // Un duello a passaggi, come una giostra: carica di fronte sparando, ci sfiora (o ci si scontra), ci risupera da sopra
 // col reattore scoperto, si allontana, vira e torna. Qui le regole, senza grafica (gira anche in Node); lo disegna
-// boss-disegno.js. Radar e antenna distrutti a terra lo fanno arrivare già indebolito.
+// boss-disegno.js. Davanti cannone e cannoncini; dietro due torrette e i razzi. Radar, deposito e antenna distrutti a terra
+// lo fanno arrivare già indebolito, mai disarmato.
 import { BOSS as B, VELOCITA_TERRENO } from './regole.js';
 
 const liscio = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -10,16 +11,16 @@ const fra = (v, a, b) => Math.max(a, Math.min(b, v));
 // fase: attesa, arriva, combatte, poi cade o ritira. passo, mentre combatte: carica, dietro, sorpasso, virata.
 // giro: dove guarda il muso (0 come noi, pi greco verso di noi).
 export function creaBoss(obiettivi, richiesti) {
-  const senzaRadar = obiettivi.radar >= richiesti, senzaAntenna = obiettivi.antenna >= richiesti, f = B.carica.da + B.carica.velocita * B.annuncia;
+  const senzaRadar = obiettivi.radar >= richiesti, senzaDeposito = obiettivi.deposito >= richiesti, senzaAntenna = obiettivi.antenna >= richiesti, f = B.carica.da + B.carica.velocita * B.annuncia;
   return {
     fase: 'attesa', passo: 'carica', t: 0, tp: 0, giri: 0, dentro: false, finito: false, x: 0, y: 36, f, vx: 0, vy: 0, vf: 0, giro: Math.PI, lato: -1, piega: 0,
-    stretta: B.campo.xMax, cadeVerso: 1, aTerra: false, urtato: false, senzaRadar, senzaAntenna, ritiro: B.ritiro, mira: null,
+    stretta: B.campo.xMax, cadeVerso: 1, aTerra: false, urtato: false, lanci: [], senzaRadar, senzaDeposito, senzaAntenna, ritiro: B.ritiro, mira: null,
     parti: B.parti.map((p) => { const hp = Math.round(p.hp * (senzaAntenna ? B.fragile : 1)); return { ...p, hp, tutti: hp, giu: false, spara: p.prima, punta: false, quando: -9, preso: 0, x: p.dx, y: 36, f, vx: 0, vy: 0, velocita: 0, rotta: 'boss' }; }),
   };
 }
 
-// Di fronte si vedono le armi; il reattore è riparato dal muso, e si colpisce solo quando ci ha superato.
-const esposto = (b, p) => (p.nome === 'reattore' ? b.passo === 'sorpasso' && b.f > B.sorpasso.scoperto : b.passo === 'carica' && b.f > B.campo.f + 20);
+// Di fronte si vedono le armi del muso; il reattore e le armi di coda si colpiscono solo quando ci ha superato.
+const esposto = (b, p) => (p.nome === 'reattore' || p.dietro ? b.passo === 'sorpasso' && b.f > B.sorpasso.scoperto : b.passo === 'carica' && b.f > B.campo.f + 20);
 export const daColpire = (b) => b.parti.filter((p) => !p.giu && esposto(b, p));
 
 // azioni: { evento, raccogli, urta } di chi tiene la partita. b.finito dice che il livello può chiudersi.
@@ -29,7 +30,7 @@ export function muoviBoss(m, dt, azioni) {
   if (b.fase === 'attesa') {  // si aspetta che la navicella sia in alto
     if (u.quota !== 'alta' || u.passaggio) return;
     Object.assign(b, { fase: 'arriva', t: 0, dentro: true, stretta: Math.max(B.campo.xMax, Math.abs(u.x)) });
-    evento('boss', { senzaRadar: b.senzaRadar, senzaAntenna: b.senzaAntenna });
+    evento('boss', { senzaRadar: b.senzaRadar, senzaDeposito: b.senzaDeposito, senzaAntenna: b.senzaAntenna });
   }
   b.stretta = Math.max(B.campo.xMax, b.stretta - 18 * dt);
   const prima = { x: b.x, y: b.y, f: b.f };
@@ -57,9 +58,30 @@ export function muoviBoss(m, dt, azioni) {
   if (b.fase !== 'combatte') return;
   colpisci(m, b, azioni);
   if (b.fase !== 'combatte') return;
-  scegliMira(b, u);
-  const spari = b.passo === 'carica' && b.f < B.spara.da && b.f > B.spara.a;
-  for (const p of b.parti) { if (spari && p.pausa && !p.giu) spara(m, b, p, dt, evento); else p.punta = false; }
+  muoviRazzi(m, b, dt, evento);
+  scegliMira(m, b);
+  const davanti = b.passo === 'carica' && b.f < B.spara.da && b.f > B.spara.a, dietro = b.passo === 'sorpasso' && b.f > B.coda.da;
+  for (const p of b.parti) { if ((p.dietro ? dietro : davanti) && p.pausa && !p.giu) spara(m, b, p, dt, evento); else p.punta = false; }
+}
+
+// Partono a turno dalle due ali, curvano verso la navicella, negli ultimi istanti tirano dritto. Un colpo solo li abbatte, e non è un atto ostile.
+function muoviRazzi(m, b, dt, evento) {
+  const u = m.ufo, Z = B.razzi;
+  while (b.passo === 'virata' && b.lanci.length && b.tp >= b.lanci[0].quando) {
+    const { p } = b.lanci.shift();
+    if (b.giri === 1 && !b.visti) { b.visti = true; evento('comunicato', { testo: 'RAZZI! ABBATTILI O SCANSATI ALL\'ULTIMO', tono: 'male' }); }
+    m.colpiNemici.push({ razzo: true, rotta: 'boss', nome: 'razzo', largo: Z.largo, velocita: Z.velocita, x: p.x, y: p.y, f: p.f - 2, vx: Math.sign(p.dx) * 7, vy: 3, vf: -Z.velocita });
+    evento('razzo', { x: p.x });
+  }
+  const forza = Z.sterza * (b.senzaRadar ? B.cieco : 1) * dt;
+  for (const c of m.colpiNemici) {
+    if (!c.razzo) continue;
+    const resta = (c.f - u.f) / Z.velocita;
+    if (resta > Z.fissa) { c.vx += fra((u.x - c.x) / resta - c.vx, -forza, forza); c.vy += fra((u.y - c.y) / resta - c.vy, -forza, forza); }
+    const k = m.colpi.find((q) => !q.usato && Math.abs(q.x - c.x) < Z.largo && Math.abs(q.y - c.y) < 2 && Math.abs(q.f - c.f) < 2);
+    if (k) { k.usato = c.usato = true; m.punti += Z.punti; evento('razzoGiu', { x: c.x, y: c.y, f: c.f }); }
+  }
+  m.colpi = m.colpi.filter((c) => !c.usato); m.colpiNemici = m.colpiNemici.filter((c) => !c.usato);
 }
 
 // A partita persa tutto si ferma, ma un aereo che riempie lo schermo non può restare appeso: tira dritto e passa.
@@ -67,18 +89,21 @@ export function prosegui(b, dt) { b.mira = null; for (const p of b.parti) p.punt
 
 function cambia(b, passo) {
   b.passo = passo; b.tp = 0;
-  if (passo === 'carica') { b.urtato = false; b.giri++; for (const p of b.parti) p.spara = p.prima; }
+  if (passo === 'carica') { b.urtato = false; b.giri++; }
+  if (passo === 'carica' || passo === 'sorpasso') for (const p of b.parti) p.spara = p.prima;
+  // i primi della lista partono subito, da un'ala e dall'altra
+  if (passo === 'virata') { b.lanci = []; for (let i = 0; i < (b.senzaDeposito ? 1 : B.razzi.colonna); i++) for (const p of b.parti) if (p.nome.startsWith('razzi') && !p.giu) b.lanci.push({ p, quando: b.lanci.length * B.razzi.ogni }); }
 }
 
 const PASSI = {
-  // viene addosso: corregge la rotta fino a 'fissa', poi tira dritto. Senza radar non insegue: passa al centro.
+  // viene addosso: corregge la rotta fino a 'fissa', poi tira dritto. Senza radar insegue piano, e si scansa meglio.
   carica(m, b, dt, { evento, urta }) {
     const u = m.ufo, C = B.carica, prima = b.f, insegue = b.f > C.fissa;
     b.f -= C.velocita * dt; b.giro = -b.lato * Math.PI;
-    if (insegue && b.f <= C.fissa && b.giri < 3) evento('comunicato', { testo: b.senzaRadar ? 'SENZA RADAR NON TI VEDE: PASSA AL CENTRO' : 'TI VIENE ADDOSSO: SPOSTATI, MEGLIO IN SU O IN GIÙ', tono: 'male' });
-    const mx = b.senzaRadar ? 0 : fra(u.x, -C.x, C.x), my = b.senzaRadar ? 35.5 : fra(u.y, C.yMin, C.yMax), molla = 1 - Math.exp(-dt * 5);
-    b.sx = (b.sx || 0) + ((insegue ? fra((mx - b.x) * 2, -C.laterale, C.laterale) : 0) - (b.sx || 0)) * molla;
-    b.sy = (b.sy || 0) + ((insegue ? fra((my - b.y) * 2, -5, 5) : 0) - (b.sy || 0)) * molla;
+    if (insegue && b.f <= C.fissa && b.giri < 3) evento('comunicato', { testo: b.senzaRadar ? 'SENZA RADAR TI INSEGUE MALE: SPOSTATI' : 'TI VIENE ADDOSSO: SPOSTATI, MEGLIO IN SU O IN GIÙ', tono: 'male' });
+    const mx = fra(u.x, -C.x, C.x), my = fra(u.y, C.yMin, C.yMax), cieco = b.senzaRadar ? B.cieco : 1, lx = C.laterale * cieco, ly = 5 * cieco, molla = 1 - Math.exp(-dt * 5);
+    b.sx = (b.sx || 0) + ((insegue ? fra((mx - b.x) * 2, -lx, lx) : 0) - (b.sx || 0)) * molla;
+    b.sy = (b.sy || 0) + ((insegue ? fra((my - b.y) * 2, -ly, ly) : 0) - (b.sy || 0)) * molla;
     b.x += b.sx * dt; b.y += b.sy * dt; b.piega = b.sx * 0.03;
     const dx = Math.abs(b.x - u.x), dy = Math.abs(b.y - u.y), df = Math.abs(b.f - u.f);
     // fusoliera lunga e stretta, ali larghe e sottili
@@ -126,9 +151,11 @@ const PASSI = {
 };
 
 // La parte più in linea col muso; chi è già agganciato si tiene un po' di più.
-function scegliMira(b, u) {
+// Mentre vira, senza niente di scoperto, si agganciano i suoi razzi.
+function scegliMira(m, b) {
+  const u = m.ufo, parti = daColpire(b), scelte = parti.length ? parti : m.colpiNemici.filter((c) => c.razzo && c.f > u.f + 6);
   const storto = (p) => Math.abs(p.x - u.x) / ((p.largo + 1) * (p === b.mira ? 1.3 : 1));
-  b.mira = daColpire(b).filter((p) => storto(p) < 1).sort((p, q) => storto(p) - storto(q))[0] || null;
+  b.mira = scelte.filter((p) => storto(p) < 1).sort((p, q) => storto(p) - storto(q))[0] || null;
 }
 
 function spara(m, b, p, dt, evento) {
@@ -137,11 +164,11 @@ function spara(m, b, p, dt, evento) {
   // Col radar prende la mira, e si vede: la spia si accende prima del colpo.
   p.punta = centrale && !b.senzaRadar && p.spara < B.avviso;
   if (p.spara > 0) return;
-  p.spara = p.pausa * (centrale && b.senzaRadar ? B.lento : 1) * (m.attiOstili ? 1 : 1 + B.calma * (1 - Math.max(0, b.ritiro) / B.ritiro));
-  const f = p.f - 2, t = (f - u.f) / B.colpo;
-  // Senza radar tira a caso davanti a sé. I cannoncini tirano sempre dritto.
-  const meta = b.senzaRadar ? { x: p.x + (centrale ? (m.caso() - 0.5) * 16 : 0), y: B.campo.yMin + m.caso() * (B.campo.yMax - B.campo.yMin) } : { x: centrale ? u.x : p.x, y: u.y };
-  for (const k of centrale ? [-B.ventaglio, 0, B.ventaglio] : [0]) m.colpiNemici.push({ x: p.x, f, y: p.y, vx: (meta.x + k - p.x) / t, vy: (meta.y - p.y) / t, vf: -B.colpo });
+  p.spara = p.pausa * (centrale && b.senzaRadar ? B.lento : 1) * (!centrale && b.senzaDeposito ? B.scarso : 1) * (m.attiOstili ? 1 : 1 + B.calma * (1 - Math.max(0, b.ritiro) / B.ritiro));
+  const colpo = p.dietro ? B.coda.colpo : B.colpo, f = p.f - 2, t = (f - u.f) / colpo, errore = (k) => (centrale && b.senzaRadar ? (m.caso() - 0.5) * B.sbaglia[k] : 0);
+  // Senza radar il cannone tira verso di noi ma sbaglia. Nelle torrette c'è un mitragliere, che vede da sé. I cannoncini tirano sempre dritto.
+  const meta = { x: (centrale || p.dietro ? u.x : p.x) + errore(0), y: u.y + errore(1) };
+  for (const k of centrale ? [-B.ventaglio, 0, B.ventaglio] : [0]) m.colpiNemici.push({ x: p.x, f, y: p.y, vx: (meta.x + k - p.x) / t, vy: (meta.y - p.y) / t, vf: -colpo });
   evento('sparoNemico', { x: p.x });
 }
 
@@ -158,6 +185,8 @@ function colpisci(m, b, { evento, raccogli }) {
     p.giu = true; p.punta = false; m.punti += p.punti;
     evento('bossPezzo', { nome: p.nome, x: p.x, y: p.y, f: p.f });
     if (p.nome === 'cannone') { evento('comunicato', { testo: 'CANNONE DISTRUTTO: ORA LA CARICA FA MENO PAURA', tono: 'avviso' }); if (m.ufo.danni.applicati.length) raccogli({ tipo: 'riparazione' }); }
+    if (p.nome.startsWith('torretta') || p.nome.startsWith('razzi')) evento('comunicato', { testo: p.nome.startsWith('torretta') ? 'TORRETTA DISTRUTTA' : 'LANCIARAZZI DISTRUTTO', tono: 'avviso' });
+    if (p.dietro && m.ufo.arma < 3) raccogli({ tipo: 'arma' });  // chi è arrivato con un'arma debole se la rifà qui, se no il duello non finisce più
     if (p.nome === 'reattore') {
       Object.assign(b, { fase: 'cade', t: 0, mira: null, slancio: { vx: b.vx, vy: b.vy, vf: b.vf }, cadeVerso: b.x < 0 ? 1 : -1 }); m.colpiNemici = [];
       evento('bossCade', { x: b.x, y: b.y, f: b.f }); evento('comunicato', { testo: 'BOMBARDIERE ABBATTUTO', tono: 'bene' });
@@ -173,8 +202,8 @@ export function avvisoBoss(m) {
   if (!b || m.finita) return null;
   if (b.fase === 'attesa') return { titolo: 'BOMBARDIERE PESANTE', testo: 'TI STA PIOMBANDO ADDOSSO: SI SALE' };
   if (b.fase !== 'arriva' && !(b.fase === 'combatte' && b.t < 0.5)) return null;
-  const manca = [b.senzaRadar && 'RADAR DISTRUTTO: SPARA A CASO', b.senzaAntenna && 'ANTENNA DISTRUTTA: CORAZZA A PEZZI'].filter(Boolean);
-  return { titolo: 'BOMBARDIERE PESANTE', testo: manca.join('\n') || 'RADAR E ANTENNA FUNZIONANO: È AL COMPLETO' };
+  const manca = [b.senzaRadar && 'MIRA MALE', b.senzaDeposito && 'POCHE MUNIZIONI', b.senzaAntenna && 'CORAZZA A PEZZI'].filter(Boolean);
+  return { titolo: manca.length ? 'BOMBARDIERE INDEBOLITO' : 'BOMBARDIERE PESANTE', testo: manca.join('\n') || 'È AL COMPLETO' };
 }
 export function statoBoss(m) {
   const b = m.boss;

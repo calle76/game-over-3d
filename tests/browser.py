@@ -256,15 +256,17 @@ with sync_playwright() as p:
         scheletro = lambda: pagina.evaluate("() => { let g = __gioco.vista.ufo.gruppo, n = 0; while (g.parent) g = g.parent; g.traverseVisible((o) => { if (o.isMesh) n = (n * 31 + (o.geometry.attributes.position?.count || 0)) | 0; }); return n; }")
         fino = lambda quando: pagina.evaluate("() => { const g = __gioco, m = g.mondo; for (let i = 0; i < 3000 && !(m.boss && (%s)); i++) g.avanza(1, false, undefined, false, true); g.avanza(1, false); }" % quando)
         aspetti = []
-        for nome, siti in (('intatto', '{}'), ('senza-radar', '{ radar: 3 }'), ('senza-antenna', '{ antenna: 3 }')):
+        for nome, siti in (('intatto', '{}'), ('senza-radar', '{ radar: 3 }'), ('senza-deposito', '{ deposito: 3 }'), ('senza-antenna', '{ antenna: 3 }')):
             pagina.evaluate(f"__gioco.inizia(11); __gioco.mondo.immortale = true; __gioco.portaAlBoss({siti}); __gioco.mondo.ufo.y = 40"); fino("m.boss.fase === 'arriva' && m.boss.f < 165")
-            if nome != 'intatto': controlla('DISTRUTT' in pagina.locator('#allarme').inner_text(), f'boss {nome}: lo schermo dice che cosa gli manca')
+            if nome != 'intatto': controlla('INDEBOLITO' in pagina.locator('#allarme').inner_text(), f'boss {nome}: lo schermo dice che cosa gli manca')
             fino("m.boss.passo === 'carica' && m.boss.f < 55"); foto(f'34-boss-{nome}'); aspetti.append(scheletro())
-        controlla(len(set(aspetti)) == 3, 'radar e antenna distrutti si vedono sul boss')
+        controlla(len(set(aspetti)) == 4, 'radar, deposito e antenna distrutti si vedono sul boss')
         for nome, quando in (('sorpasso', "m.boss.passo === 'sorpasso' && m.boss.f > 50"), ('virata', "m.boss.passo === 'virata' && m.boss.arco > 1")):
             fino(quando); foto(f'34-boss-{nome}')
             sx, sy = pagina.evaluate('(() => { const g = __gioco, b = g.mondo.boss; return g.vista.sulloSchermo(b.x, b.y, b.f); })()')
             controlla(abs(sx) < 1 and abs(sy) < 0.95, f'{nome}: il boss sta nello schermo ({sx:.2f}, {sy:.2f})')
+        fino("m.boss.passo === 'virata' && m.colpiNemici.filter((c) => c.razzo).length > 3"); foto('34-boss-razzi')
+        controlla(stato("m.colpiNemici.filter((c) => c.razzo).length") == 4, 'nella virata volano quattro razzi')
         for x, y in ((0, 35), (21, 41), (-21, 30)):
             sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; for (let k = 0; k < 40; k++) {{ u.x = {x}; u.y = {y}; g.avanza(1, false, undefined, false, k < 39); }} return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
             controlla(abs(sx) < 0.8 and abs(sy) < 0.9, f'contro il boss la navicella sta nello schermo ({sx:.2f}, {sy:.2f})')

@@ -194,6 +194,8 @@ export function creaVista(tela, qualita = 'media') {
       } else if (e.tipo === 'bossPezzo') {
         effetti.esplosione(e.x, e.y, -e.f, 1.8); effetti.frammenti(e.x, e.y, -e.f, 10, [0x565c3c, 0x2a2825, 0x8d949a], { spinta: 12, su: 9, grandi: 0.7, vz: 8, fuma: 4 });
         effetti.suoni.push('schianto', 'botta'); tremito = Math.max(tremito, 0.9);
+      } else if (e.tipo === 'razzoGiu') {
+        effetti.esplosione(e.x, e.y, -e.f, 0.9); effetti.suoni.push('schianto');
       } else if (e.tipo === 'bossCade') {
         // il reattore cede: un lampo, poi i pezzi
         for (let i = 0; i < 4; i++) dopo.push([i * 0.14, () => effetti.esplosione(e.x + (i % 2 ? 2 : -2) * i, e.y + 2, -e.f, 2.6)]);
@@ -396,7 +398,7 @@ export function creaVista(tela, qualita = 'media') {
     for (const c of m.colpi) if (visto(c)) (c.danno > 1 ? rossi : normali).push(c);
     disegnaColpi([nostri], normali);
     disegnaColpi([forti], rossi);
-    disegnaColpi([loro], m.colpiNemici.filter(visto), false);
+    disegnaColpi([loro], m.colpiNemici.filter((c) => !c.razzo && visto(c)), false);
     effetti.aggiorna(dt);
 
     // ---- Telecamera e sole ----

@@ -29,7 +29,7 @@ function duello(m, pacifista) {
     if (t < -0.05 || t > 1.2) continue;
     // conta dove lo porterà lo slancio, non dove si trova
     const sx = u.x + u.vx * Math.min(t, 0.5) * 0.6 - (c.x + c.vx * t), sy = u.y - (c.y + c.vy * t);
-    if (Math.abs(sx) < 3.2 && Math.abs(sy) < 3) { dx += (sx >= 0 ? 1 : -1) * 12; df += (sy >= 0 ? 1 : -1) * 0.8; }
+    if (Math.abs(sx) < 3.2 && Math.abs(sy) < 3) { dx += (sx >= 0 ? 1 : -1) * (Math.abs(u.x) > 18 && sx * u.x > 0 ? -12 : 12); df += (sy >= 0 ? 1 : -1) * 0.8; }
   }
   const taglia = (v) => Math.max(-1, Math.min(1, v));
   return { dx: taglia(dx * 0.6), df: taglia(df), fuoco: !pacifista && b.fase === 'combatte', quota: false, bomba: false };

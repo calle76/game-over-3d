@@ -76,16 +76,26 @@ export const BOSS = {
   urto: 5,                                               // quanto si ammacca lui se ci si scontra
   parti: [
     { nome: 'cannone', dx: 0, dy: -2.8, df: 12, hp: 16, punti: 500, largo: 2.8, alto: 5, pausa: 0.8, prima: 0.2 },
-    { nome: 'sinistro', dx: -8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1.3, prima: 0.9 },
-    { nome: 'destro', dx: 8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1.3, prima: 1.4 },
-    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 75, punti: 3000, largo: 2.8, alto: 5 },
+    { nome: 'sinistro', dx: -8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1, prima: 0.5 },
+    { nome: 'destro', dx: 8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1, prima: 0.8 },
+    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 100, punti: 3000, largo: 2.8, alto: 5 },
+    // le armi di coda: sparano all'indietro quando ci ha superato, e si colpiscono insieme al reattore
+    { nome: 'torretta sinistra', dietro: true, dx: -10.3, dy: 1.2, df: 0, hp: 8, punti: 300, largo: 1.9, alto: 5, pausa: 1.3, prima: 0.2 },
+    { nome: 'torretta destra', dietro: true, dx: 10.3, dy: 1.2, df: 0, hp: 8, punti: 300, largo: 1.9, alto: 5, pausa: 1.3, prima: 0.85 },
+    { nome: 'razzi sinistri', dietro: true, dx: -13.9, dy: 1, df: -1, hp: 6, punti: 300, largo: 1.7, alto: 5 },
+    { nome: 'razzi destri', dietro: true, dx: 13.9, dy: 1, df: -1, hp: 6, punti: 300, largo: 1.7, alto: 5 },
   ],
+  coda: { da: 46, colpo: 36 },     // le torrette sparano da qui in poi, con colpi più lenti: c'è meno strada per vederli
+  // i razzi partono mentre si allontana per virare: curvano verso di noi e a 'fissa' secondi dall'arrivo tirano dritto. Si abbattono.
+  razzi: { colonna: 2, ogni: 0.4, velocita: 30, sterza: 24, fissa: 0.9, punti: 50, largo: 1.6 },
   colpo: 52,                       // i suoi proiettili: più veloci di lui, se no li raggiungerebbe
   ventaglio: 11, avviso: 0.4,      // quanto si aprono i tre colpi del cannone, e per quanto si vede che prende la mira
-  raffica: 2,                      // danno massimo di una raffica: con l'arma 5 cadrebbe in un passaggio
+  raffica: 3,                      // danno massimo di una raffica: con l'arma 5 cadrebbe in un passaggio
   stringe: 0.08,                   // il ventaglio delle armi 3 e 4 si chiude sulla parte agganciata: se no varrebbero meno della 2
   calma: 1.5,                      // chi non spara mai lo vede rallentare il fuoco, fino a tanto in più
-  lento: 1.4, fragile: 0.7,        // radar distrutto: cannone più lento; antenna distrutta: 30% di resistenza in meno
+  // I bersagli a terra lo depotenziano, non lo disarmano (regola di Ale): ogni arma continua a sparare.
+  // radar: cannone più lento e impreciso, insegue e guida i razzi a un terzo; deposito: torrette e cannoncini più lenti, metà razzi; antenna: 30% di resistenza in meno
+  lento: 1.4, sbaglia: [16, 8], cieco: 0.35, scarso: 1.6, fragile: 0.7,
 };
 
 // ---- La Terra impara: più si distrugge, più il giro dopo è duro. Chi non tocca niente non la sveglia. ----

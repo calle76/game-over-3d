@@ -19,11 +19,13 @@
 ## Gli obiettivi e il boss
 | Obiettivo | Quanti | Nel 2D | Nel 3D (proposta) |
 |---|---|---|---|
-| Radar | 3 su 4 | cannone centrale più lento | uguale, e il boss smette di mirare |
-| Deposito | 3 su 4 | torrette più lente. Il boss di Ferrara non le ha **apposta**: è il primo, facile e con poche armi | uguale: a Ferrara dà punti e bonus, sul boss conta dai livelli dopo. Il briefing lo dice chiaro |
+| Radar | 3 su 4 | cannone centrale più lento | cannone più lento e impreciso, insegue piano, i razzi curvano meno |
+| Deposito | 3 su 4 | torrette più lente (il boss di Ferrara non le aveva) | torrette e cannoncini più lenti, metà razzi |
 | Antenna | 3 su 4 | tutte le parti del boss con il 30% di resistenza in meno | uguale |
 | Totale a terra | 4, 7, 10 | riparazione, bombe, una vita in più | uguale |
 | Castello | 60 colpi d'arma aerea | punti | punti, e resta distrutto per tutta la partita |
+
+Regola di Ale: i bersagli distrutti **depotenziano** il boss, non lo **disarmano** mai. Ogni arma spara ancora, finché non la si abbatte in volo.
 
 Lo schermo mostra gli obiettivi spuntati, e all'arrivo del boss si vede che cosa gli manca: nel 2D l'effetto c'era ma era invisibile.
 

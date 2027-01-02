@@ -53,3 +53,6 @@
 | 2 gen 2027 | Il boss di Ferrara non va più limitato, perché ogni livello avrà un boss diverso: tutte le armi, e risponde a tutti i bersagli a terra, deposito compreso. Sostituisce «poche armi» e «che il deposito non lo tocchi non è un difetto» | Ale |
 | 2 gen 2027 | Campanili in campagna; il Duomo accanto al castello non si fa. Persone in città, plotoni, contadini | Ale |
 | 2 gen 2027 | Mixer dei suoni col tasto R: canali per famiglia di suoni, non uno per ogni suono (sarebbero più di trenta) | Ale il mixer, Claude il modo |
+| 2 gen 2027 | Coi bersagli a terra distrutti, anche tutti, il boss è depotenziato, non disarmato | Ale |
+| 2 gen 2027 | Torrette e razzi in coda, che sparano nel sorpasso e nella virata: prima lì non succedeva niente. Tetto per raffica da 2 a 3 e reattore da 75 a 100: tre giri intero, due indebolito | Claude, da confermare giocando |
+| 2 gen 2027 | Le persone scappano e si buttano a terra, non vengono mai colpite | Ale, su proposta di Claude |

@@ -910,7 +910,7 @@ const duello = (obiettivi = {}, stato = {}) => { const m = creaMondo({ seme: 4 }
 const parte = (m, nome) => m.boss.parti.find((p) => p.nome === nome);
 // si va fino al momento in cui quella parte è scoperta: le armi in carica, il reattore nel sorpasso
 const finoA = (m, passo_, f) => finche(m, () => m.boss.fase !== 'combatte' || (m.boss.passo === passo_ && (passo_ === 'carica' ? m.boss.f < f : m.boss.f > f)));
-const scopri = (m, nome) => (nome === 'reattore' ? finoA(m, 'sorpasso', 36) : finoA(m, 'carica', 95));
+const scopri = (m, nome) => (nome === 'reattore' || parte(m, nome).dietro ? finoA(m, 'sorpasso', 36) : finoA(m, 'carica', 95));
 const spariA = (m, nome, n = 1, danno = 1) => { for (let i = 0; i < n; i++) { const p = parte(m, nome); p.quando = -9;  // ogni colpo vale come una raffica a sé
   m.colpi.push({ x: p.x, f: p.f, y: p.y, vx: 0, vf: 0, danno }); passo(m, FERMO, 1 / 60); } };
 const abbattiBoss = (m) => { scopri(m, 'reattore'); for (let i = 0; i < 200 && !parte(m, 'reattore').giu; i++) spariA(m, 'reattore'); };
@@ -955,13 +955,13 @@ test('boss: in carica insegue fino a metà strada, poi tira dritto e c\'è il te
   const m = duello(); let quando = 0, t = 0; m.ufo.x = 12; finoA(m, 'carica', R.BOSS.carica.fissa); assert.ok(Math.abs(m.boss.x - 12) < 3, `ha inseguito fino a ${m.boss.x}`);
   const x = m.boss.x; m.ufo.x = -18; while (m.boss.f > m.ufo.f) { passo(m, FERMO, 1 / 60); t += 1 / 60; } assert.ok(Math.abs(m.boss.x - x) < 3 && t > 1.5, `${m.boss.x} dopo ${t}`);
   for (const dove of [-14, 14]) { const g = duello(); g.ufo.x = dove; finche(g, () => g.boss.giri === 2); finoA(g, 'carica', R.BOSS.carica.fissa); assert.ok(Math.abs(g.boss.x - dove) < 3, `al secondo giro, con noi a ${dove}, passa a ${g.boss.x}`); }
-  const s = duello({ radar: 3 }); s.ufo.x = 12; finoA(s, 'carica', R.BOSS.carica.fissa); assert.ok(Math.abs(s.boss.x) < 3, 'senza radar non insegue');
+  const s = duello({ radar: 3 }); s.ufo.x = 12; finoA(s, 'carica', R.BOSS.carica.fissa); assert.ok(s.boss.x > 2 && s.boss.x < 9, `senza radar insegue, ma piano: ${s.boss.x}`);
 });
 
 test('boss: un proiettile preso poco prima non fa passare attraverso l\'aereo; chi è appena tornato invece è protetto', () => {
   const dove = (stato) => { const m = duello(); finoA(m, 'carica', 50); m.colpiNemici = []; Object.assign(m.ufo, stato); m.ufo.y = m.boss.y; let f = null; while (m.boss.passo === 'carica') { m.ufo.y = m.boss.y; m.colpiNemici = []; passo(m, FERMO, 1 / 60); if (m.eventi.some((e) => e.scontro)) f = m.boss.f; } return f; };
   const f = dove({ invulnerabile: 1.5, rinata: false }); assert.ok(f > R.BOSS.campo.f + 8, `scontro col boss a ${f}: deve essere il muso`); assert.equal(dove({ invulnerabile: 3, rinata: true }), null);
-  const v = duello(); Object.assign(v.ufo, { invulnerabile: 0, rinata: false, vite: 1 }); v.ufo.danni.applicati = ['scudo', 'stabilizzatori', 'motore', 'arma', 'quota']; v.ufo.y = 35; while (!v.finita) passo(v, FERMO, 1 / 60);
+  const v = duello(); Object.assign(v.ufo, { invulnerabile: 0, rinata: false, vite: 1 }); v.ufo.danni.applicati = ['scudo', 'stabilizzatori', 'motore', 'arma', 'quota']; v.ufo.y = 35; while (!v.finita) { v.colpiNemici = []; passo(v, FERMO, 1 / 60); }
   assert.equal(v.esito, 'perduta'); const qui = v.boss.f; for (let i = 0; i < 60; i++) passo(v, FERMO, 1 / 60); assert.ok(v.boss.f < qui - 25, 'a partita persa il boss tira dritto, non resta appeso');
 });
 
@@ -970,19 +970,19 @@ test('boss: abbattuto non si ferma di colpo', () => {
   assert.ok(Math.abs(m.boss.vf - prima.vf) < 3 && Math.abs(m.boss.vy - prima.vy) < 3, `${JSON.stringify(prima)} poi ${m.boss.vf} ${m.boss.vy}`);
 });
 
-test('boss: una raffica forte toglie al massimo 2, e il cannone abbattuto ripara la navicella', () => {
+test('boss: una raffica forte toglie al massimo 3, e il cannone abbattuto ripara la navicella', () => {
   const m = duello(); scopri(m, 'cannone'); const c = parte(m, 'cannone'); m.ufo.danni.applicati = ['scudo'];
-  for (const dx of [-1, 0, 1]) m.colpi.push({ x: c.x + dx, f: c.f, y: c.y, vx: 0, vf: 0, danno: 2 }); passo(m, FERMO, 1 / 60); assert.equal(c.tutti - c.hp, 2);
+  for (const dx of [-1, 0, 1]) m.colpi.push({ x: c.x + dx, f: c.f, y: c.y, vx: 0, vf: 0, danno: 2 }); passo(m, FERMO, 1 / 60); assert.equal(c.tutti - c.hp, 3);
   spariA(m, 'cannone', 20, 2); assert.equal(m.ufo.danni.applicati.length, 0);
 });
 
-test('boss: antenna distrutta, tutte le parti il 30% più fragili; il deposito non conta', () => {
+test('boss: antenna distrutta, tutte le parti il 30% più fragili', () => {
   const hp = (o) => duello(o).boss.parti.map((p) => p.tutti), sano = hp({});
   assert.deepEqual(hp({ antenna: 3 }), sano.map((h) => Math.round(h * 0.7))); assert.deepEqual(hp({ antenna: 2 }), sano); assert.deepEqual(hp({ deposito: 4, radar: 4 }), sano);
 });
 
-test('boss: col radar mira e avvisa, senza spara più piano e a caso', () => {
-  const tiri = (o) => { const m = duello(o, { attiOstili: 1 }); m.boss.parti.forEach((p) => { if (p.nome === 'sinistro' || p.nome === 'destro') p.giu = true; }); let n = 0, vicini = 0, avvisi = 0;
+test('boss: col radar mira e avvisa, senza spara più piano e sbaglia', () => {
+  const tiri = (o) => { const m = duello(o, { attiOstili: 1 }); m.boss.parti.forEach((p) => { if (p.nome !== 'cannone' && p.nome !== 'reattore') p.giu = true; }); let n = 0, vicini = 0, avvisi = 0;
     for (let i = 0; i < 150 * 60; i++) { m.ufo.x = 15; const punta = parte(m, 'cannone').punta; passo(m, FERMO, 1 / 60); if (!m.eventi.some((e) => e.tipo === 'sparoNemico')) continue;
       n++; avvisi += punta; assert.ok(m.boss.passo === 'carica' && m.boss.f > R.BOSS.spara.a, 'spara solo venendoci addosso, e da lontano');
       const c = m.colpiNemici.at(-2), t = (c.f - m.ufo.f) / R.BOSS.colpo; assert.ok(t > 0.7, 'c\'è il tempo di schivare'); if (Math.abs(c.x + c.vx * t - 15) < 1.5 && Math.abs(c.y + c.vy * t - m.ufo.y) < 1.5) vicini++; } return { n, vicini, avvisi }; };
@@ -998,7 +998,7 @@ test('boss: chi non ha mai sparato lo vede ritirarsi dopo 3 minuti, mentre si al
 });
 
 test('boss: il mirino prende la parte in linea e i colpi sparati ci arrivano', () => {
-  for (const nome of ['cannone', 'sinistro', 'destro', 'reattore']) {
+  for (const nome of ['cannone', 'sinistro', 'destro', 'reattore', 'torretta sinistra', 'torretta destra', 'razzi sinistri', 'razzi destri']) {
     const m = duello(); scopri(m, nome); const p = parte(m, nome), c = { ...FERMO, fuoco: true };
     for (let i = 0; i < 105 && !p.giu; i++) { m.ufo.x = p.x; passo(m, c, 1 / 60); if (i === 20) assert.equal(m.boss.mira, p); } assert.ok(p.hp < p.tutti - 2 || p.giu, `${nome}: ${p.hp}`);
   }
@@ -1006,7 +1006,7 @@ test('boss: il mirino prende la parte in linea e i colpi sparati ci arrivano', (
 
 test('boss: all\'arrivo lo schermo dice che cosa gli manca, e poi quanto resiste', () => {
   const arriva = (o) => { const m = creaMondo({ seme: 4 }); portaAlBoss(m, o); finche(m, () => m.boss?.fase === 'arriva'); return avvisoBoss(m).testo; };
-  assert.match(arriva({}), /COMPLETO/); assert.match(arriva({ radar: 3 }), /RADAR DISTRUTTO/); assert.doesNotMatch(arriva({ radar: 3 }), /ANTENNA/); assert.match(arriva({ antenna: 4 }), /ANTENNA DISTRUTTA/);
+  assert.match(arriva({}), /COMPLETO/); assert.equal(arriva({ radar: 3 }), 'MIRA MALE'); assert.equal(arriva({ antenna: 4 }), 'CORAZZA A PEZZI'); assert.equal(arriva({ radar: 3, deposito: 3, antenna: 3 }), 'MIRA MALE\nPOCHE MUNIZIONI\nCORAZZA A PEZZI');
   const m = duello(); scopri(m, 'cannone'); assert.equal(avvisoBoss(m), null); assert.match(statoBoss(m), /^SI RITIRA FRA 2:5/); spariA(m, 'cannone'); assert.match(statoBoss(m), /^CANNONE ■/);
   abbattiBoss(m); assert.equal(statoBoss(m), '');
 });
@@ -1019,6 +1019,34 @@ test('boss: un\'arma più alta non è mai più debole', () => {
 test('boss: abbattuto si schianta a terra una volta, ben prima della fine', () => {
   const m = duello(); abbattiBoss(m); const ev = []; let quando = 0, t = 0; assert.equal(m.boss.fase, 'cade'); while (!m.finita && t < 20) { passo(m, FERMO, 1 / 60); t += 1 / 60; if (m.eventi.some((e) => e.tipo === 'bossTerra')) quando = t; ev.push(...m.eventi); assert.ok(m.boss.y > 0); }
   assert.equal(ev.filter((e) => e.tipo === 'bossTerra').length, 1); assert.ok(quando > 2 && t - quando > 2);
+});
+
+// quanto spara ogni arma in un giro intero, da quando carica a quando ricomincia
+const giroDiTiri = (o) => { const m = duello(o, { attiOstili: 1 }), n = { davanti: 0, dietro: 0, razzi: 0 }; for (let i = 0; i < 90 * 60 && m.boss.giri < 4; i++) { passo(m, FERMO, 1 / 60); const q = { carica: 'davanti', sorpasso: 'dietro' }[m.boss.passo]; for (const e of m.eventi) { if (e.tipo === 'sparoNemico') n[q]++; if (e.tipo === 'razzo') n.razzi++; } } return n; };
+test('boss: depotenziato, mai disarmato: coi bersagli distrutti ogni arma spara meno ma spara ancora', () => {
+  const sano = giroDiTiri({}), senza = giroDiTiri({ deposito: 3 }), tutto = giroDiTiri({ radar: 4, deposito: 4, antenna: 4 }), dice = JSON.stringify({ sano, senza, tutto });
+  assert.ok(sano.razzi === 12 && senza.razzi === 6, dice); assert.ok(senza.dietro < sano.dietro && senza.davanti < sano.davanti, dice); assert.ok(tutto.davanti < senza.davanti && tutto.davanti >= 12 && tutto.dietro >= 9 && tutto.razzi === 6, dice);
+  const due = giroDiTiri({ deposito: 2 }); assert.deepEqual(due, sano, 'due su quattro non bastano');
+});
+test('boss: le torrette sparano solo dopo averci superato, mirano e lasciano il tempo di scansarsi', () => {
+  const m = duello({}, { attiOstili: 1 }); let n = 0; while (m.boss.passo !== 'sorpasso') passo(m, FERMO, 1 / 60); m.colpiNemici = []; m.ufo.x = 9;
+  while (m.boss.passo === 'sorpasso') { passo(m, FERMO, 1 / 60); if (!m.eventi.some((e) => e.tipo === 'sparoNemico')) continue; n++; const c = m.colpiNemici.at(-1), t = (c.f - m.ufo.f) / -c.vf; assert.ok(t > 0.75, `${t}`); assert.ok(Math.abs(c.x + c.vx * t - 9) < 1); } assert.ok(n >= 4, `${n}`);
+  const g = duello({}, { attiOstili: 1 }); for (const p of g.boss.parti) if (p.dietro) p.giu = true; while (g.boss.passo !== 'virata') { passo(g, FERMO, 1 / 60); assert.ok(g.boss.passo !== 'sorpasso' || !g.eventi.some((e) => e.tipo === 'sparoNemico'), 'distrutte non sparano'); } const ev = corri(g, 3); assert.ok(!ev.some((e) => e.tipo === 'razzo'));
+});
+const razzi = (o, guida) => { const m = duello(o, { attiOstili: 1 }); m.ufo.x = 0; while (m.boss.passo !== 'virata') passo(m, FERMO, 1 / 60); m.colpiNemici = m.colpiNemici.filter((c) => c.razzo); let presi = 0, ev = [], lontani = 0; for (let i = 0; i < 5.5 * 60; i++) { guida(m, i); passo(m, FERMO, 1 / 60); ev.push(...m.eventi); presi += m.colpiNemici.filter((c) => c.razzo && Math.abs(c.f - m.ufo.f) < 0.26 && Math.abs(c.x - m.ufo.x) < 2.3 && Math.abs(c.y - m.ufo.y) < 2.2).length; for (const c of m.colpiNemici) if (c.razzo && Math.abs(c.f - m.ufo.f) < 0.26) lontani += Math.abs(c.x - m.ufo.x); } return { m, presi, ev, lontani }; };
+test('boss: i razzi inseguono, ma chi si scansa all\'ultimo li evita; senza radar curvano meno', () => {
+  const insegue = (m) => { m.ufo.x = 12; }, fuga = (m) => { const q = m.colpiNemici.filter((c) => c.razzo && c.f > m.ufo.f - 1).sort((a, b) => a.f - b.f)[0]; if (q && (q.f - m.ufo.f) / 30 < 0.85) m.ufo.x = Math.max(-21, Math.min(21, m.ufo.x + (q.x + q.vx * (q.f - m.ufo.f) / 30 > m.ufo.x ? -14 : 14) / 60)); };
+  assert.ok(razzi({}, insegue).presi >= 3, 'chi sta fermo li prende'); assert.ok(razzi({}, fuga).presi <= 1, `${razzi({}, fuga).presi} presi scansandosi`);
+  const rotta = new Map(); razzi({}, (m, i) => { m.ufo.x = i % 120 < 60 ? -12 : 12; for (const c of m.colpiNemici) if (c.razzo && (c.f - m.ufo.f) / 30 < R.BOSS.razzi.fissa - 0.02) { if (rotta.has(c)) assert.equal(c.vx, rotta.get(c), 'negli ultimi istanti tira dritto'); rotta.set(c, c.vx); } }); assert.equal(rotta.size, 4);
+  const scatto = (m, i) => { m.ufo.x = i < 100 ? -8 : 8; }, [cieco, vede] = [razzi({ radar: 3 }, scatto).lontani, razzi({}, scatto).lontani]; assert.ok(cieco > vede * 1.3, `senza radar passano più lontano: ${cieco} contro ${vede}`);
+});
+test('boss: un razzo si aggancia e si abbatte con un colpo, e non è un atto ostile', () => {
+  const m = duello({}, { attiOstili: 0 }); while (!m.colpiNemici.some((c) => c.razzo)) passo(m, FERMO, 1 / 60);
+  m.colpiNemici = m.colpiNemici.filter((c) => c.razzo); const r = m.colpiNemici[0]; m.ufo.x = r.x; passo(m, FERMO, 1 / 60); assert.equal(m.boss.mira, r); const punti = m.punti;
+  m.colpi.push({ x: r.x, f: r.f, y: r.y, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); assert.ok(m.eventi.some((e) => e.tipo === 'razzoGiu') && !m.colpiNemici.includes(r) && !m.colpi.length); assert.deepEqual([m.attiOstili, m.punti - punti], [0, R.BOSS.razzi.punti]);
+});
+test('boss: chi ha un\'arma debole se la rifà distruggendo le armi di coda, fino alla terza', () => {
+  const m = duello(); m.ufo.arma = 1; for (const [nome, arma] of [['torretta destra', 2], ['razzi destri', 3], ['torretta sinistra', 3]]) { scopri(m, nome); spariA(m, nome, 8); assert.ok(parte(m, nome).giu); assert.equal(m.ufo.arma, arma); }
 });
 
 test('salti dello sviluppatore: N arriva prima dei grattacieli e si entra nel viale, B prima dei palloni e poi c\'è il boss', () => {

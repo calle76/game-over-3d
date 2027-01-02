@@ -6,7 +6,7 @@ export const CANALI = {
   generale: { nome: 'TUTTO', livello: 100, voci: [] },
   motore: { nome: 'Motore della navicella', livello: 100, voci: [['motore', 'turbina']] },
   spari: { nome: 'I tuoi spari e le bombe', livello: 100, voci: [['sparo', 'sparo', { livello: 1 }], ['bomba', 'bomba che cade']] },
-  nemici: { nome: 'Aerei nemici', livello: 100, voci: [['sparoNemico', 'sparo nemico'], ['mira', 'ti prendono di mira'], ['picchiata', 'picchiata']] },
+  nemici: { nome: 'Aerei nemici', livello: 100, voci: [['sparoNemico', 'sparo nemico'], ['mira', 'ti prendono di mira'], ['picchiata', 'picchiata'], ['razzo', 'razzo che parte']] },
   esplosioni: { nome: 'Esplosioni', livello: 100, voci: [['abbattuto', 'aereo abbattuto'], ['schianto', 'schianto'], ['scoppio', 'bomba a terra'], ['distrutto', 'bersaglio distrutto', { cosa: 'deposito' }]] },
   crolli: { nome: 'Crolli', livello: 100, voci: [['macerie', 'macerie'], ['crollo', 'castello', { nome: 'corpo' }]] },
   colpi: { nome: 'Colpi su di te e sui nemici', livello: 100, voci: [['colpito', 'sei colpito', { danno: 'motore' }], ['parato', 'colpo parato'], ['ammaccato', 'nemico ammaccato']] },
@@ -115,6 +115,7 @@ export function creaSuoni(scelti = {}) {
       if (e.livello >= 4) soffio({ da: 2600, a: 500, durata: 0.08, forza: 0.06 });
     },
     sparoNemico: () => { if (pronto('sparoNemico', 0.12)) { soffio({ filtro: 'bandpass', da: 900, a: 300, durata: 0.09, forza: 0.16 }); nota({ tipo: 'triangle', da: 240, a: 110, durata: 0.09, forza: 0.12 }); } },
+    razzo: () => { if (pronto('razzo', 0.1)) { soffio({ filtro: 'bandpass', da: 500, a: 2600, durata: 0.9, forza: 0.5, attacco: 0.06, q: 1.2 }); soffio({ da: 900, a: 200, durata: 0.5, forza: 0.3 }); } },
     abbattuto: () => {
       if (!pronto('abbattuto', 0.05)) return;
       soffio({ da: 3200, a: 120, durata: 0.55, forza: 0.5 });

@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.21.0 (2 gennaio 2027): il boss con tutte le armi
+- Il bombardiere spara anche all'indietro: due torrette sulle ali quando ci ha superato, e quattro razzi che partono mentre si allontana per virare. I razzi curvano verso la navicella e all'ultimo tirano dritto: ci si scansa, oppure si agganciano col mirino e si abbattono con un colpo.
+- I cannoncini alle ali sparano il doppio. Il reattore resiste di più (100 invece di 75), ma le armi forti contano di più.
+- Ogni bersaglio a terra lo depotenzia senza disarmarlo, e si vede. Radar: il cannone è più lento e sbaglia, insegue piano, i razzi curvano meno. Deposito: torrette e cannoncini sparano meno, razzi dimezzati, tamburi delle munizioni spariti. Antenna: corazza a pezzi, 30% di resistenza in meno.
+- Torrette e lanciarazzi si distruggono; chi è arrivato con un'arma debole così se la rifà, fino alla terza.
+- Tre giri col boss al completo e arma 3, due se è indebolito del tutto.
+
 ## 0.20.0 (2 gennaio 2027): mixer dei suoni
 - Il tasto R apre a sinistra il mixer, in volo, in pausa o dal titolo: un cursore per il volume generale e uno per ciascuno dei dieci canali. Si usa col mouse e la partita continua.
 - Quando un canale suona si accende e scrive quale suono è. Il triangolo fa ascoltare i suoni del canale, uno a ogni clic.
