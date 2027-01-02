@@ -24,7 +24,7 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
    - Fluidità, tasto T: bassa LISCIO (60); media LISCIO (58) a programmi chiusi; alta 31, da alleggerire.
    Idee di Ale per l'aspetto (1 gennaio 2027), dopo mezzi, piccioni e alberi del viale già fatti nella 0.16.0:
    - Osservato da Ale: finito il livello si ricomincia sulla stessa Ferrara, con aerei più moderni e il castello già abbattuto. Va bene per ora: il secondo schema sarà un'altra città.
-   - Livelli dopo: treno a vapore che deraglia; un dirigibile a idrogeno al posto del monumento, che brucia, si piega e crolla (Ferrara ebbe un aeroscalo nella Grande Guerra e un dirigibile «Città di Ferrara»).
+   - Livelli dopo: treno che deraglia (ora è il boss di Roma, diesel); un dirigibile a idrogeno al posto del monumento, che brucia, si piega e crolla (Ferrara ebbe un aeroscalo nella Grande Guerra e un dirigibile «Città di Ferrara»).
    - Aspetto: asfalto del viale con macchie ondulate poco credibili, facciate tutte uguali, luce più calda, elicotteri troppo moderni per il 1946.
 2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Boss fatto nella 0.18.0. Poi briefing. Piante che si piegano, vetri.
 3. Formazione corazzata, missili da terra all'antenna.
@@ -36,7 +36,7 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
 
 ## Passo 3: il resto
 8. Livelli nuovi, che usano la Terra che impara con nebbia, pioggia, notte e fulmini.
-9. Boss di seconda e terza generazione.
+9. Boss diversi a ogni livello (elenco in `DISEGNO.md`): il prossimo è il treno corazzato di Roma.
 10. Negozio fra un livello e l'altro.
 11. Finale pacifista.
 

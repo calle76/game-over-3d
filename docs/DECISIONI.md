@@ -48,3 +48,5 @@
 | 2 gen 2027 | Chi ha colpito qualcosa tiene il boss davanti finché uno dei due muore: se se ne andasse, il livello non sarebbe completato | Ale |
 | 2 gen 2027 | Contro il boss la visuale da dietro va bene, ma il boss si deve vedere di fronte, arrivare da lontano ed essere grande. Fermi a mezz'aria uno davanti all'altro è strano: ci si deve poter scontrare | Ale |
 | 2 gen 2027 | Boss: duello a passaggi (carica di fronte, incrocio, sorpasso col reattore scoperto, virata). Sostituisce il boss fermo davanti e il cannone di coda che copriva il reattore | Ale, su proposta di Claude |
+| 2 gen 2027 | I boss dei prossimi livelli devono essere diversi fra loro, se no è sempre un inseguimento. Regola: ogni boss fa fare una cosa diversa; in comune solo il reattore rosso | Ale il problema, Claude la regola, approvata |
+| 2 gen 2027 | Secondo boss: treno corazzato, Roma anni '60, visto dall'alto con le due quote. Il jet corazzato non è più un boss ma un nemico forte | Ale, su proposta di Claude |
