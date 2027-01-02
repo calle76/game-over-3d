@@ -35,7 +35,7 @@ export function creaVita(posti, seme = 46) {
     const lato = m.fermo ? 2.75 : CORSIA[m.via] + (m.tipo === 'bici' ? 0.45 : 0) + m.fuori * 1.3;
     m.x = xDi(m, m.s) + m.verso * lato;
     m.y = m.via === 'viale' ? 0 : posti.quotaStrada(m.s);
-    m.gira = -Math.atan2(xDi(m, m.s + 0.5) - xDi(m, m.s - 0.5), 1) + (m.verso < 0 ? Math.PI : 0) - m.storto;
+    m.gira = -Math.atan2(xDi(m, m.s + 1.5) - xDi(m, m.s - 1.5), 3) + (m.verso < 0 ? Math.PI : 0) - m.storto;
   }
   const inCampagna = (s) => s < posti.citta.da - 9 || s > posti.citta.a + 9;
   // Arriva la navicella: ognuno decide una volta sola. Le bici tirano dritto.
@@ -54,7 +54,7 @@ export function creaVita(posti, seme = 46) {
         prima = false;
         const { da, a } = posti.tratto;
         for (let s = da + 10; s < a - 6; s += 13 + caso() * 7) nuovo('viale', s);
-        for (let s = da + 16; s < a - 6; s += 42 + caso() * 20) nuovo('viale', s, 'auto', true);
+        for (let s = da + 16; s < a - 6; s += 42 + caso() * 20) if (!(s + 4 > posti.tratto.stretto)) nuovo('viale', s, 'auto', true);
         for (let i = 0; i < 40 && mezzi.filter((m) => m.via === 'campagna').length < IN_CAMPAGNA; i++) { const s = scorrimento + caso() * 190; if (inCampagna(s)) nuovo('campagna', s); }
       }
       for (let i = mezzi.length - 1; i >= 0; i--) {

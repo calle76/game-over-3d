@@ -210,6 +210,13 @@ export function creaEffetti(scena) {
       fuoco.nuova({ x, y, z: z + 1, vita: 0.12, da: 4.6, a: 1.5, colore: 0xffffff });
       for (let i = 0; i < 14; i++) fuoco.nuova({ x: x + caso(0.4), y: y + caso(0.4), z: z + 1, vx: caso(17), vy: 3 + Math.random() * 13, vz: 4 + Math.random() * 9, peso: 26, vita: 0.3 + Math.random() * 0.3, da: 1.15, a: 0.3, colore: i % 3 ? 0xf4fbff : 0x8fdcff });
     },
+    // cannone del castello: la bocca si arroventa (k da 0 a 1), poi la fiammata e una nuvola di fumo che resta lì. Il vento è quello del suolo, fermo
+    brace(x, y, z, k) { fuoco.nuova({ x, y, z, vita: 0.09, da: 0.8 + k * 1.8, a: 0.6 + k * 1.2, colore: 0xff5a1a, forza: 0.35 + k * 0.6 }); },
+    cannonata(x, y, z) {
+      fuoco.nuova({ x, y, z, vita: 0.16, da: 5.5, a: 2, colore: 0xfff0c0 });
+      for (let i = 0; i < 5; i++) fuoco.nuova({ x, y, z: z + i * 0.5, vx: caso(3), vy: caso(2), vz: 9 + i * 3, vita: 0.22, da: 2.2, a: 0.6, colore: 0xffb040, fine: 0xa02404 });
+      for (let i = 0; i < 6; i++) fumo.nuova({ porta: 1, x: x + caso(0.5), y: y + caso(0.3), z: z + 0.5, vx: caso(3), vy: 1 + Math.random() * 1.5, vz: 2 + Math.random() * 5, vita: 1 + Math.random() * 0.7, da: 1.2, a: 3.6, colore: 0xcfc8bc, fine: 0x8a847a, forza: 0.6 });
+    },
     vampa(x, y, z, colore) { fuoco.nuova({ x, y, z, vita: 0.07, da: 2.2, a: 1.2, colore, forza: 0.7 }); },
     condensa(x, y, z, forza) { fumo.nuova({ x, y, z, vz: 16, vita: 0.45, da: 0.22, a: 0.6, colore: 0xffffff, forza: 0.5 * forza }); },
     scia(x, y, z) { fumo.nuova({ x: x + caso(0.5), y, z, vz: 6, vy: 1, vita: 0.8, da: 0.7, a: 2.2, colore: 0x3a3634, forza: 0.5 }); },

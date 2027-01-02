@@ -1,10 +1,11 @@
 // FULIGGINE: lo sporco sulla visuale da dietro. I nostri motori, che ci stanno davanti, la depositano un po' alla volta; i razzi del
-// bombardiere a manate, che poi se ne vanno. Sta sui bordi, mai dove si mira.
+// bombardiere a manate, che poi se ne vanno. Fitta sui bordi; verso il centro solo schizzi piccoli e leggeri, che non coprono cerchi e colpi.
 import * as THREE from 'three';
 import { fuliggine } from './pitture.js';
 
-// Dove stanno le macchie, da -1 a 1 sullo schermo: [x, y, mezza larghezza, mezza altezza, giro]. Solo queste si disegnano: un velo intero peserebbe.
-const MACCHIE = [[-0.92, 0.7, 0.5, 0.34, 0.4], [0.94, 0.6, 0.46, 0.34, 2.1], [-1.02, 0.05, 0.36, 0.32, 3.6], [1.02, -0.1, 0.38, 0.32, 5.2], [-0.9, -0.76, 0.52, 0.34, 1.2], [0.9, -0.8, 0.5, 0.34, 4.1], [-0.25, -1.04, 0.5, 0.22, 2.8], [0.3, 1.04, 0.5, 0.2, 0.9]];
+// Dove stanno le macchie, da -1 a 1 sullo schermo: [x, y, mezza larghezza, mezza altezza, giro, quanto si vede (1 se manca)]. Solo queste si disegnano: un velo intero peserebbe.
+const MACCHIE = [[-0.92, 0.7, 0.5, 0.34, 0.4], [0.94, 0.6, 0.46, 0.34, 2.1], [-1.02, 0.05, 0.36, 0.32, 3.6], [1.02, -0.1, 0.38, 0.32, 5.2], [-0.9, -0.76, 0.52, 0.34, 1.2], [0.9, -0.8, 0.5, 0.34, 4.1], [-0.25, -1.04, 0.5, 0.22, 2.8], [0.3, 1.04, 0.5, 0.2, 0.9],
+  [-0.42, 0.36, 0.13, 0.15, 1.7, 0.6], [0.38, 0.52, 0.15, 0.16, 3.1, 0.55], [0.5, -0.3, 0.12, 0.15, 5.6, 0.6], [-0.5, -0.38, 0.14, 0.15, 0.2, 0.6], [-0.12, 0.66, 0.1, 0.12, 4.4, 0.5], [0.16, 0.14, 0.08, 0.1, 2.5, 0.45]];
 const PULISCE = 10;                     // secondi perché una manata dei razzi se ne vada
 const SCARICHI = { secondi: 14, tetto: 0.62 };  // in quanto tempo i motori sporcano, e fin dove
 
@@ -45,7 +46,7 @@ export function creaFuliggine(scena) {
         if (Math.abs(dx) > 17 || Math.abs(c.y - u.y) > 13) continue;
         MACCHIE.forEach(([x], i) => { manate[i] = Math.min(0.9, manate[i] + (x * dx >= 0 ? 0.55 : 0.2) * (0.8 + Math.random() * 0.4)); });
       }
-      MACCHIE.forEach(([, y], i) => { forza[i] = Math.min(1, motori * (y < -0.5 ? 1.15 : y < 0.3 ? 0.9 : 0.6) + manate[i]); });  // gli scarichi sporcano di più in basso
+      MACCHIE.forEach(([, y, , , , tenue = 1], i) => { forza[i] = tenue * Math.min(1, motori * (tenue < 1 ? 1 : y < -0.5 ? 1.15 : y < 0.3 ? 0.9 : 0.6) + manate[i]); });  // gli scarichi sporcano di più in basso
       velo.visible = quanto > 0.5 && this.forza > 0.01;
     },
   };

@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.26.1 (2 gennaio 2027): cannoni del castello e auto fuori dall'acqua
+- I colpi del castello escono da cannoni che si vedono: uno sul terrazzo di ogni torre e uno sul tetto dell'ingresso. Ti seguono, la bocca si arroventa poco prima dello sparo, poi fiammata, fumo e rinculo.
+- Le auto accanto al castello seguono la curva della strada: prima tiravano dritto sul fossato. Dove le case sono a filo di strada nessuno parcheggia più dentro un muro.
+- Fuliggine anche verso il centro dello schermo: schizzi piccoli e leggeri.
+
 ## 0.26.0 (2 gennaio 2027): castello vero, boss vissuto, nebbia e fuliggine
 - Castello rifatto guardando le foto: cotto minuto e consumato, finestre piccole e incassate, archetti sotto le balaustre, lapidi di marmo, filo di pietra bianca sul basamento, acqua torbida nel fossato. Pesa meno di prima.
 - Bombardiere sporco: scarichi neri, colature d'olio, rattoppi, vernice saltata.

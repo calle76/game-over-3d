@@ -4,11 +4,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { bersaglioCastello, ordineCastello, puntoCastello, creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
+import { cannoneCastello, bersaglioCastello, ordineCastello, puntoCastello, creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
 import { ARCO, CAMPANE, CAMPANILI, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
 import { avvisoBoss, statoBoss, ordineBoss, bersaglioBoss, daColpire } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
 import { creaVita } from '../js/vita.js';
+import { viale, TRATTO } from '../js/viale.js';
+import { CASE, FOSSATO } from '../js/pianta.js';
 import { creaPersone, GENTE } from '../js/persone.js';
 import { muoviCampane } from '../js/campane.js';
 import { creaPilota } from '../js/pilota.js';
@@ -437,6 +439,24 @@ test('i difensori si alzano dal castello e si vedono arrivare; le torri sparano 
   const v = inAlto(140); v.castello.atteso = true; finche(v, () => v.castello.f < R.ASSALTO.ultima + 0.5); passo(v, Q, 1 / 60); finche(v, () => v.castello.dentro || v.castello.fatto);
   assert.ok(v.castello.dentro && v.castello.f < 86, 'Z all\'ultimo momento vale');
   assert.ok(!corri(v, 7.5).some((e) => e.tipo === 'sparoNemico' && v.castello.parti.some((p) => p.x === e.x)));
+});
+
+test('i cannoni del castello: il colpo esce dalla bocca, che si accende un attimo prima e solo quando sta per sparare', () => {
+  for (const giu of [[], ['marchesana', 'sanPaolo', 'leoni', 'santaCaterina']]) {
+    const m = finoAlleMura(davantiAlCastello({ castello: giu })); m.immortale = true; m.ufo.x = 6; const acceso = new Map(); let spari = 0;
+    for (const p of m.castello.parti) p.spara = 1 + p.x * 0.01;
+    for (let i = 0; i < 60 * 8; i++) {
+      const prima = new Map(m.castello.parti.map((p) => [p.x, cannoneCastello(m, p)])); m.colpiNemici = []; passo(m, FERMO, 1 / 60);
+      for (const [x, q] of prima) { acceso.set(x, q.carico > 0 ? (acceso.get(x) || 0) + 1 / 60 : 0); if (giu.length && x) assert.equal(q.carico, 0, 'una torre a terra non si accende'); }
+      for (const e of m.eventi) if (e.bocca) {
+        spari++; const q = prima.get(e.x); assert.ok(Math.hypot(q.bocca.x - e.bocca.x, q.bocca.y - e.bocca.y, q.bocca.f - e.bocca.f) < 0.3, 'la bocca è dove si vede');
+        assert.ok(m.colpiNemici.some((c) => Math.abs(c.x - e.bocca.x) < 0.6 && Math.abs(c.y - e.bocca.y) < 0.6 && Math.abs(c.f - e.bocca.f) < 0.6), 'il colpo nasce lì');
+        assert.ok(m.colpiNemici.every((c) => (c.f - m.ufo.f) / -c.vf > 1.5), 'c\'è il tempo di schivarlo');
+        assert.ok(acceso.get(e.x) > 0.5 && acceso.get(e.x) < 0.7, `acceso da ${acceso.get(e.x)}`);
+      }
+    }
+    assert.ok(spari >= 4, `${spari} spari`); if (!giu.length) assert.equal(cannoneCastello(m, m.castello.parti.at(-1)).carico, 0, 'il corpo aspetta le torri');
+  }
 });
 
 test('davanti alle mura il mondo e l\'orologio si fermano, e su e giù cambiano altezza', () => {
@@ -875,6 +895,29 @@ test('mezzi: pochi, fuori dalla città quelli di campagna, mai uno dentro l\'alt
   }
   assert.ok(visti >= 7, 'la strada non è deserta');
   const fine = 257 * 5.5; assert.ok(v.mezzi.filter((m) => m.via === 'campagna' && m.s > fine && m.s < fine + 260).length >= 5, 'c\'è traffico anche alla fine');
+});
+
+test('sulla strada vera nessun mezzo finisce nel fossato del castello nemmeno chi accosta, e nessuno parcheggia in una casa', () => {
+  const S = FERRARA.castello.s, contorno = (l) => Array.from({ length: l.length / 2 }, (_, i) => [l[i * 2] / 10, l[i * 2 + 1] / 10 + S]);
+  const dentro = (p, x, y) => { let si = false; p.forEach(([ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) si = !si; }); return si; };
+  const acqua = contorno(FOSSATO[0]), muri = CASE.map(([, , c]) => contorno(c)).filter((c) => c.some(([x, s]) => Math.abs(x) < 50 && Math.abs(s - S) < 45)), META = { auto: [0.5, 1.05], camion: [0.67, 1.9], bici: [0.2, 0.6] };
+  let accanto = 0;
+  for (let seme = 1; seme <= 8; seme++) {
+    const v = creaVita({ strada: () => 23, quotaStrada: () => 0, viale, citta: CITTA, tratto: TRATTO, stormi: [] }, seme);
+    for (let i = 0; i < 60 * 40; i++) {
+      v.aggiorna(900 + i * 0.07, { f: 22, bassa: true }, 1 / 60);
+      if (i % 10) continue;
+      for (const m of v.mezzi) if (m.via === 'viale' && Math.abs(m.s - S) < 42) {
+        accanto++;
+        for (const [a, b] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const [l, h] = META[m.tipo], dx = a * l, dz = b * h, x = m.x + dx * Math.cos(m.gira) + dz * Math.sin(m.gira), s = m.s + dx * Math.sin(m.gira) - dz * Math.cos(m.gira);
+          assert.ok(!dentro(acqua, x, s), `${m.tipo} nell'acqua a ${x.toFixed(1)}, ${s.toFixed(1)}`);
+          if (!m.fa && !m.incidente || !a) assert.ok(!muri.some((c) => dentro(c, x, s)), `${m.tipo} in una casa a ${x.toFixed(1)}, ${s.toFixed(1)}`);
+        }
+      }
+    }
+  }
+  assert.ok(accanto > 500, `mezzi accanto al castello: ${accanto}`);
 });
 
 test('arriva la navicella bassa: chi scappa, chi accosta storto, chi viene tamponato; nessuno sbanda e le bici vanno dritte', () => {

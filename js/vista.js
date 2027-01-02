@@ -8,7 +8,7 @@ import { CITTA, STORMI } from './livelli.js';
 import { daDietro } from './mondo.js';
 import { creaVita } from './vita.js';
 import { bersaglioBoss, ordineBoss } from './boss.js';
-import { bersaglioCastello, puntoCastello } from './mondo.js';
+import { bersaglioCastello, cannoneCastello, puntoCastello } from './mondo.js';
 import { creaPersone } from './persone.js';
 import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
@@ -166,6 +166,7 @@ export function creaVista(tela, qualita = 'media') {
     orizzonte.visible = mirino.visible = guida.visible = fuliggine.velo.visible = false; boss.mostra(false);
   }
 
+  const rinculi = {};  // quanto è arretrata la canna di ogni cannone del castello
   let tremito = 0, lampoScudo = 0, tempo = 0, guasti = '', rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
   const punto = new THREE.Vector3();
 
@@ -185,6 +186,7 @@ export function creaVista(tela, qualita = 'media') {
     for (const e of m.eventi) {
       if (e.tipo === 'abbattuto') { effetti.precipita(e); tremito = Math.max(tremito, 0.25); }
       else if (e.tipo === 'sparo') { if (u.quota === 'bassa' && !u.passaggio && !m.boss) persone.spavento(u.x, m.scorrimento + u.f + 12, 17); effetti.vampa(u.x, u.y, -u.f - 2.9, e.livello === 5 ? 0xff6a50 : 0x7fc4ff); }
+      else if (e.tipo === 'sparoNemico' && e.bocca) { effetti.cannonata(e.bocca.x, e.bocca.y, -e.bocca.f); rinculi[m.castello.parti.find((p) => p.x === e.x).nome] = 0.9; }
       else if (e.tipo === 'ammaccato' && e.nucleo) effetti.nucleoColpito(e.x, e.y + 0.3, -e.f);
       else if (e.tipo === 'ammaccato') effetti.scintille(e.x, e.y + 0.3, -e.f, 0xffc27a);
       else if (e.tipo === 'colpito') {
@@ -355,6 +357,11 @@ export function creaVista(tela, qualita = 'media') {
       castello.gruppo.visible = f > -25 && f < (quanto > 0 ? 380 : 140);
       castello.gruppo.position.z = -f;
       castello.aggiorna(m.castello.parti, dt, nuovo);
+      if (castello.gruppo.visible) castello.cannoni(m.castello.parti.filter((p) => !p.giu).map((p) => {
+        const q = cannoneCastello(m, p), b = q.bocca; q.rincula = rinculi[p.nome] = Math.max(0, (rinculi[p.nome] || 0) - dt * 2);
+        if (q.carico > 0) effetti.brace(b.x, b.y, -b.f + 0.3, q.carico);
+        return q;
+      }), f);
       const q = m.boss?.mira || m.castello.mira;
       mirino.visible = !!q && (!!m.boss || (m.castello.dentro && m.castello.chiude === null)) && dietro >= 1;
       const lontano = Math.min(f - 20, 60);

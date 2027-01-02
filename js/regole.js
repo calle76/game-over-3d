@@ -52,6 +52,8 @@ export const ASSALTO = {
   sopra: 11, muro: 9.5, lato: 18,   // da che altezza si passa sopra le mura e si prendono le torri dietro; dove sta il muro davanti e quanto è largo
   tiene: 0.8,                       // di quanto si può riscendere senza perdere la torre agganciata
   cima: 13.5, basso: 6,             // a che altezza si colpiscono le torri e il corpo centrale
+  // i cannoni: sul terrazzo di ogni torre e sul tetto dell'ingresso. dx, davanti: dal centro della parte; avvisa: da quanti secondi prima la bocca si accende; arriva: il colpo ci mette almeno così tanto, per poterlo schivare
+  cannone: { torre: { dx: 0, davanti: 3.1, y: 13.5 }, corpo: { dx: 2, davanti: 11, y: 9.6 }, lungo: 2.8, avvisa: 0.6, arriva: 1.6 },
   dopo: 5,                        // secondi per godersi il crollo finale
 };
 

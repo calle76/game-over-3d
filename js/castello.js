@@ -201,6 +201,7 @@ class Blocchi {
       for (let k = 0; k < 12; k++) nuovo((r() - 0.5) * 6, 2 + r() * 3.5, (r() - 0.5) * 6, 1.05 + r() * 0.15, 1.1 + r() * 1.7);  // la cima, quando tocca terra
     }
     this.maglia = new THREE.InstancedMesh(liscia(new THREE.BoxGeometry(1, 1, 1)), mat, this.b.length);
+    this.maglia.onAfterRender = () => { this.pronta = true; };
     this.maglia.frustumCulled = false; this.maglia.receiveShadow = true;  // senza ombra propria: nella polvere non si nota e pesa
     // Quando si sono posati diventano un pezzo unico: sulla scheda di Ale le copie sciolte costano 4-6 ms anche da ferme.
     const g = this.maglia.geometry, n = this.b.length, nv = g.attributes.position.count, uno = new THREE.BufferGeometry(), indici = [];
@@ -211,10 +212,10 @@ class Blocchi {
     this.mucchio = new THREE.Mesh(uno, mat); this.mucchio.frustumCulled = false; this.mucchio.receiveShadow = true;
     this.ferma();
   }
-  // Una copia invisibile resta sempre: la scheda prepara il disegno all'avvio, non in mezzo al crollo.
-  ferma() { this.t = null; this.mucchio.visible = false; this.maglia.visible = true; this.maglia.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); this.maglia.count = 1; this.maglia.instanceMatrix.needsUpdate = true; }
+  // Una copia invisibile si disegna una volta all'avvio, così la scheda è già pronta quando crolla; poi basta, se no sono cinque passate sprecate.
+  ferma() { this.t = null; this.mucchio.visible = false; this.maglia.visible = !this.pronta; this.maglia.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); this.maglia.count = 1; this.maglia.instanceMatrix.needsUpdate = true; }
   parti() {
-    const r = this.r; this.t = 0;
+    const r = this.r; this.t = 0; this.maglia.visible = true;
     for (const b of this.b) {
       const a = this.eCorpo ? r() * 6.3 : Math.atan2(b.z0, b.x0) + (r() - 0.5), v = this.eCorpo ? r() * 4 : 1 + r() * 5 * (1.3 - b.y0 / TAGLIO);
       Object.assign(b, { x: b.x0, y: b.y0, z: b.z0, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: r() * 3, rx: 0, ry: 0, rz: 0, wx: (r() - 0.5) * 7, wy: (r() - 0.5) * 4, wz: (r() - 0.5) * 7, salti: 0, letto: 0.3 + r() * (this.eCorpo ? 1.8 : 2.6) });
@@ -251,6 +252,16 @@ class Blocchi {
 }
 const N3 = new THREE.Matrix3(), M4 = new THREE.Matrix4(), DOVE = new THREE.Vector3(), Q4 = new THREE.Quaternion(), E4 = new THREE.Euler(), MIS = new THREE.Vector3();
 
+// I cannoni che sparano: una forma sola in cinque copie, una passata di disegno. Zero = perno; canna verso z positivo, cioè verso chi arriva.
+function cannoni() {
+  const u = new Unione(), canna = (a, b, l) => new THREE.CylinderGeometry(a, b, l, 8).rotateX(Math.PI / 2);
+  u.aggiungi(canna(0.26, 0.36, 2.6), 0x2b2d2c, { z: 1.3 }).aggiungi(canna(0.42, 0.42, 0.5), 0x3a3c39, { z: 2.55 }).aggiungi(canna(0.27, 0.27, 0.02), 0x050505, { z: 2.82 });
+  u.aggiungi(new THREE.BoxGeometry(2.1, 1.5, 0.18), 0x5d6350, { y: 0.1, z: 0.45, rx: -0.15 }).aggiungi(new THREE.BoxGeometry(0.9, 0.9, 1.2), 0x454a3c, { z: -0.3 }).aggiungi(new THREE.BoxGeometry(0.7, 1, 0.7), 0x33352f, { y: -0.7 });
+  const r = new THREE.InstancedMesh(u.geometria(), new THREE.MeshLambertMaterial({ vertexColors: true }), CASTELLO.parti.length);
+  r.frustumCulled = false; r.receiveShadow = true;
+  return r;
+}
+
 export function creaCastello() {
   const mattone = new THREE.MeshStandardMaterial({ map: mattoni(), vertexColors: true, roughness: 0.92, metalness: 0 });
   const mat = { mattone, liscio: new THREE.MeshStandardMaterial({ map: pietra(), vertexColors: true, roughness: 0.8, metalness: 0 }) };
@@ -271,6 +282,7 @@ export function creaCastello() {
     posto.add(...pezzi, resti, blocchi.maglia, blocchi.mucchio); girato.add(posto);
     parti[p.nome] = { pezzi, resti, blocchi, t: null, verso: i % 2 ? 1 : -1, corpo: eCorpo };
   });
+  const pezzi = cannoni(); gruppo.add(pezzi);
   // t: secondi dall'inizio del crollo; -1 in piedi, 99 già a terra
   const posa = (q, t) => {
     q.resti.visible = t > 0.25;
@@ -290,6 +302,15 @@ export function creaCastello() {
   };
   return {
     gruppo,
+    // lista: i cannoni ancora in piedi (cannoneCastello), con la f del castello; chi spara rincula. Il gruppo sta a z = -f
+    cannoni(lista, f) {
+      lista.forEach((q, i) => {
+        const d = DOVE.set(q.bocca.x - q.x, q.bocca.y - q.y, q.f - q.bocca.f).normalize();
+        E4.set(-Math.asin(d.y), Math.atan2(d.x, d.z), 0, 'YXZ');
+        pezzi.setMatrixAt(i, M4.compose(DOVE.set(q.x - d.x * q.rincula, q.y, f - q.f - d.z * q.rincula), Q4.setFromEuler(E4), MIS.set(1, 1, 1)));
+      });
+      pezzi.count = lista.length; pezzi.visible = lista.length > 0; pezzi.instanceMatrix.needsUpdate = true;
+    },
     // dati: la lista delle parti del mondo. nuovo: partita appena cominciata, niente crolli da mostrare
     aggiorna(dati, dt, nuovo) {
       for (const p of dati) {

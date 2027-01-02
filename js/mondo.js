@@ -237,11 +237,19 @@ function assalto(m, comandi, dt) {
     if (p.spara > 0) continue;
     const corpo = p.nome === 'corpo';
     p.spara = corpo ? 1.5 : 2.8;
-    const f = c.f + p.avanti - 3, y = corpo ? 9 : 15, t = (f - u.f) / R.VELOCITA_COLPO_NEMICO;
-    for (const k of corpo ? [-7, 0, 7] : [0]) m.colpiNemici.push({ x: p.x, f, y, vx: (u.x + k - p.x) / t, vy: (u.y - y) / t, vf: -R.VELOCITA_COLPO_NEMICO });
-    evento(m, 'sparoNemico', { x: p.x, grosso: true });
+    const { x, y, f } = cannoneCastello(m, p).bocca, t = Math.max(R.ASSALTO.cannone.arriva, (f - u.f) / R.VELOCITA_COLPO_NEMICO);
+    for (const k of corpo ? [-7, 0, 7] : [0]) m.colpiNemici.push({ x, f, y, vx: (u.x + k - x) / t, vy: (u.y - y) / t, vf: (u.f - f) / t });
+    evento(m, 'sparoNemico', { x: p.x, grosso: true, bocca: { x, y, f } });
   }
   if (c.f <= R.ASSALTO.ferma) { if (!u.esploso) c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
+}
+
+// Il cannone di una parte del castello: dove sta il perno, dov'è la bocca (sempre puntata sulla navicella) e quanto è carico, da 0 a 1, un attimo prima di sparare.
+export function cannoneCastello(m, p) {
+  const c = m.castello, u = m.ufo, A = R.ASSALTO.cannone, q = p.nome === 'corpo' ? A.corpo : A.torre, x = p.x + q.dx, y = q.y, f = c.f + p.avanti - q.davanti;
+  const lungo = A.lungo / Math.hypot(u.x - x, u.y - y, u.f - f);
+  const sveglio = c.dentro && !p.giu && c.chiude === null && !m.finita && c.durata >= R.ASSALTO.torri && c.f <= R.ASSALTO.ferma + 14 && (p.nome !== 'corpo' || c.parti.every((k) => k.giu || k === p));
+  return { x, y, f, bocca: { x: x + (u.x - x) * lungo, y: y + (u.y - y) * lungo, f: f + (u.f - f) * lungo }, carico: sveglio ? Math.max(0, Math.min(1, 1 - p.spara / A.avvisa)) : 0 };
 }
 
 // Dove vanno i colpi su una parte del castello: lì sta il cerchio.

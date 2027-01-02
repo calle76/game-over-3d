@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { CASE, VIE, VERDE, FOSSATO } from './pianta.js';
 import { CITTA, CASTELLO, SPIANATE, GRATTACIELI, ARCO, MURA } from './livelli.js';
+export { viale, TRATTO } from './viale.js';
 import { creaCaso } from './regole.js';
 import { foglio, immagine, rumore, punti, fronde } from './pitture.js';
 import { cubo, falda, chioma, frondoso, strada } from './terreno.js';
@@ -31,17 +32,8 @@ function raccordi() {
     return [3, ...fuori, [x, y - v * 4], [meglio.a, meglio.b]];
   });
 }
-// La linea di viale Cavour e della Giovecca, per i mezzi: x a ogni s della rotta, dentro TRATTO.
-export const TRATTO = { da: 752, a: 1143 };
-const linea = VIE.filter(([l]) => l > 6).flatMap(([, p]) => coppie(p)).map(([x, y]) => [x, y + (CITTA.da + CITTA.a) / 2]).filter(([x, s]) => s < 1144.5 && (s > 751 || Math.abs(x) < 1)).sort((a, b) => a[1] - b[1]);
 export const PASSEGGIO = { da: 756, a: 962 };  // dove i marciapiedi sono larghi: dopo, le case arrivano a ridosso della strada
 export const PIAZZA = { x: 0, s: 1009, lx: 17, ls: 15, quanti: 12 };  // lo slargo davanti al castello
-export function viale(s) {
-  let i = 1;
-  while (i < linea.length - 1 && linea[i][1] < s) i++;
-  const [x0, s0] = linea[i - 1], [x1, s1] = linea[i];
-  return s1 - s0 < 0.01 ? x1 : x0 + (x1 - x0) * Math.max(0, Math.min(1, (s - s0) / (s1 - s0)));
-}
 // Sfuma un foglio verso i due bordi: pieno fino a 'pieno', sparito a 'fine', con il margine frastagliato.
 function sfuma(c, k, pieno, fine, r) {
   const t = c.getContext('2d', { willReadFrequently: true }), a = 352, b = Math.round(a * c.height / c.width);
