@@ -21,7 +21,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
       f: 999, dentro: false, fatto: false, annunciato: false, aspetta: null, atteso: false, durata: 0, ondate: 0, respiro: 0, stretta: 0, resta: livello.castello.secondi, chiude: null, mira: null,
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
     } : null,
-    palloni: creaPalloni(livello.palloni), avvisoPalloni: false, boss: null,
+    palloni: creaPalloni(livello.palloni), avvisoPalloni: {}, boss: null,
     campane: creaCampane(livello.campane), campanili: 0,  // campanili: quanti ne sono stati abbattuti
     bombe: [], aggancio: null, giro: seguito.giro || 1, generazione: seguito.generazione || 0,
     volo,  // modo di volare: posto in R.VOLI
@@ -335,6 +335,7 @@ function spara(m, c, dt) {
     const centro = ventaglio && !r.angolo;
     m.colpi.push({
       x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: centro ? R.BOSS.centro : r.danno, centro,
+      su: m.boss?.mira && !r.angolo ? m.boss.mira : null, scarto: r.dx,  // cerchio rosso acceso: questo colpo ci arriva (regola di Ale)
       vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
     });
   }
@@ -553,12 +554,21 @@ function muoviNemici(m, dt) {
   m.nemici = m.nemici.filter((n) => n.f > R.CAMPO.fUscita && n.f < 130 && Math.abs(n.x) < 46);
 }
 
+// Un colpo sparato col cerchio rosso acceso segue quel pezzo del boss, anche se intanto si sposta: il cerchio non mente mai.
+function segui(c, boss, dt) {
+  const p = c.su;
+  if (p.giu || p.usato || boss?.fase !== 'combatte') { c.su = null; return; }
+  const t = Math.max(dt, (p.f - c.f) / Math.max(10, c.vf + p.velocita));
+  c.vx = (p.x + c.scarto + p.vx * t - c.x) / t; c.vy = (p.y + (p.vy || 0) * t - c.y) / t;
+}
+
 function muoviColpi(m, dt) {
+  for (const c of m.colpi) if (c.su) segui(c, m.boss, dt);
   for (const lista of [m.colpi, m.colpiNemici]) {
     for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; if (c.vy) c.y += c.vy * dt; if (c.sale > c.y) c.y = Math.min(c.sale, c.y + 9 * dt); }
   }
   const dentro = (lungi) => (c) => c.f > 0 && c.f < lungi && Math.abs(c.x) < 45, qui = daDietro(m) ? 100 : 78;
-  m.colpi = m.colpi.filter(dentro(qui));
+  m.colpi = m.colpi.filter((c) => dentro(c.su ? 190 : qui)(c));
   m.colpiNemici = m.colpiNemici.filter(dentro(m.boss ? 150 : qui));  // il boss spara mentre arriva da lontano
 }
 

@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.24.0 (2 gennaio 2027): boss e palloni più chiari
+- Contro il boss una scritta in cima dice sempre che cosa fare: spara al cannone o ai cannoncini, schiva, aspetta, spara al reattore rosso, razzi.
+- Cerchio rosso acceso, il colpo ci arriva sempre: segue il pezzo agganciato anche se il boss si sposta. Prima ne mancava da un quinto a più di metà. Con le armi 3 e 4 vale per il colpo centrale; i laterali restano aperti.
+- Reattore da 100 a 120, perché il duello duri come prima.
+- Un cerchio sottile giallo segna la parte da colpire anche quando non si è in linea; in linea diventa il cerchio rosso.
+- Palloni: volando bassi se ne vede l'ombra a terra attorno al cavo, e l'avviso dice che stanno sopra.
+
 ## 0.23.1 (2 gennaio 2027): la navicella non è più cava
 - Visto da Ale: da dietro la navicella era vuota. Le facce di fusoliere e ali erano rovesciate dalla 0.2.0, e si vedeva l'interno: ora si vedono motori, dorso e cabina. Vale per tutti gli aerei, il boss e i palloni.
 - I motori e la coda finiscono con un ugello scuro, non con un tubo aperto.

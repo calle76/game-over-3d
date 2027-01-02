@@ -16,7 +16,9 @@ export function muoviPalloni(m, dt, { evento, colpisci }) {
     if (p.f > 130) continue;
     p.vento = Math.sin(m.t * 0.55 + p.id * 1.9) * P.vento;
     if (p.stato) { p.da += dt; continue; }
-    if (!m.avvisoPalloni && p.f < 78) { m.avvisoPalloni = true; evento('comunicato', { testo: 'PALLONI DI SBARRAMENTO: SCHIVA I CAVI, IL PALLONE BRUCIA', tono: 'avviso' }); }
+    // da bassi i palloni stanno sopra, fuori dalla vista: l'avviso è un altro. Ognuno una volta sola
+    const quota = u.passaggio?.a || u.quota;
+    if (!m.avvisoPalloni[quota] && p.f < 78 && p.f > u.f) { m.avvisoPalloni[quota] = true; evento('comunicato', { testo: quota === 'bassa' ? 'PALLONI SOPRA DI TE: SCHIVA I CAVI' : 'PALLONI DI SBARRAMENTO: SCHIVA I CAVI, IL PALLONE BRUCIA', tono: 'avviso' }); }
     // Il pallone sta sopra la navicella: visto dall'alto appare un po' più avanti, e lì lo si colpisce.
     const fVisto = p.f * P.scarto;
     const c = fVisto < 72 && m.colpi.find((k) => !k.usato && Math.abs(k.y - QUOTA_ALTA) < 2 && Math.abs(k.x - p.x - p.vento) < P.largo && Math.abs(k.f - fVisto) < P.lungo);

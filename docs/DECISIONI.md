@@ -64,3 +64,5 @@
 | 2 gen 2027 | Suoni registrati al posto di quelli sintetizzati: la campana fatta al computer sembrava prima una pentola, poi un organo. Scelta «Nanno molto acuta», un colpo al secondo; Doppler leggero | Ale |
 | 2 gen 2027 | Solo registrazioni CC0 o di dominio pubblico, perché il progetto è pubblico; provenienza in `README.md`; Ale ascolta gli spezzoni in `ascolto/` e sceglie prima che entrino nel gioco | Claude |
 | 2 gen 2027 | Persone: passanti solo nel tratto largo del viale e in piazza (in Giovecca le case sono a ridosso della strada); plotoni sul ciglio, non sull'asfalto; scappano anche dalla bomba che sta cadendo, così allo scoppio sono già lontane; nascoste durante il boss per i triangoli | Claude |
+| 2 gen 2027 | Contro il boss una scritta fissa dice che cosa fare e un cerchio sottile segna il bersaglio fuori linea; da bassi i palloni hanno un'ombra proprio sotto (quella vera del sole cadrebbe fuori dallo schermo) | Ale, su proposta di Claude |
+| 2 gen 2027 | Contro il boss, cerchio rosso acceso vuol dire che i colpi arrivano lì da soli, come sulle torri del castello. Reattore da 100 a 120 per tenere la durata | Ale la regola, Claude il numero |

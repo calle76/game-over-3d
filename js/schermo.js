@@ -1,7 +1,7 @@
 // SCHERMO: tutto ciò che è scritto sta nelle fasce ai lati, lo schermo di gioco resta libero.
 import { ASSALTO, VITE, BOMBE_MAX, GENERAZIONI, generazioneDopo } from './regole.js';
 import { allertaDi, allarmeDi, daDietro } from './mondo.js';
-import { avvisoBoss, statoBoss } from './boss.js';
+import { avvisoBoss, statoBoss, ordineBoss } from './boss.js';
 
 const $ = (id) => document.getElementById(id);
 const DANNI = [['scudo', 'SCUDO'], ['stabilizzatori', 'STABILIZZATORI'], ['motore', 'MOTORE'], ['arma', 'ARMA'], ['quota', 'QUOTA']];
@@ -67,6 +67,9 @@ export function creaSchermo(suona) {
       const k = m.castello, q = avvisoBoss(m) || allarmeDi(m);
       if (q) { scrivi('allarme-titolo', q.titolo); scrivi('allarme-testo', q.testo); }
       if (prima.allarme !== !!q) { prima.allarme = !!q; $('allarme').hidden = !q; }
+      const o = ordineBoss(m);
+      if (o) scrivi('ordine', o.testo);
+      if (prima.tipoOrdine !== (o?.tipo || '')) { prima.tipoOrdine = o?.tipo || ''; $('ordine').hidden = !o; $('ordine').className = prima.tipoOrdine; }
       disturbi(u.danni.applicati.length, dt);
       scrivi('quota', m.boss ? 'BOMBARDIERE' : k?.dentro ? (k.f > ASSALTO.planata.a ? 'PLANATA' : k.f > ASSALTO.ferma + 60 ? 'VIALE CAVOUR' : 'ASSALTO') : u.passaggio ? (u.passaggio.a === 'bassa' ? 'DISCESA' : 'SALITA') : u.quota === 'alta' ? 'QUOTA ALTA' : 'QUOTA BASSA');
       scrivi('attesa', m.boss ? statoBoss(m) : k?.dentro ? (k.chiude !== null ? 'SI RISALE' : k.f > ASSALTO.ferma ? 'Z PER RISALIRE' : `SI RISALE FRA ${Math.ceil(k.resta)} · Z ORA`) : k && k.aspetta !== null && !u.passaggio ? `SCENDI CON Z: ${Math.ceil(k.aspetta)}` : '');

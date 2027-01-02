@@ -36,13 +36,15 @@ export function creaPalloniDisegno(scena) {
   const corpi = rete(involucro(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.5 }), true);
   // la metà alta del cavo è a parte: chi vola basso non la vede, se no la boa rossa di lassù inganna
   const opaco = new THREE.MeshLambertMaterial({ vertexColors: true }), cavi = rete(cavo(0, 21, [8, 14, 20]), opaco, false), caviAlti = rete(cavo(21, P.alto - 2, [27, 34]), opaco, false);
+  // Da bassi il pallone è fuori dalla vista: se ne vede la macchia d'ombra a terra, proprio sotto, attorno al cavo. (Quella del sole cadrebbe fuori dallo schermo)
+  const macchia = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).toNonIndexed(), ombre = rete(macchia, new THREE.MeshBasicMaterial({ color: 0x0a0e14, transparent: true, opacity: 0.42, depthWrite: false }), false); ombre.renderOrder = 1;
   const argani = rete(argano(), opaco, false);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), dove = new THREE.Vector3(), mis = new THREE.Vector3(), tinta = new THREE.Color(), uno = new THREE.Vector3(1, 1, 1);
   corpi.setColorAt(0, tinta.set(0xffffff));
 
   return {
     aggiorna(m, dt, tempo, effetti, dallAlto) {
-      let nc = 0, nk = 0, na = 0;
+      let nc = 0, nk = 0, na = 0, no = 0;
       for (const p of m.palloni) {
         if (p.f > 125 || p.f < -8 || na >= MAX) continue;
         const z = -p.f, x = p.x + p.vento, brucia = p.stato === 'brucia', k = p.stato ? p.da : 0;
@@ -50,6 +52,7 @@ export function creaPalloniDisegno(scena) {
         // il cavo pende col vento; spezzato o senza pallone cade a terra
         const resta = Math.max(0, 1 - k * 1.7);
         if (resta) { m4.makeScale(1, resta, 1).setPosition(p.x, 0, z); m4.elements[4] = p.vento / P.alto * resta; cavi.setMatrixAt(nk, m4); caviAlti.setMatrixAt(nk++, m4); }
+        if (!dallAlto && !p.stato) ombre.setMatrixAt(no++, m4.makeScale(2.6, 1, 5.4).setPosition(x, 0.16, z));
         if (!dallAlto) continue;  // chi vola basso non ce l'ha davanti agli occhi
         const dondola = Math.sin(tempo * 0.8 + p.id * 2) * 0.06;
         if (brucia) {
@@ -69,7 +72,7 @@ export function creaPalloniDisegno(scena) {
           corpi.setMatrixAt(nc++, m4.compose(dove.set(x + 7 * via * via * Math.sign(x || 1), P.alto + 2.5 * via, z), q.setFromEuler(e), uno));
         }
       }
-      for (const [r, n] of [[corpi, nc], [cavi, nk], [caviAlti, dallAlto ? nk : 0], [argani, na]]) { r.count = n; r.visible = n > 0; if (n) r.instanceMatrix.needsUpdate = true; }
+      for (const [r, n] of [[corpi, nc], [cavi, nk], [caviAlti, dallAlto ? nk : 0], [argani, na], [ombre, no]]) { r.count = n; r.visible = n > 0; if (n) r.instanceMatrix.needsUpdate = true; }
       if (nc) corpi.instanceColor.needsUpdate = true;
     },
   };

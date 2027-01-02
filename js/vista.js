@@ -7,6 +7,7 @@ import { viale, TRATTO, PASSEGGIO, PIAZZA } from './citta.js';
 import { CITTA, STORMI } from './livelli.js';
 import { daDietro } from './mondo.js';
 import { creaVita } from './vita.js';
+import { bersaglioBoss } from './boss.js';
 import { creaPersone } from './persone.js';
 import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
@@ -76,6 +77,7 @@ export function creaVista(tela, qualita = 'media') {
   // Mirino: un cerchio sul bersaglio agganciato, dove vanno i colpi. Senza bersaglio non c'è
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
   const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), meta = new THREE.Vector3();
+  const guida = segnale(new THREE.RingGeometry(1.68, 1.8, 32), 0xffc23c);  // contro il boss: dov'è la parte da colpire quando non si è in linea
   const mirinoCampana = segnale(new THREE.RingGeometry(1.7, 2, 28).rotateX(-INCLINAZIONE), 0xff3b1f);
   let agganciato = null, salto = 0;
   for (const g of [terreno.gruppo, castello.gruppo, orizzonte]) g.traverse((o) => { for (const m of [].concat(o.material || [])) invecchia(m, g === castello.gruppo ? 0.8 : 1); });
@@ -152,13 +154,13 @@ export function creaVista(tela, qualita = 'media') {
   const pezzi = ['elica', 'pazzo', 'asso'].flatMap((a) => ['destra', 'sinistra', 'muso', 'coda', 'senza-destra', 'senza-sinistra'].map((q) => creaPezzi(a, q)));
   for (const o of pezzi) { o.gruppo.position.set(0, 0, -40); scena.add(o.gruppo); }
   function scalda() {
-    boss.mostra(true); terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = true;
+    boss.mostra(true); terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = guida.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
     for (const o of pezzi) scena.remove(o.gruppo);
-    orizzonte.visible = mirino.visible = false; boss.mostra(false);
+    orizzonte.visible = mirino.visible = guida.visible = false; boss.mostra(false);
   }
 
   let tremito = 0, lampoScudo = 0, tempo = 0, guasti = '', rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
@@ -353,13 +355,16 @@ export function creaVista(tela, qualita = 'media') {
       mirino.visible = !!q && (!!m.boss || (m.castello.dentro && m.castello.chiude === null)) && dietro >= 1;
       const lontano = Math.min(f - 20, 60);
       // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo)
-      if (!q) meta.set(u.x, u.y, -lontano); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
+      const p = !q && dietro >= 1 && !m.finita ? bersaglioBoss(m) : null;
+      if (p) meta.set(p.x, p.y, -p.f); /* il mirino aspetta lì, e si accende senza salti */ else if (!q) meta.set(u.x, u.y, -lontano); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
       // il salto si vede, ma dura un decimo di secondo; poi resta incollato
       if (q !== agganciato) { agganciato = q; salto = 1; }
       salto = Math.max(0, salto - dt * 8);
       mirino.position.lerp(meta, 1 - salto * 0.8);
       mirino.scale.setScalar((q ? Math.max(1.7, (-meta.z - u.f) / 32) : 1) * (1 + salto * 0.8));
       mirino.material.color.setHex(q ? 0xff3b1f : 0x7fe0ff);
+      guida.visible = !!p;
+      if (p) { guida.position.copy(meta); guida.scale.setScalar(Math.max(1.7, (p.f - u.f) / 32) * (1.1 + 0.1 * Math.sin(tempo * 9))); }
     }
     const campana = m.aggancio?.tipo === 'campanile' ? m.aggancio : null;
     mirinoCampana.visible = !!campana;
@@ -466,6 +471,7 @@ export function creaVista(tela, qualita = 'media') {
     get persone() { return persone; },
     libero: terreno.libero,
     get mirino() { return mirino.position; },
+    get guida() { return guida.visible ? guida.position : null; },
     // dove cade un punto sullo schermo: da -1 a 1 (per i collaudi)
     sulloSchermo(x, y, f) { camera.updateMatrixWorld(); punto.set(x, y, -f).project(camera); return [punto.x, punto.y]; },
     disegna() { renderer.info.reset(); renderer.render(scena, camera); calore?.disegna(camera); },

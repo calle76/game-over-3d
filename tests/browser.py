@@ -254,6 +254,7 @@ with sync_playwright() as p:
         pagina.evaluate("{ const m = __gioco.mondo, p = m.palloni.find((q) => q.f > 35 && q.f < 60); m.colpi.push({ x: p.x + p.vento, f: p.f * 1.134, y: 34, vx: 0, vf: 0, danno: 2 }); } __gioco.avanza(35, false)"); foto('32-pallone-brucia')
         controlla(stato("m.palloni.some((p) => p.stato === 'brucia')"), 'il pallone colpito brucia')
         pagina.evaluate("{ const m = __gioco.mondo; m.immortale = false; Object.assign(m.ufo, { quota: 'bassa', y: 8, invulnerabile: 0 }); const p = m.palloni.find((q) => !q.stato); m.ufo.x = p.x; m.ufo.f = p.f; } __gioco.avanza(3, false)"); foto('33-cavo')
+        pagina.evaluate("{ const m = __gioco.mondo; m.ufo.x = 24; } __gioco.avanza(1, false)"); foto('33-palloni-da-sotto')
         controlla('CAVO!' in pagina.locator('#messaggi').inner_text(), 'il cavo si riconosce da uno scontro')
         # Campanili: quelli che suonano esistono davvero, e una bomba li butta giù
         controlla(pagina.evaluate("__gioco.mondo.campane.every((c) => __gioco.vista.torri.some((t) => Math.abs(t.x - c.x) < 0.01 && Math.abs(t.s - c.s % 480) < 0.01))") and stato('m.campane.length') == 3, 'ogni campana che suona ha la sua torre')
@@ -291,6 +292,13 @@ with sync_playwright() as p:
             if nome != 'intatto': controlla('INDEBOLITO' in pagina.locator('#allarme').inner_text(), f'boss {nome}: lo schermo dice che cosa gli manca')
             fino("m.boss.passo === 'carica' && m.boss.f < 55"); foto(f'34-boss-{nome}'); aspetti.append(scheletro())
         controlla(len(set(aspetti)) == 4, 'radar, deposito e antenna distrutti si vedono sul boss')
+        # anche fuori linea si vede dov'è la parte da colpire, e l'ordine scritto cambia col momento
+        fino("m.boss.passo === 'sorpasso' && m.boss.f > 50"); pagina.evaluate("{ for (let i = 0; i < 20; i++) { __gioco.mondo.ufo.x = __gioco.mondo.boss.x + 5.2; __gioco.avanza(1, false, undefined, false, i < 19); } }"); foto('34-boss-guida')
+        fuori = pagina.evaluate("(() => { const g = __gioco, m = g.mondo, p = m.boss.parti[3], v = g.vista.guida; return [!!m.boss.mira, v ? Math.hypot(v.x - p.x, v.y - p.y, v.z + p.f) : 99]; })()")
+        controlla(not fuori[0] and fuori[1] < 0.5, f'fuori linea un cerchio sottile segna il reattore {fuori}')
+        scarto = pagina.evaluate("(() => { const g = __gioco, m = g.mondo, p = m.boss.parti[3]; for (let i = 0; i < 9 && !m.boss.mira; i++) { m.ufo.x = p.x; g.avanza(1, false); } const v = g.vista.mirino; return m.boss.mira === p ? Math.hypot(v.x - p.x, v.y - p.y, v.z + p.f) : 99; })()")
+        controlla(scarto < 1.5, f'in linea il cerchio rosso si accende subito al suo posto (scarto {scarto:.2f})')
+        controlla(pagina.locator('#ordine').is_visible() and 'REATTORE' in pagina.locator('#ordine').inner_text(), 'e si legge che cosa fare')
         for nome, quando in (('sorpasso', "m.boss.passo === 'sorpasso' && m.boss.f > 50"), ('virata', "m.boss.passo === 'virata' && m.boss.arco > 1")):
             fino(quando); foto(f'34-boss-{nome}')
             sx, sy = pagina.evaluate('(() => { const g = __gioco, b = g.mondo.boss; return g.vista.sulloSchermo(b.x, b.y, b.f); })()')

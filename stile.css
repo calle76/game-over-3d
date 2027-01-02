@@ -71,6 +71,10 @@ button:focus-visible { outline: 3px solid #ffe08a; }
 /* Avviso grande sopra il gioco: solo per ciò che non si può perdere */
 #allarme { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); width: min(calc(var(--w) - 40px), 420px); padding: 10px 14px; text-align: center; background: rgba(20, 6, 4, .78); border: 3px solid #ffb62e; border-radius: 6px; color: #ffe08a; animation: bordo .84s steps(2) infinite; }
 #allarme b { display: block; font-size: clamp(14px, 2.4vh, 20px); letter-spacing: 2px; } #allarme span { display: block; margin-top: 4px; font-size: clamp(16px, 3.1vh, 26px); font-weight: bold; color: #fff; white-space: pre-wrap; }
+/* Contro il boss: che cosa fare adesso. Sta in cima, sul cielo, e cambia colore */
+#ordine { position: absolute; left: 50%; top: 2.5%; transform: translateX(-50%); width: max-content; max-width: calc(var(--w) - 24px); padding: 5px 14px; text-align: center; font-size: clamp(15px, 2.7vh, 23px); font-weight: bold; letter-spacing: 1px; color: #dfe8ee; background: rgba(8, 14, 20, .62); border-radius: 5px; }
+#ordine.spara { color: #fff; background: rgba(176, 34, 16, .82); } #ordine.schiva { color: #1c1300; background: rgba(255, 190, 50, .9); }
+#ordine[hidden] { display: none; }
 @keyframes bordo { 50% { border-color: #ff3b1f; background: rgba(70, 10, 4, .85); } }
 .in-pausa #allarme { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { #allarme { animation: none; } }

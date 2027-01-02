@@ -174,7 +174,7 @@ function spara(m, b, p, dt, evento) {
 
 function colpisci(m, b, { evento, raccogli }) {
   for (const c of m.colpi) {
-    const p = b.parti.find((q) => !q.giu && esposto(b, q) && Math.abs(c.x - q.x) < q.largo && Math.abs(c.y - q.y) < q.alto && c.f > q.f - 1.3 && c.f < q.f + 2);
+    const p = b.parti.find((q) => !q.giu && (c.su === q || esposto(b, q)) && Math.abs(c.x - q.x) < q.largo && Math.abs(c.y - q.y) < q.alto && c.f > q.f - 1.3 && c.f < q.f + 2);
     if (!p) continue;
     c.usato = true; m.attiOstili++;
     // i colpi della stessa raffica arrivano quasi insieme: insieme contano al massimo B.raffica
@@ -204,6 +204,26 @@ export function avvisoBoss(m) {
   if (b.fase !== 'arriva' && !(b.fase === 'combatte' && b.t < 0.5)) return null;
   const manca = [b.senzaRadar && 'MIRA MALE', b.senzaDeposito && 'POCHE MUNIZIONI', b.senzaAntenna && 'CORAZZA A PEZZI'].filter(Boolean);
   return { titolo: manca.length ? 'BOMBARDIERE INDEBOLITO' : 'BOMBARDIERE PESANTE', testo: manca.join('\n') || 'È AL COMPLETO' };
+}
+// La parte più importante fra quelle scoperte adesso: il cannone, poi il cannoncino più vicino, o il reattore. Null se non si colpisce niente.
+export function bersaglioBoss(m) {
+  const b = m.boss;
+  if (b?.fase !== 'combatte') return null;
+  const parti = daColpire(b), u = m.ufo;
+  return parti.find((p) => p.nome === 'cannone' || p.nome === 'reattore') || parti.sort((p, q) => Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0] || null;
+}
+// Che cosa fare in questo momento, in due parole: { testo, tipo: 'spara' | 'schiva' | 'aspetta' }.
+export function ordineBoss(m) {
+  const b = m.boss;
+  if (b?.fase !== 'combatte' || m.finita) return null;
+  const p = bersaglioBoss(m);
+  if (b.passo === 'carica') {
+    if (b.f <= B.carica.fissa || !p) return b.f > m.ufo.f ? { testo: 'SCHIVA!', tipo: 'schiva' } : { testo: 'ASPETTA: STA PASSANDO', tipo: 'aspetta' };
+    return { testo: p.nome === 'cannone' ? 'SPARA AL CANNONE' : 'SPARA AI CANNONCINI', tipo: 'spara' };
+  }
+  if (p) return { testo: 'SPARA AL REATTORE ROSSO', tipo: 'spara' };
+  if (b.passo !== 'virata') return { testo: 'ASPETTA: STA PASSANDO', tipo: 'aspetta' };
+  return b.lanci.length || m.colpiNemici.some((c) => c.razzo) ? { testo: 'RAZZI: ABBATTILI O SCHIVALI', tipo: 'schiva' } : { testo: 'STA TORNANDO', tipo: 'aspetta' };
 }
 export function statoBoss(m) {
   const b = m.boss;

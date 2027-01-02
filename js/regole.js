@@ -80,7 +80,7 @@ export const BOSS = {
     { nome: 'cannone', dx: 0, dy: -2.8, df: 12, hp: 16, punti: 500, largo: 2.8, alto: 5, pausa: 0.8, prima: 0.2 },
     { nome: 'sinistro', dx: -8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1, prima: 0.5 },
     { nome: 'destro', dx: 8.2, dy: -1.2, df: 5, hp: 6, punti: 200, largo: 2, alto: 5, pausa: 1, prima: 0.8 },
-    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 100, punti: 3000, largo: 2.8, alto: 5 },
+    { nome: 'reattore', dx: 0, dy: 2.8, df: 0, hp: 120, punti: 3000, largo: 2.8, alto: 5 },
     // le armi di coda: sparano all'indietro quando ci ha superato, e si colpiscono insieme al reattore
     { nome: 'torretta sinistra', dietro: true, dx: -10.3, dy: 1.2, df: 0, hp: 8, punti: 300, largo: 1.9, alto: 5, pausa: 1.3, prima: 0.2 },
     { nome: 'torretta destra', dietro: true, dx: 10.3, dy: 1.2, df: 0, hp: 8, punti: 300, largo: 1.9, alto: 5, pausa: 1.3, prima: 0.85 },
