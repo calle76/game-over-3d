@@ -1,5 +1,9 @@
 # Versioni
 
+## 0.23.1 (2 gennaio 2027): la navicella non è più cava
+- Visto da Ale: da dietro la navicella era vuota. Le facce di fusoliere e ali erano rovesciate dalla 0.2.0, e si vedeva l'interno: ora si vedono motori, dorso e cabina. Vale per tutti gli aerei, il boss e i palloni.
+- I motori e la coda finiscono con un ugello scuro, non con un tubo aperto.
+
 ## 0.23.0 (2 gennaio 2027): le persone a Ferrara
 - Passanti sui marciapiedi di viale Cavour, da soli o in coppia, sotto gli alberi e lungo le case; una dozzina nello slargo davanti al castello.
 - Plotoni di dodici soldati che marciano in colonna sul ciglio della strada di campagna; contadini che zappano nei campi.

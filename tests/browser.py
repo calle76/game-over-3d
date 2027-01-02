@@ -263,6 +263,14 @@ with sync_playwright() as p:
         # Quelli muti crollano lo stesso, ma non contano
         pagina.evaluate("{ __gioco.inizia(11); const m = __gioco.mondo; m.immortale = true; m.terra.forEach((b) => { b.distrutto = true; }); Object.assign(m.ufo, { quota: 'bassa', y: 8, bombe: 1, x: 6 }); m.scorrimento = 447 - 26 - m.ufo.f; window.__cadute = 0; const fila = __gioco.vista.effetti.suoni; fila.push = function (...v) { if (v.includes('campanaCade')) window.__cadute++; return Array.prototype.push.apply(this, v); }; __gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: false, bomba: true }); __gioco.avanza(75, false); delete fila.push; }"); foto('39-campanile-muto')
         controlla(stato('m.campanili') == 0 and pagina.evaluate('window.__cadute') == 1, 'un campanile muto crolla sotto una bomba, senza contare')
+        # Le forme hanno le facce verso fuori e non sono tubi aperti: per venti versioni gli aerei erano rovesciati e si vedeva l'interno
+        forme = pagina.evaluate('''async () => { const M = await import(new URL('js/modelli.js', location.href).href), prova = (g) => { const p = g.toNonIndexed().attributes.position.array, lati = new Map(); let v = 0;
+            const k = (i) => [0, 1, 2].map((n) => Math.round(p[i + n] * 1e4)).join();
+            for (let i = 0; i < p.length; i += 9) { const [a, b, c, d, e, f, x, y, z] = p.slice(i, i + 9); v += a * (e * z - f * y) - b * (d * z - f * x) + c * (d * y - e * x);
+              const q = [k(i), k(i + 3), k(i + 6)]; for (let n = 0; n < 3; n++) { const m = q[n], o = q[(n + 1) % 3]; if (m === o) continue; lati.set(m + '|' + o, (lati.get(m + '|' + o) || 0) + 1); } }
+            let aperti = 0; for (const [l, n] of lati) { const [m, o] = l.split('|'); if ((lati.get(o + '|' + m) || 0) !== n) aperti++; } return [v > 0, aperti]; };
+          return { corpo: prova(M.fusoliera([[-1, 0.3, 0.3], [0, 0.6, 0.5], [1, 0.4, 0.3, 0.1, 0.2]])), destra: prova(M.ala([[0.5, 0, 1, 0.2], [2, 0, 1, 0.2]], 1))[0], sinistra: prova(M.ala([[0.5, 0, 1, 0.2], [2, 0, 1, 0.2]], -1))[0] }; }''')
+        controlla(forme == {'corpo': [True, 0], 'destra': True, 'sinistra': True}, f'aerei con le facce verso fuori, e chiusi {forme}')
         # Persone: sui marciapiedi veri, lontano dai muri; una bomba le fa scappare e buttare a terra
         muri = pagina.evaluate('''async () => { const q = (n) => import(new URL('js/' + n, location.href).href), [{ viale, PASSEGGIO }, { CASE }, { CITTA, CASTELLO, GRATTACIELI }] = await Promise.all(['citta.js', 'pianta.js', 'livelli.js'].map(q)); let m = 99;
           for (const [, , c] of CASE) for (let i = 0; i < c.length; i += 2) { const j = (i + 2) % c.length; for (let k = 0; k < 1; k += 0.05) { const x = (c[i] + (c[j] - c[i]) * k) / 10, s = (c[i + 1] + (c[j + 1] - c[i + 1]) * k) / 10 + CASTELLO.s; if (s > PASSEGGIO.da - 1 && s < PASSEGGIO.a + 1 && Math.abs(s - GRATTACIELI) > 30) m = Math.min(m, Math.abs(x - viale(s))); } } return m; }''')

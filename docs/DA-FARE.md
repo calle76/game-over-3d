@@ -5,13 +5,16 @@ Metodo e difetti noti sono qui sotto, alla voce «Suoni veri e musica»: prima l
 
 ## Poi (piano di Ale)
 - A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
+- **Da chiarire nel gioco (Ale, 2 gennaio 2027), proposte in attesa del suo sì:**
+  - Boss: non sempre si capisce dove colpire. Proposta: una riga fissa che dice che cosa fare in ogni momento (spara al cannone, schiva, spara al reattore) e un cerchio sottile sulla parte scoperta anche quando non si è in linea.
+  - Palloni da bassi: si vedono solo i cavi. Proposta: l'ombra dei palloni a terra e un avviso diverso, «palloni sopra di te: schiva i cavi».
 - Da Ale: regolare i volumi col mixer (tasto R) e mandare il testo di «Copia i livelli»: vanno riportati in `CANALI` (`suoni.js`).
 - Da Ale: provare palloni (0.17.0) e boss con tutte le armi (0.21.0), e il tasto T.
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).
 - **Richieste di Ale del 2 gennaio 2027**, una versione per ciascuna:
   1. Boss con tutte le armi: fatto nella 0.21.0, da provare.
   2. Campanili in campagna, che suonano: fatti nella 0.22.0, campana vera nella 0.22.2. Da sentire in volo: il Doppler leggero (se sembra ancora finto si toglie: `doppler` in `regole.js`).
-  3. Persone: fatte nella 0.23.0, da provare (troppe, poche, troppo piccole? si buttano a terra abbastanza in fretta?).
+  3. Persone: fatte nella 0.23.0, approvate.
 - **Suoni veri e musica.** Metodo deciso con la campana (0.22.2): registrazioni vere CC0 (Wikimedia Commons per categorie, BigSoundBank), spezzoni in `ascolto/`, Ale sceglie, poi `suoni/` e `FILE` in `suoni.js`. Palloni e boss usano per ora i suoni che c'erano già.
   - Lo scontro fra auto (`botta`) per Ale è decisamente da cambiare. Lo stesso suono serve anche per il cavo spezzato e l'urto col boss: separarli. Le ali dei piccioni non le ha sentite.
   - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.

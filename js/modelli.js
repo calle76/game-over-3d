@@ -38,13 +38,14 @@ export class Unione {
   }
 }
 
-function maglia(righe, colonne, punto, gira = false) {
+function maglia(righe, colonne, punto, gira = false, altro = null) {
   const pos = [], ind = [];
   for (let i = 0; i < righe; i++) for (let j = 0; j < colonne; j++) pos.push(...punto(i, j));
   for (let i = 0; i < righe - 1; i++) for (let j = 0; j < colonne; j++) {
     const k = (j + 1) % colonne, a = i * colonne + j, b = i * colonne + k, c = a + colonne, d = b + colonne;
-    ind.push(...(gira ? [a, b, c, b, d, c] : [a, c, b, b, c, d]));
+    ind.push(...(gira ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));  // facce verso fuori: al contrario si vedrebbe l'interno, come un guscio cavo
   }
+  altro?.(pos, ind);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(ind);
@@ -53,11 +54,22 @@ function maglia(righe, colonne, punto, gira = false) {
 }
 
 // Corpo affusolato: anelli [z, larghezza, altezza, y, x] dal muso (z negativo) alla coda. tondo 2 = ellisse, di più = squadrato
+// Dove finisce largo è un tubo: si chiude con un fondo, rientrato in coda e piatto davanti (costa un terzo), se no ci si vede attraverso.
 export function fusoliera(anelli, lati = 18, tondo = 2.3) {
+  const tappi = (pos, ind) => {
+    for (const fine of [false, true]) {
+      const [z, l, h, y = 0, x = 0] = fine ? anelli.at(-1) : anelli[0], n = pos.length / 3, r = (fine ? anelli.length - 1 : 0) * lati * 3, dentro = fine ? z - 0.6 * Math.min(l, h) : z;
+      if (Math.min(l, h) < 0.06) continue;
+      const bordo = pos.slice(r, r + lati * 3);
+      for (const [k, zk] of fine ? [[1, z], [0.8, dentro], [0.8, dentro]] : [[1, z]]) for (let j = 0; j < lati; j++) pos.push(x + (bordo[j * 3] - x) * k, y + (bordo[j * 3 + 1] - y) * k, zk);
+      pos.push(x, y, dentro);
+      for (let j = 0; j < lati; j++) { const k = (j + 1) % lati, o = n + j, p = n + k; if (!fine) { ind.push(n + lati, p, o); continue; } ind.push(o, p, o + lati, p, p + lati, o + lati, n + lati * 3, o + lati * 2, p + lati * 2); }
+    }
+  };
   return maglia(anelli.length, lati, (i, j) => {
     const [z, l, h, y = 0, x = 0] = anelli[i], a = (j / lati) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     return [x + Math.sign(c) * Math.pow(Math.abs(c), 2 / tondo) * l, y + Math.sign(s) * Math.pow(Math.abs(s), 2 / tondo) * h, z];
-  });
+  }, false, tappi);
 }
 
 // Ala con profilo vero: sezioni [x, z davanti, z dietro, spessore, y] dalla radice alla punta. lato 1 destra, -1 sinistra
