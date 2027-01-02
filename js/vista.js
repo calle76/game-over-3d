@@ -140,7 +140,7 @@ export function creaVista(tela, qualita = 'media') {
     const m = y < 2.5 && vita.colpisci(x, scorso - z, raggio);
     if (m) {  // un mezzo in strada: salta in aria e resta a bruciare
       const zm = scorso - m.s, grosso = m.tipo === 'camion';
-      if (m.tipo !== 'bici') { effetti.esplosione(m.x, m.y + 0.8, zm, grosso ? 1.3 : 0.9, VELOCITA_TERRENO); effetti.incendio(m.x, zm, 9, grosso ? 1 : 0.6); effetti.suoni.push('schianto'); }
+      if (m.tipo !== 'bici') { effetti.esplosione(m.x, m.y + 0.8, zm, grosso ? 1.3 : 0.9, VELOCITA_TERRENO); effetti.incendio(m.x, zm, 9, grosso ? 1 : 0.6); effetti.suoni.push('botta'); }
       effetti.frammenti(m.x, m.y + 0.6, zm, grosso ? 9 : 5, [m.colore, 0x2a2825, 0x6a6862], { spinta: 9, su: 11, grandi: 0.4, vz: suolo.v, fuma: 2 });
     }
     return terreno.rovine.colpisci(x, z, y, raggio, massimo);
@@ -175,7 +175,7 @@ export function creaVista(tela, qualita = 'media') {
     effetti.frammenti(x, y, z, 16, [0xe6e1d2, 0xb3161a, 0x2b2f35], { ...vola, grandi: 0.9, vz: 4 });
     effetti.frammenti(x, y, z, 5, [0xd9dcdf, 0x8a1014], { ...vola, grandi: 1.7, vz: 2 });
     effetti.scintille(x, y, z, 0x7fc4ff);
-    for (const [quando, dx, dz, forza] of [[0.16, 1.8, 0.8, 1.5], [0.34, -1.9, -0.6, 1.7], [0.6, 0.3, 1.4, 1.2]]) dopo.push([quando, () => { effetti.esplosione(x + dx, y, z + dz, forza * g); effetti.suoni.push('schianto'); }]);
+    for (const [quando, dx, dz, forza] of [[0.16, 1.8, 0.8, 1.5], [0.34, -1.9, -0.6, 1.7], [0.6, 0.3, 1.4, 1.2]]) dopo.push([quando, () => effetti.esplosione(x + dx, y, z + dz, forza * g)]);
   }
 
   function leggiEventi(m) {
@@ -201,14 +201,14 @@ export function creaVista(tela, qualita = 'media') {
         }
       } else if (e.tipo === 'bossPezzo') {
         effetti.esplosione(e.x, e.y, -e.f, 1.8); effetti.frammenti(e.x, e.y, -e.f, 10, [0x565c3c, 0x2a2825, 0x8d949a], { spinta: 12, su: 9, grandi: 0.7, vz: 8, fuma: 4 });
-        effetti.suoni.push('schianto', 'botta'); tremito = Math.max(tremito, 0.9);
+        tremito = Math.max(tremito, 0.9);
       } else if (e.tipo === 'razzoGiu') {
-        effetti.esplosione(e.x, e.y, -e.f, 0.9); effetti.suoni.push('schianto');
+        effetti.esplosione(e.x, e.y, -e.f, 0.9);
       } else if (e.tipo === 'bossCade') {
         // il reattore cede: un lampo, poi i pezzi
         for (let i = 0; i < 4; i++) dopo.push([i * 0.14, () => effetti.esplosione(e.x + (i % 2 ? 2 : -2) * i, e.y + 2, -e.f, 2.6)]);
         effetti.frammenti(e.x, e.y + 2, -e.f, 24, [0x565c3c, 0x2a2825, 0xff5a30], { spinta: 18, su: 14, grandi: 1, vz: 9, fuma: 8 });
-        effetti.suoni.push('schianto', 'macerie'); tremito = 1.8;
+        tremito = 1.8;
       } else if (e.tipo === 'bossPassa') {  // sfiorati: l'aria spostata scuote tutto
         effetti.suoni.push('tonfo'); tremito = Math.max(tremito, 1.5);
       } else if (e.tipo === 'bossTerra') {
@@ -219,10 +219,10 @@ export function creaVista(tela, qualita = 'media') {
         effetti.nuvolone(e.x, -e.f, 12, 18); effetti.abbatte(e.x, 0, -e.f, 9, 6);
         effetti.frammenti(e.x, 2, -e.f, 26, [0x565c3c, 0x2a2825, 0x8d949a], { spinta: 17, su: 17, grandi: 1.1, vz: suolo.v, fuma: 8 });
         for (let i = 0; i < 8; i++) dopo.push([0.5 + i * 0.25, () => effetti.colonna(e.x, qui(), 1.6)]);
-        effetti.suoni.push('schianto', 'macerie'); tremito = 1.8;
+        tremito = 1.8;
       } else if (e.tipo === 'pallone') {
-        if (e.come === 'brucia') { effetti.esplosione(e.x, PALLONE.alto, -e.f, 1.5); effetti.suoni.push('schianto'); tremito = Math.max(tremito, 0.35); }
-        else { effetti.scarica(e.x, u.y, -e.f, 0xffe0a0, 9); effetti.suoni.push('botta'); }  // il cavo si spezza
+        if (e.come === 'brucia') { effetti.esplosione(e.x, PALLONE.alto, -e.f, 1.5); effetti.suoni.push('palloneBrucia'); tremito = Math.max(tremito, 0.35); }
+        else { effetti.scarica(e.x, u.y, -e.f, 0xffe0a0, 9); }  // il cavo si spezza
       } else if (e.tipo === 'parato') lampoScudo = 1;
       else if (e.tipo === 'rinasce') rientro = 1;
       else if (e.tipo === 'raccolta') effetti.scintille(u.x, u.y, -u.f, { arma: 0xffd23c, bomba: 0xff8a4a }[e.cosa] || 0x5dff9d);
@@ -233,7 +233,7 @@ export function creaVista(tela, qualita = 'media') {
         for (let i = 0; i < 3; i++) dopo.push([i * 0.15, () => effetti.frammenti(e.x + a(largo), corpo ? 7 : 11 - i * 3, qui() + 3, 9, [0xa35a3e, 0xc9a77c, 0x8a4a36], { spinta: 9, su: 8, grandi: 1, vz: 5 + suolo.v })]);
         // la polvere: subito lungo il muro, poi il nuvolone quando la massa tocca terra
         for (let i = 0; i < (corpo ? 6 : 4); i++) dopo.push([0.1 + i * 0.3, () => effetti.polvere(e.x + a(largo), 8, qui() + 3, corpo ? 10 : 4)]);
-        for (const quando of corpo ? [0.6, 1.1, 1.7] : [0.5, 1.15]) dopo.push([quando, () => { effetti.nuvolone(e.x + a(largo * 0.6), qui() + 2, corpo ? 14 : 6, 24); effetti.suoni.push('macerie', 'schianto'); tremito = Math.max(tremito, corpo ? 1.5 : 1); }]);
+        for (const quando of corpo ? [0.6, 1.1, 1.7] : [0.5, 1.15]) dopo.push([quando, () => { effetti.nuvolone(e.x + a(largo * 0.6), qui() + 2, corpo ? 14 : 6, 24); tremito = Math.max(tremito, corpo ? 1.5 : 1); }]);
         // e una colonna scura che continua a salire dalle macerie
         for (let i = 0; i < 14; i++) dopo.push([1.4 + i * 0.3, () => effetti.colonna(e.x + a(largo * 0.7), qui() + 1, corpo ? 1.5 : 1)]);
         for (const k of corpo ? [-8, 0, 8] : [0]) dopo.push([1.6, () => effetti.incendio(e.x + k, qui() + 2, 30, 2)]);
@@ -241,7 +241,7 @@ export function creaVista(tela, qualita = 'media') {
       } else if (e.tipo === 'scoppio') {
         if (effetti.acqua(e.x, -e.f)) effetti.tonfo(e.x, -e.f, 1.3);
         else { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); effetti.bruciatura(e.x, -e.f, 7); effetti.abbatte(e.x, 0, -e.f, 2.5, 4);
-          if (terreno.rovine.colpisci(e.x, -e.f, 0, 2.4, 1, true).length) { effetti.polvere(e.x, 5, -e.f, 2.5); effetti.suoni.push('campanaCade', 'macerie'); } }  // un campanile muto: crolla e basta
+          if (terreno.rovine.colpisci(e.x, -e.f, 0, 2.4, 1, true).length) { effetti.polvere(e.x, 5, -e.f, 2.5); effetti.suoni.push('campanile'); } }  // un campanile muto: crolla e basta
         tremito = Math.max(tremito, 0.4); }
       else if (e.tipo === 'distrutto' && e.cosa === 'campanile') {
         // scoppia al piede, poi viene giù tutto e la campana con lui
@@ -250,7 +250,7 @@ export function creaVista(tela, qualita = 'media') {
         effetti.frammenti(e.x, 4, -e.f, 22, [0xc98a66, 0xf4ead0, 0xa35a3e, 0x86b3a0], { spinta: 11, su: 15, grandi: 0.7, vz: VELOCITA_TERRENO, fuma: 4 });
         effetti.frammenti(e.x, 5.5, -e.f, 1, [0xb08a30], { spinta: 3, su: 17, grandi: 1.5, vz: VELOCITA_TERRENO, fuma: 1 });  // la campana
         effetti.polvere(e.x, 5, -e.f, 2.5); effetti.nuvolone(e.x, -e.f, 4, 12); effetti.abbatte(e.x, 0, -e.f, 3, 3);
-        effetti.suoni.push('campanaCade', 'macerie'); tremito = Math.max(tremito, 1);
+        tremito = Math.max(tremito, 1);
       }
       else if (e.tipo === 'distrutto') {
         const g = e.cosa === 'deposito' ? 2.6 : e.cosa === 'cannone' ? 1.5 : 1.9;

@@ -68,3 +68,4 @@
 | 2 gen 2027 | Contro il boss, cerchio rosso acceso vuol dire che i colpi arrivano lì da soli, come sulle torri del castello. Reattore da 100 a 120 per tenere la durata | Ale la regola, Claude il numero |
 | 2 gen 2027 | Al castello ci si allinea anche in altezza: le torri dietro solo da sopra le mura (11), da bassi si colpisce il muro. Il cerchio rosso vuol dire «a segno» ovunque | Ale la regola, Claude il numero |
 | 2 gen 2027 | Contro il boss c'è nebbia in fondo: a Ferrara ci sta, e copre il punto dove il paesaggio comincia | Ale |
+| 2 gen 2027 | Un suono vero per ogni caso, scelto da Ale ascoltando; aerei a terra muti perché il botto l'hanno già fatto; motore della navicella a volume costante | Ale; Claude il montaggio e i casi che mancavano |

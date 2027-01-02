@@ -34,7 +34,7 @@ VOLUMI = '''async()=>{
   for(let i=0;i+n<=x.length;i+=n){let t=0;for(let j=0;j<n;j++)t+=x[i+j]**2;t=Math.sqrt(t/n);max=Math.max(max,t);if(i>=44100*1.5)coda=Math.max(coda,t);}
   const db=v=>+(20*Math.log10(v+1e-9)).toFixed(1);return [db(max),db(coda)];};
  const r={fermo:(await rendi(null,{},0,true))[1],spinta:(await rendi(null,{},1,true))[1]};
- for(const [n,e] of [['sparo',{livello:1}],['ali'],['botta'],['rintocco',{vicino:1}],['campaneLontane'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto']])r[n]=(await rendi(n,e||{},0,false))[0];
+ for(const [n,e] of [['sparo',{livello:1}],['ali'],['botta'],['rintocco',{vicino:1}],['campaneLontane'],['mira'],['bomba'],['colpito',{danno:'motore'}],['abbattuto'],['trasportatore'],['palloneBrucia'],['casa'],['sassi'],['campanile'],['clacson'],['scoppio'],['distrutto',{cosa:'radar'}],['crollo',{nome:'torre'}],['bossCade']])r[n]=(await rendi(n,e||{},0,false))[0];
  r.smorza=await rendi('rintocco',{vicino:1},0,false);
  window.AudioContext=Prima;return r;}'''
 
@@ -113,7 +113,7 @@ with sync_playwright() as p:
         pagina.keyboard.up('KeyK'); pagina.keyboard.up('KeyJ')
         pagina.keyboard.press('KeyP'); pagina.wait_for_timeout(300)
         controlla(stato('m.t') > t1, 'P riprende')
-        pagina.evaluate('__gioco.suoni.pronti'); controlla(stato('Object.keys(g.suoni.registrati).length') == 1, 'le registrazioni sono arrivate')
+        pagina.evaluate('__gioco.suoni.pronti'); controlla(stato('Object.keys(g.suoni.registrati).length') == 23, 'le registrazioni sono arrivate')
         controlla(stato("g.suoni.contesto && g.suoni.contesto.state") == 'running', 'i suoni sono accesi')
         forti = pagina.evaluate(VOLUMI); spinta = forti.pop('spinta'); forti.pop('fermo'); colpo, coda = forti.pop('smorza')
         controlla(12 < colpo - coda < 45, f'un rintocco si smorza piano, non di colpo ({colpo} dB, dopo un secondo e mezzo {coda})')
@@ -262,7 +262,7 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: false, bomba: true }); __gioco.avanza(75, false)"); foto('39-campanile-colpito')
         controlla(stato('m.campanili') == 1 and 'SI OFFENDE' in pagina.locator('#messaggi').inner_text(), 'il campanile si abbatte e la Terra si offende')
         # Quelli muti crollano lo stesso, ma non contano
-        pagina.evaluate("{ __gioco.inizia(11); const m = __gioco.mondo; m.immortale = true; m.terra.forEach((b) => { b.distrutto = true; }); Object.assign(m.ufo, { quota: 'bassa', y: 8, bombe: 1, x: 6 }); m.scorrimento = 447 - 26 - m.ufo.f; window.__cadute = 0; const fila = __gioco.vista.effetti.suoni; fila.push = function (...v) { if (v.includes('campanaCade')) window.__cadute++; return Array.prototype.push.apply(this, v); }; __gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: false, bomba: true }); __gioco.avanza(75, false); delete fila.push; }"); foto('39-campanile-muto')
+        pagina.evaluate("{ __gioco.inizia(11); const m = __gioco.mondo; m.immortale = true; m.terra.forEach((b) => { b.distrutto = true; }); Object.assign(m.ufo, { quota: 'bassa', y: 8, bombe: 1, x: 6 }); m.scorrimento = 447 - 26 - m.ufo.f; window.__cadute = 0; const fila = __gioco.vista.effetti.suoni; fila.push = function (...v) { if (v.includes('campanile')) window.__cadute++; return Array.prototype.push.apply(this, v); }; __gioco.avanza(1, false, { dx: 0, df: 0, fuoco: false, quota: false, bomba: true }); __gioco.avanza(75, false); delete fila.push; }"); foto('39-campanile-muto')
         controlla(stato('m.campanili') == 0 and pagina.evaluate('window.__cadute') == 1, 'un campanile muto crolla sotto una bomba, senza contare')
         # Le forme hanno le facce verso fuori e non sono tubi aperti: per venti versioni gli aerei erano rovesciati e si vedeva l'interno
         forme = pagina.evaluate('''async () => { const M = await import(new URL('js/modelli.js', location.href).href), prova = (g) => { const p = g.toNonIndexed().attributes.position.array, lati = new Map(); let v = 0;

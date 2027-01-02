@@ -141,13 +141,14 @@ export function creaEffetti(scena) {
         incendio(q.x, q.z, 10 + Math.random() * 4, 1.5);
       } else { frammenti(q.x, q.h * 0.6, q.z, 4, LEGNO, { spinta: 6, su: 7, grandi: 0.35, vz: suolo.v }); incendio(q.x, q.z, 6 + Math.random() * 4, 0.6); }
     }
-    if (presi.some((q) => q.tipo === 'casa')) suoni.push('macerie');
+    const case_ = presi.filter((q) => q.tipo === 'casa');
+    if (case_.length) suoni.push(case_.some((q) => q.h > 4.5) ? 'casa' : 'sassi');
     return presi;
   }
   const rottami = [], magazzino = {};
   const prendi = (chiave, crea) => { const r = (magazzino[chiave] ||= []).pop() || crea(); r.chiave = chiave; return r; };
   const riponi = (r) => { scena.remove(r.gruppo); magazzino[r.chiave].push(r); };
-  const suoni = [];  // schianti a terra, letti da chi gestisce i suoni
+  const suoni = [];  // letti da chi gestisce i suoni. Un aereo che tocca terra è muto: il suo botto l'ha già fatto
 
   // porta: velocità con cui il terreno trascina via fuoco e fumo di uno schianto
   function esplosione(x, y, z, grande = 1, porta = 0) {
@@ -239,6 +240,7 @@ export function creaEffetti(scena) {
         }
         return;
       }
+      if (grosso) suoni.push('trasportatore');
       const r = prendi(aspetto, () => creaCaccia(aspetto));
       r.brucia(true);
       r.gruppo.position.set(e.x, e.y, -e.f);
@@ -263,7 +265,7 @@ export function creaEffetti(scena) {
         }
         r.vy -= r.peso * dt;
         r.gruppo.rotation.y += r.vortice * dt;
-        if (r.scoppi && (r.ritardo -= dt) <= 0) { r.ritardo = 0.28; r.scoppi--; esplosione(p.x + (r.scoppi % 2 ? 1 : -1) * (1.5 + r.scoppi), p.y, p.z, 1.1); suoni.push('schianto'); }
+        if (r.scoppi && (r.ritardo -= dt) <= 0) { r.ritardo = 0.28; r.scoppi--; esplosione(p.x + (r.scoppi % 2 ? 1 : -1) * (1.5 + r.scoppi), p.y, p.z, 1.1); }
         p.x += r.vx * dt; p.y += r.vy * dt; p.z += r.vz * dt;
         r.gruppo.rotation.z += r.giro * dt;
         r.gruppo.rotation.x = Math.min(1.1, r.gruppo.rotation.x + 0.9 * dt);
@@ -285,7 +287,6 @@ export function creaEffetti(scena) {
           bruciatura(p.x, p.z, 6 * grosso);
           frammenti(p.x, 1, p.z, 7 * grosso, LAMIERE[r.aspetto] || LAMIERE.elica, { spinta: 9, su: 9, vz: VELOCITA_TERRENO, fuma: 2 });
           if (!preso.length) incendio(p.x, p.z, 5 + Math.random() * 3, 0.8 * grosso);
-          suoni.push('schianto');
           riponi(r); rottami.splice(i, 1);
         }
       }

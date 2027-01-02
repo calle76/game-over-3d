@@ -1,6 +1,6 @@
 // Collaudo delle regole pure: danni, riparazioni, armi, quota.
 import { creaRovine } from '../js/rovine.js';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
@@ -12,7 +12,7 @@ import { creaVita } from '../js/vita.js';
 import { creaPersone, GENTE } from '../js/persone.js';
 import { muoviCampane } from '../js/campane.js';
 import { creaPilota } from '../js/pilota.js';
-import { CANALI, creaSuoni } from '../js/suoni.js';
+import { CANALI, creaSuoni, FILE } from '../js/suoni.js';
 
 const SEMI = 2000, FERMO = { dx: 0, df: 0, fuoco: false, quota: false };
 const Q = { ...FERMO, quota: true };
@@ -1228,4 +1228,12 @@ test('mixer: ogni suono sta in un canale solo, e le scelte salvate valgono', () 
   assert.equal(s.volumi.motore, CANALI.motore.livello);
   s.regola('piccioni');
   assert.equal(s.volumi.piccioni, CANALI.piccioni.livello);
+});
+
+test('suoni: ogni nome chiesto dal gioco esiste, e ogni registrazione ha il suo file', () => {
+  const js = new URL('../js/', import.meta.url), nomi = creaSuoni().nomi;
+  const chiesti = readdirSync(js).filter((f) => f.endsWith('.js')).flatMap((f) => [...readFileSync(new URL(f, js), 'utf8').matchAll(/suoni\.push\(([^.]*?)\);/g)].flatMap((r) => [...r[1].matchAll(/'(\w+)'/g)].map((q) => q[1])));
+  assert.ok(chiesti.length > 5);
+  for (const n of chiesti) assert.ok(nomi.includes(n), `suono inesistente: ${n}`);
+  for (const f of Object.values(FILE)) assert.ok(existsSync(new URL('../suoni/' + f, js)), `manca ${f}`);
 });

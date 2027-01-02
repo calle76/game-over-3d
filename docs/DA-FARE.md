@@ -1,8 +1,10 @@
 # Da fare, in ordine
 
-## Prossima sessione: suoni veri (0.25.0), quando Ale può ascoltare
-Prima di cominciare: esito dei controlli di GitHub e risposte di Ale sulla 0.24 (tutto in `STATO.md`).
-Metodo e difetti noti sono qui sotto, alla voce «Suoni veri e musica»: prima le esplosioni, poi lo scontro fra auto e le ali dei piccioni. Se Ale non può ascoltare: la schivata del pilota automatico (via pacifista, qui sotto).
+## Suoni veri (0.25.0): fatti, da sentire in volo
+Scelti da Ale uno per uno; spezzoni, originali e scartati in `ascolto/0.25` (fuori da git), chi fa che cosa in `suoni.js`.
+- Da confermare giocando: massiccia per gli aerei davanti al castello («forse») e per la navicella che esplode (scelta di Claude, mancava); pezzi del bombardiere col doppio scoppio, razzo abbattuto con la corta (scelte di Claude); cavo con le lamiere accorciate.
+- Ancora costruiti dal computer: spari tuoi e nemici, bomba che cade, razzo, picchiata, colpo ricevuto, passaggi, avvisi. Poi la musica.
+- Gusti di Ale: niente botti secchi («pistola al poligono», «bocca che imita un'esplosione»), niente fischi all'inizio, niente lamiera che rotea, niente tuoni al posto degli scoppi, niente doppioni (gli aerei a terra sono muti), motore a volume costante. Un solo collaudo lungo, alla fine.
 
 ## Poi (piano di Ale)
 - A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
@@ -15,9 +17,7 @@ Metodo e difetti noti sono qui sotto, alla voce «Suoni veri e musica»: prima l
   1. Boss con tutte le armi: fatto nella 0.21.0, da provare.
   2. Campanili in campagna, che suonano: fatti nella 0.22.0, campana vera nella 0.22.2. Da sentire in volo: il Doppler leggero (se sembra ancora finto si toglie: `doppler` in `regole.js`).
   3. Persone: fatte nella 0.23.0, approvate.
-- **Suoni veri e musica.** Metodo deciso con la campana (0.22.2): registrazioni vere CC0 (Wikimedia Commons per categorie, BigSoundBank), spezzoni in `ascolto/`, Ale sceglie, poi `suoni/` e `FILE` in `suoni.js`. Palloni e boss usano per ora i suoni che c'erano già.
-  - Lo scontro fra auto (`botta`) per Ale è decisamente da cambiare. Lo stesso suono serve anche per il cavo spezzato e l'urto col boss: separarli. Le ali dei piccioni non le ha sentite.
-  - Per Ale le esplosioni sembrano tamburi (1 gennaio 2027). Causa: la nota `sine` che scende in fretta (150→34 Hz in `abbattuto`, simile in `schianto`, `scoppio`, `distrutto`, `crollo`) è la ricetta di una grancassa. Toglierla o nasconderla: schiocco iniziale, rumore grave irregolare, detriti, coda lunga con eco, ogni scoppio diverso dall'altro. I volumi si misurano con `VOLUMI` in `tests/browser.py`.
+- **Suoni, metodo:** registrazioni CC0 (Freesound, BigSoundBank, OpenGameArt, Wikimedia Commons), spezzoni in `ascolto/`, Ale associa il suono al caso, poi `suoni/` e `FILE` in `suoni.js`. I volumi si misurano con `VOLUMI` in `tests/browser.py`.
 
 ## Passo 1: fatto. Tasto T sulla 0.4.1: LISCIO, 60 al secondo, massimo 16,8 ms.
 

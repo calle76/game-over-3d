@@ -205,7 +205,7 @@ export function creaBossDisegno(scena) {
       for (const [nome, x, z] of [['cannone', 0, -11.5], ['destro', 7.75, -4.6], ['sinistro', -7.75, -4.6], ['torretta destra', 10.3, 0.2], ['torretta sinistra', -10.3, 0.2], ['razzi destri', 13.9, 0], ['razzi sinistri', -13.9, 0]]) if (b.parti.find((p) => p.nome === nome).giu && ogni(nome, 0.1, dt)) { effetti.fumoNero(...su(x, 0.8, z), 1.5); effetti.fiammata(...su(x, 0.9, z)); }
       if (resta < 0.5 && !core.giu && ogni('nucleo', 0.12 + resta * 0.5, dt)) effetti.scarica(...su(0, 4, 0), 0xff6a40, 4);
       if (cade) {
-        if (ogni('cade', 0.24, dt)) { effetti.esplosione(...su((Math.random() - 0.5) * 20, 1, (Math.random() - 0.5) * 14), 1.5); effetti.suoni.push('schianto'); }
+        if (ogni('cade', 0.24, dt)) { effetti.esplosione(...su((Math.random() - 0.5) * 20, 1, (Math.random() - 0.5) * 14), 1.5); }
         if (ogni('brucia', 0.05, dt)) effetti.rogo(...su((Math.random() - 0.5) * 7, 1.5, (Math.random() - 0.5) * 10), 1.1);
       }
     },

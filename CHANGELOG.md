@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.25.0 (2 gennaio 2027): suoni veri
+- Esplosioni, crolli, incidenti, lamiere e ali sono registrazioni vere, scelte da Ale una per una: ogni caso ha il suo suono, prima uno solo ne faceva una decina.
+- Scontri fra auto: clacson d'epoca quando chi sta davanti inchioda, poi botta e vetri. Tre incidenti diversi, a caso.
+- Un aereo addosso e il cavo di un pallone: lamiere che sfregano. Contro il bombardiere lo stesso, molto più grosso.
+- Gli aerei che toccano terra sono muti: il loro botto l'hanno già fatto. Se cadono su una casa o un'auto si sente quella.
+- Il motore della navicella resta a volume costante: non si abbassa più quando succede qualcosa.
+
 ## 0.24.2 (2 gennaio 2027): la campagna arriva all'orizzonte
 - Contro il boss la campagna era una striscia stretta su un piano verde vuoto, e il fiume finiva di colpo: ora campi e fiume continuano ai lati e in fondo, fino alla foschia.
 - Nebbia in fondo durante il duello: il bombardiere ne sbuca fuori, e non si vedono più alberi e case comparire di colpo.

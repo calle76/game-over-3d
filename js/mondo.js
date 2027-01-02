@@ -72,7 +72,7 @@ export function passo(m, comandi, dt) {
   muoviPalloni(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), colpisci: (come) => colpisciUfo(m, come) });
   controllaUrti(m);
   if (m.finita) return;
-  if (m.boss) muoviBoss(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), raccogli: (r) => raccogli(m, r), urta: () => colpisciUfo(m, true) });
+  if (m.boss) muoviBoss(m, dt, { evento: (tipo, dati) => evento(m, tipo, dati), raccogli: (r) => raccogli(m, r), urta: () => colpisciUfo(m, 'boss') });
   else if (m.livello.boss && m.t >= m.livello.durata) chiamaBoss(m);
   if (m.boss ? m.boss.finito : m.t >= m.livello.durata) { m.finita = true; m.esito = 'compiuta'; evento(m, 'compiuta'); }
 }
@@ -651,7 +651,7 @@ const togliMorti = (m) => { m.nemici = m.nemici.filter((n) => !n.morto); };
 
 function abbatti(m, n, perScontro = false) {
   n.morto = true;
-  evento(m, 'abbattuto', { id: n.id, x: n.x, f: n.f, y: n.y, vx: n.vx, vf: n.vf, aspetto: n.aspetto });
+  evento(m, 'abbattuto', { id: n.id, x: n.x, f: n.f, y: n.y, vx: n.vx, vf: n.vf, aspetto: n.aspetto, castello: !!m.castello?.dentro });
   if (perScontro) return;
   m.abbattuti++;
   m.punti += n.punti;
@@ -685,7 +685,7 @@ function raccogli(m, r) {
   evento(m, 'raccolta', { cosa: nome ? 'riparazione' : 'medaglia', riparato: nome });
 }
 
-// scontro: un aereo addosso, o 'cavo' di un pallone; non un proiettile. Stesso danno, ma si deve riconoscere
+// scontro: un aereo addosso, 'boss' il bombardiere, 'cavo' di un pallone; non un proiettile. Stesso danno, ma si deve riconoscere
 export function colpisciUfo(m, scontro = false) {
   const u = m.ufo;
   if (m.immortale) { u.invulnerabile = R.INVULNERABILE; evento(m, 'parato'); return; }

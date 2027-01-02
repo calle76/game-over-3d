@@ -63,7 +63,7 @@ export function creaVita(posti, seme = 46) {
         if (f < -14 || f > 320) continue;
         if (m.rotto) { m.rotto += dt; continue; }
         if (m.fermo || m.incidente) continue;
-        if (!m.fa && u.bassa && f > u.f - 6 && f < u.f + 42) spaventa(m);
+        if (!m.fa && u.bassa && f > u.f - 6 && f < u.f + 42) { spaventa(m); if (m.fa === 'inchioda') suoni.push('clacson'); }
         if (m.fa) m.da += dt;
         const inchioda = m.fa === 'inchioda' && m.da < 2.8;
         if (m.fa === 'accosta') {  // sterza verso il ciglio, frena e resta messo male

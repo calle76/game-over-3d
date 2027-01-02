@@ -137,6 +137,8 @@ const ROTTURE = [
   ['regole.js', ' + campanili * CAMPANE.offesa', '', 'la Terra non si offende per i campanili'],
   ['livelli.js', 'x: 1, s: 100.6, h: 6.9', 'x: 1, s: 100.6, h: 11', 'un campanile sbuca attraverso la navicella'],
   ['suoni.js', "['ali', 'stormo che si alza']", '', 'un suono resta fuori dal mixer'],
+  ['vista.js', "effetti.suoni.push('campanile'); } }", "effetti.suoni.push('campanilee'); } }", 'un suono col nome sbagliato tace'],
+  ['suoni.js', "torre: 'torre.mp3'", "torre: 'torri.mp3'", 'una registrazione che non esiste'],
   ['suoni.js', 'scelti[n] ?? c.livello', 'c.livello', 'il mixer dimentica le scelte salvate'],
   ['vita.js', 'if (q.t === null && f < u.f + (u.bassa ? q.fuga : 12))', 'if (false)', 'i piccioni non si alzano'],
   ['vita.js', '(f < -14 || f > 260)) { mezzi.splice(i, 1); continue; }', 'false) ;', 'i mezzi passati restano in memoria'],
@@ -218,7 +220,7 @@ const ROTTURE = [
 // Copia il gioco, lo rompe (se richiesto) e lancia i collaudi. Restituisce true se sono verdi.
 async function collauda(file, da, a) {
   const copia = mkdtempSync(join(tmpdir(), 'rotto-'));
-  for (const c of ['js', 'tests', 'package.json', 'index.html']) cpSync(new URL('../' + c, import.meta.url), join(copia, c), { recursive: true });
+  for (const c of ['js', 'suoni', 'tests', 'package.json', 'index.html']) cpSync(new URL('../' + c, import.meta.url), join(copia, c), { recursive: true });
   if (file) {
     const dove = join(copia, 'js', file), testo = readFileSync(dove, 'utf8');
     if (testo.split(da).length !== 2) { rmSync(copia, { recursive: true }); return 'non valida'; }
