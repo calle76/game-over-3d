@@ -1,7 +1,7 @@
 # Da fare, in ordine
 
 ## Prossime sessioni (piano di Ale)
-- A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti M e B e la loro scritta.
+- A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
 - Da Ale: provare palloni e boss (0.17.0 e 0.18.0), e il tasto T.
 - Da decidere con Ale: il boss contro chi ha colpito qualcosa e poi non spara più resta per sempre. Proposta: dopo 5-6 minuti se ne va senza munizioni.
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).

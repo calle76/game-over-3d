@@ -1,5 +1,8 @@
 # Versioni
 
+## 0.18.2 (2 gennaio 2027): il salto ai grattacieli è N
+- N porta ai grattacieli; M torna ad accendere e spegnere l'audio. B resta com'è.
+
 ## 0.18.1 (2 gennaio 2027): tasti per saltare
 - Per chi sviluppa: M porta poco prima dei grattacieli, B poco prima dei palloni e del boss. L'audio passa da M a N. In volo restano arma, bombe e siti distrutti; dal titolo si parte con l'arma 3.
 

@@ -2,11 +2,11 @@
 
 *Una pagina, riscritta a ogni fine lavoro. 2 gennaio 2027.*
 
-**Versione 0.18.1, col boss di Ferrara:** https://calle76.github.io/game-over-3d/
+**Versione 0.18.2, col boss di Ferrara:** https://calle76.github.io/game-over-3d/
 
 - **Giocabile:** livello di circa quattro minuti e mezzo più l'assalto: tre cicli «raccogli in alto, spendi in basso», planata su viale Cavour fra i grattacieli, castello che crolla, palloni di sbarramento, bombardiere finale, rapporto. Poi si ricomincia sulla stessa Ferrara, con aerei più moderni se si è distrutto molto e il castello già abbattuto: il secondo schema sarà un'altra città.
 - **Ultime cose fatte:** palloni di sbarramento (0.17.0) e boss del 1946 (0.18.0): quattro eliche e reattore rosso, in quota alta visto da dietro. Prima il cannone di coda, poi il reattore. Radar e antenna distrutti lo indeboliscono e si vede; chi non ha mai colpito nessuno lo vede ritirarsi dopo 3 minuti.
-- **Tasti di Ale per saltare:** M ai grattacieli, B ai palloni e al boss. L'audio ora è N.
+- **Tasti di Ale per saltare:** N ai grattacieli, B ai palloni e al boss.
 - **Durata del duello** col pilota automatico: circa 20-25 secondi con l'arma 5, 40-50 con l'arma 1.
 - **Parere di Ale:** piccioni belli, traffico giusto, 0.16.1 «carino, funziona bene». Le esplosioni sembrano tamburi: si rifanno nella sessione dei suoni.
 - **Collaudi:** 98 di regole e partite, 148 rotture, 91 controlli nel browser, giro lungo da 200 partite. Revisione indipendente su palloni e boss: cinque difetti corretti, uno è una scelta di Ale (in `DA-FARE.md`).

@@ -9,8 +9,8 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.18.1';
-// Tasti di Ale per saltare al monumento (M) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
+export const VERSIONE = '0.18.2';
+// Tasti di Ale per saltare al monumento (N) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
 const SVILUPPO = true;
 const $ = (id) => document.getElementById(id);
 
@@ -108,10 +108,10 @@ export function avviaGioco() {
   function tasti(c) {
     const t = c.premuti;
     if (t.size) suoni.avvia();
-    if (t.has('KeyN')) schermo.messaggio(suoni.alternaMuto() ? 'AUDIO SPENTO' : 'AUDIO ACCESO');
+    if (t.has('KeyM')) schermo.messaggio(suoni.alternaMuto() ? 'AUDIO SPENTO' : 'AUDIO ACCESO');
     if (t.has('KeyV') && ['titolo', 'partita', 'pausa'].includes(fase)) cambiaVolo();
     if (SVILUPPO && ['titolo', 'fine', 'partita', 'pausa'].includes(fase)) {
-      const dove = t.has('KeyB') ? 'boss' : t.has('KeyM') ? 'monumento' : '';
+      const dove = t.has('KeyB') ? 'boss' : t.has('KeyN') ? 'monumento' : '';
       if (dove) { saltaA(dove); return; }
     }
     // alla fine si aspetta un secondo: chi sta ancora sparando non deve saltare il rapporto

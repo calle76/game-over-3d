@@ -981,7 +981,7 @@ test('boss: abbattuto si schianta a terra una volta, ben prima della fine', () =
   assert.equal(ev.filter((e) => e.tipo === 'bossTerra').length, 1); assert.ok(quando > 2 && t - quando > 2);
 });
 
-test('salti dello sviluppatore: M arriva prima dei grattacieli e si entra nel viale, B prima dei palloni e poi c\'è il boss', () => {
+test('salti dello sviluppatore: N arriva prima dei grattacieli e si entra nel viale, B prima dei palloni e poi c\'è il boss', () => {
   const m = creaMondo({ seme: 3, immortale: true }); salta(m, 'monumento');
   assert.ok(m.scorrimento < 645 && m.ufo.quota === 'bassa' && !m.castello.dentro); let t = 0;
   while (!m.castello.dentro && t < 30) { passo(m, FERMO, 1 / 60); t += 1 / 60; } assert.ok(m.castello.dentro && t > 6 && t < 12, `nel viale dopo ${t}`);
