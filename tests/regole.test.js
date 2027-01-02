@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { cannoneCastello, bersaglioCastello, ordineCastello, puntoCastello, creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
+import { danneggia, cannoneCastello, bersaglioCastello, ordineCastello, puntoCastello, creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
 import { ARCO, CAMPANE, CAMPANILI, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
 import { avvisoBoss, statoBoss, ordineBoss, bersaglioBoss, daColpire } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
@@ -340,16 +340,25 @@ test('chi arriva tardi trova ancora l\'ondata, ma non per sempre', () => {
 test('la Terra impara da ciò che si distrugge, non da chi schiva', () => {
   const m = vuoto();
   assert.deepEqual([allertaDi(m), seguitoDi(m).generazione], [0, 0]);
-  m.bersagli = 3; m.abbattuti = 30;
+  m.bersagli = 6; m.abbattuti = 40;
   assert.equal(seguitoDi(m).generazione, 1);
-  m.bersagli = 12; m.abbattuti = 90;
+  // un giro pieno fa avanzare di un modello; di due solo chi se la prende anche con campanili e cannoni
+  m.bersagli = 12; m.abbattuti = 112; m.castello.parti.forEach((p) => { p.giu = true; }); m.boss = { fase: 'cade' }; Object.assign(m.danni, { pallone: 7, casa: 65, albero: 9 });
+  assert.equal(seguitoDi(m).generazione, 1); m.campanili = 3; m.danni.cannone = 6;
   assert.equal(seguitoDi(m).generazione, 2);
   assert.ok(allertaDi(m) <= 100);
   const n = creaMondo({ seguito: { ...seguitoDi(m), generazione: 3 } });
-  assert.equal(seguitoDi({ ...n, bersagli: 12, abbattuti: 90 }).generazione, 3, 'oltre l\'ultima non si va');
+  assert.equal(seguitoDi({ ...n, bersagli: 12, abbattuti: 190 }).generazione, 3, 'oltre l\'ultima non si va');
   passo(n, FERMO, 1 / 60); corri(n, 1);
   assert.equal(n.nemici[0].aspetto, 'kamikaze');
   for (let i = 1; i < 4; i++) assert.ok(R.GENERAZIONI[i].velocita > R.GENERAZIONI[i - 1].velocita && R.GENERAZIONI[i].hp >= R.GENERAZIONI[i - 1].hp);
+});
+
+test('la Terra tiene conto di tutto ciò che si rompe, ma di ogni cosa poco', () => {
+  for (const cosa of ['cannone', 'pallone', 'casa', 'mezzo', 'albero']) { const m = vuoto(); danneggia(m, Array(10).fill(cosa)); assert.equal(allertaDi(m), Math.round(R.OFFESE[cosa] * 10), cosa); assert.ok(allertaDi(m) > 0 && R.OFFESE[cosa] <= 1); }
+  const b = vuoto(); b.boss = { fase: 'combatte' }; assert.equal(allertaDi(b), 0); b.boss.fase = 'cade'; assert.equal(allertaDi(b), R.OFFESE.boss);
+  const c = sotto(sito('radar', [[0, 0]])); c.terra = c.terra.filter((q) => q.tipo === 'cannone'); c.ufo.x = c.terra[0].x;
+  passo(c, FERMO, 1 / 60); passo(c, BOMBA, 1 / 60); corri(c, 2); assert.equal(c.danni.cannone, 1, 'un cannone bombardato conta');
 });
 
 test('premio di fine livello: 4, 7 e 10 bersagli; punti, arma e vite restano', () => {
@@ -475,7 +484,7 @@ test('prima le quattro torri, poi il corpo: 60 colpi, 2250 punti, e si risale', 
   m.colpi = [];
   for (const p of parti.slice(0, 4)) { spariSu(m, p, 9); assert.equal(p.giu, false); spariSu(m, p); assert.equal(p.giu, true); }
   spariSu(m, corpo, 20);
-  assert.deepEqual([m.punti, m.attiOstili, allertaDi(m)], [2250, 60, 10]);
+  assert.deepEqual([m.punti, m.attiOstili, allertaDi(m)], [2250, 60, R.OFFESE.castello]);
   corri(m, R.ASSALTO.dopo + R.DURATA_PASSAGGIO + 0.3);
   assert.deepEqual([m.castello.dentro, m.castello.fatto, m.ufo.quota, m.ufo.y], [false, true, 'alta', R.QUOTA_ALTA]);
 });
@@ -1031,7 +1040,7 @@ test('campane: effetto Doppler: acute andandoci incontro, gravi appena passate, 
 test('campane: una bomba le zittisce, dà punti e offende la Terra; non è un obiettivo e non ruba la bomba a un radar', () => {
   const { m, c } = aCampana(); while (m.aggancio !== c) passo(m, FERMO, 1 / 60); const prima = allertaDi(m), punti = m.punti; passo(m, { ...FERMO, bomba: true }, 1 / 60); const ev = corri(m, 2.5);
   assert.ok(c.distrutto && ev.some((e) => e.tipo === 'distrutto' && e.cosa === 'campanile')); const dopo = ev.slice(ev.findIndex((e) => e.tipo === 'distrutto')); assert.ok(!dopo.some((e) => e.tipo === 'rintocco'), 'silenzio');
-  assert.deepEqual([m.punti - punti, allertaDi(m) - prima, m.bersagli, m.attiOstili, m.campanili], [R.CAMPANE.punti, R.CAMPANE.offesa, 0, 1, 1]);
+  assert.deepEqual([m.punti - punti, allertaDi(m) - prima, m.bersagli, m.attiOstili, m.campanili], [R.CAMPANE.punti, R.OFFESE.campanile, 0, 1, 1]);
   const g = aCampana(); while (g.m.aggancio !== g.c || g.c.f - g.m.ufo.f > 20) passo(g.m, FERMO, 1 / 60); g.m.terra.push({ id: 999, tipo: 'radar', x: g.c.x, s: g.m.scorrimento + g.m.ufo.f + 40, f: g.m.ufo.f + 40, y: 0, distrutto: false, punti: 1 }); passo(g.m, FERMO, 1 / 60); assert.equal(g.m.aggancio.tipo, 'radar');
 });
 
@@ -1056,7 +1065,7 @@ test('palloni: il secondo colpo incendia, 150 punti, e il cavo non taglia più; 
   const colpo = (m, y = R.QUOTA_ALTA) => { const p = m.palloni[0]; m.colpi.push({ x: p.x + p.vento, f: p.f * R.PALLONE.scarto, y, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); return m.eventi.map((e) => e.tipo); };
   const m = conPalloni([[0, 45]]);
   assert.ok(colpo(m).includes('ammaccato')); assert.equal(m.palloni[0].stato, null);
-  assert.ok(colpo(m).includes('pallone')); assert.deepEqual([m.palloni[0].stato, m.punti, m.attiOstili, m.abbattuti], ['brucia', 150, 2, 0]);
+  assert.ok(colpo(m).includes('pallone')); assert.deepEqual([m.palloni[0].stato, m.punti, m.attiOstili, m.abbattuti, m.danni.pallone], ['brucia', 150, 2, 0, 1]);
   corri(m, 6); assert.deepEqual([m.ufo.danni.applicati.length, m.palloni.length], [0, 0]);
   const b = conPalloni([[0, 45]]); b.ufo.y = R.QUOTA_BASSA; colpo(b, R.QUOTA_BASSA); assert.equal(b.palloni[0].hp, R.PALLONE.hp);
   const lontano = conPalloni([[0, 75]]); colpo(lontano); assert.equal(lontano.palloni[0].hp, R.PALLONE.hp, 'fuori dallo schermo non si colpisce');

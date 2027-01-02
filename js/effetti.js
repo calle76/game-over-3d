@@ -145,6 +145,14 @@ export function creaEffetti(scena) {
     if (case_.length) suoni.push(case_.some((q) => q.h > 4.5) ? 'casa' : 'sassi');
     return presi;
   }
+  // Chi precipita vicino a una casa ci finisce sopra: si calcola dove cadrebbe e si ritocca appena la rotta, così non si vede virare.
+  const MIRA = { raggio: 13, alto: 2.5 };
+  function versoUnaCasa(r) {
+    const p = r.gruppo.position, t = (r.vy + Math.sqrt(r.vy * r.vy + 2 * r.peso * Math.max(0, p.y - MIRA.alto))) / r.peso;
+    if (t < 0.3) return;
+    const c = azioni.casaVicina(p.x + r.vx * t, p.z + (r.vz - suolo.v) * t, MIRA.raggio);  // le case intanto scorrono col terreno
+    if (c) { r.vx = (c.x - p.x) / t; r.vz = (c.z - p.z) / t + suolo.v; }
+  }
   const rottami = [], magazzino = {};
   const prendi = (chiave, crea) => { const r = (magazzino[chiave] ||= []).pop() || crea(); r.chiave = chiave; return r; };
   const riponi = (r) => { scena.remove(r.gruppo); magazzino[r.chiave].push(r); };
@@ -184,6 +192,7 @@ export function creaEffetti(scena) {
   const azioni = {
     esplosione, suoni, incendio, frammenti, bruciatura, abbatte, tonfo,
     spaventa() {},  // la imposta la vista: chi è a terra lì vicino scappa
+    casaVicina: () => null,  // la imposta la vista
     urta: () => [],  // la imposta la vista: rompe case e alberi in un punto e dice quali
     // partita nuova: via rottami e fuochi di quella prima
     pulisci() { incendi.length = 0; for (const q of [...fumo.p, ...fuoco.p]) q.vita = 0; for (const p of pezzi) p.vita = 0; for (const s of macchie) s.g = 0; for (const r of rottami.splice(0)) riponi(r); },
@@ -247,7 +256,8 @@ export function creaEffetti(scena) {
           const r = prendi(aspetto + ' ' + quale, () => creaPezzi(aspetto, quale)), ala = quale === 'destra' ? 1 : quale === 'sinistra' ? -1 : 0, corpo = quale.startsWith('senza');
           r.gruppo.position.set(e.x + r.centro[0], e.y + r.centro[1], -e.f + r.centro[2]);
           r.gruppo.rotation.set(0, 0, 0);
-          Object.assign(r, { vx: e.vx * 0.5 + ala * (4 + Math.random() * 6) + caso(2), vy: 2 + Math.random() * 4, vz: -e.vf * (corpo ? 0.85 : 0.6) + caso(3), giro: corpo ? (lato === 'destra' ? -1 : 1) * 5 : caso(7), vortice: corpo ? caso(0.8) : caso(5), peso: corpo ? 21 : 17, scoppi: 0, ritardo: 0, pausa: 0, affonda: 0, piccolo: !corpo, fiamma: corpo ? 1 : 0.62 });
+          Object.assign(r, { vx: e.vx * 0.5 + ala * (4 + Math.random() * 6) + caso(2), vy: 2 + Math.random() * 4, vz: -e.vf * (corpo ? 0.85 : 0.6) + caso(3), giro: corpo ? (lato === 'destra' ? -1 : 1) * 5 : caso(7), vortice: corpo ? caso(0.8) : caso(5), peso: corpo ? 21 : 17, scoppi: 0, ritardo: 0, pausa: 0, affonda: 0, piccolo: !corpo, sfonda: corpo || quale === 'muso', fiamma: corpo ? 1 : 0.62 });
+          if (r.sfonda) versoUnaCasa(r);
           scena.add(r.gruppo); rottami.push(r);
         }
         return;
@@ -260,7 +270,8 @@ export function creaEffetti(scena) {
       r.gruppo.scale.setScalar(r.gruppo.userData.scala ||= r.gruppo.scale.x);
       // l'elicottero senza rotore gira su se stesso, il Trasportatore cade piano e scoppia un'ala dopo l'altra
       const gira = aspetto === 'elicottero';
-      Object.assign(r, { vx: e.vx * 0.5 + caso(3), vy: 2, vz: Math.max(VELOCITA_TERRENO, -e.vf * 0.8), giro: gira ? caso(0.6) : grosso ? caso(0.8) : caso(6) + Math.sign(caso(1)) * 2, vortice: gira ? 8 * Math.sign(caso(1)) : 0, peso: grosso ? 13 : 24, scoppi: grosso ? 4 : 0, ritardo: 0.25, pausa: 0, affonda: 0, piccolo: false, fiamma: grosso ? 1.7 : 1 });
+      Object.assign(r, { vx: e.vx * 0.5 + caso(3), vy: 2, vz: Math.max(VELOCITA_TERRENO, -e.vf * 0.8), giro: gira ? caso(0.6) : grosso ? caso(0.8) : caso(6) + Math.sign(caso(1)) * 2, vortice: gira ? 8 * Math.sign(caso(1)) : 0, peso: grosso ? 13 : 24, scoppi: grosso ? 4 : 0, ritardo: 0.25, pausa: 0, affonda: 0, piccolo: false, sfonda: true, fiamma: grosso ? 1.7 : 1 });
+      versoUnaCasa(r);
       scena.add(r.gruppo);
       rottami.push(r);
       esplosione(e.x, e.y, -e.f, 1);
@@ -292,7 +303,7 @@ export function creaEffetti(scena) {
           if (this.acqua(p.x, p.z)) tonfo(p.x, p.z, 0.4); else { bruciatura(p.x, p.z, 2.6); incendio(p.x, p.z, 2 + Math.random() * 2, 0.4); }
           riponi(r); rottami.splice(i, 1); continue;
         }
-        const grosso = r.aspetto === 'trasportatore' ? 2 : 1, preso = p.y < 6 && !r.piccolo ? abbatte(p.x, p.y, p.z, 1.2 * grosso, grosso) : [];
+        const grosso = r.aspetto === 'trasportatore' ? 2 : 1, preso = p.y < 6 && r.sfonda ? abbatte(p.x, p.y, p.z, 1.2 * grosso, grosso) : [];
         if (p.y < 0.6 || preso.length) {
           if (!preso.length && this.acqua(p.x, p.z)) { tonfo(p.x, p.z, grosso); p.y = 0.1; r.affonda = 2.4; continue; }
           esplosione(p.x, 1, p.z, 1.3 * grosso, VELOCITA_TERRENO);

@@ -4,8 +4,10 @@
 Approvati: castello, nebbia («molto bella»), macchie sullo schermo («belle»). «Lo schema è già completo, non c'è bisogno d'altro»: in Ferrara entrano solo le voci qui sotto.
 1-3. Auto sull'acqua, cannoni del castello, macchie al centro: fatti nella 0.26.1, da provare.
 4. **Togliere il non sparare mai** (deciso): boss che si ritira, finale pacifista, comunicati, taratura e collaudi per chi non spara. Resta la Terra che impara.
-5. **Le due torri che crollano addosso** (confermata). Si vedono da lontano, si spara, cedono e cadono addosso; ci si salva sempre, è solo spettacolo. Chi non spara le trova in piedi; restano a terra per tutta la partita. Oggi: due scatole alte 29 a x = ±15 (`grattacieli()` in `citta.js`, posto `GRATTACIELI` in `livelli.js`), ci si passa in mezzo dritti fino a `planata.da`. Regola in `mondo.js` senza grafica. Proposta di Claude, non ancora confermata: non contano per la Terra che impara. Ale è avvisato che il Grattacielo di Ferrara è vero e abitato, e che due torri che crollano possono ricordare l'11 settembre. Misurare polvere e macerie: il castello è a 97 passate di disegno su 100.
+5. **Le due torri che crollano addosso** (confermata). Si vedono da lontano, si spara, cedono e cadono addosso; ci si salva sempre, è solo spettacolo. Chi non spara le trova in piedi; restano a terra per tutta la partita. Oggi: due scatole alte 29 a x = ±15 (`grattacieli()` in `citta.js`, posto `GRATTACIELI` in `livelli.js`), ci si passa in mezzo dritti fino a `planata.da`. Regola in `mondo.js` senza grafica. Contano per la Terra che impara, come tutto (Ale): 3 ciascuna in `OFFESE`. Ale è avvisato che il Grattacielo di Ferrara è vero e abitato, e che due torri che crollano possono ricordare l'11 settembre. Misurare polvere e macerie: il castello è a 97 passate di disegno su 100.
 6. **Suono del colpo sulla cupola del reattore** (`ammaccato`): Ale pensa di cambiarlo, insieme agli altri suoni rimasti.
+
+7. **Stile delle schermate** (Ale: migliorare scritte e grafica dei monitor), insieme al briefing: due o tre versioni da guardare, poi lo stesso stile per monitor, briefing, negozio e rapporto. Poi Roma.
 
 Messe da parte, non servono a Ferrara: Duomo con folla e piccioni, stadio col tifo, stazione col treno, Montedison di notte. Possono tornare utili come spunti: Ale vuole riempire gli schemi nuovi di idee piccole come il campanile.
 
@@ -56,14 +58,15 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
 3. Formazione corazzata, missili da terra all'antenna.
 4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).
 5. Mettere ordine negli avvisi, quando ci sono tutti.
-6. Da decidere con Ale: le case distrutte contano nella «Terra impara»?
+6. Case nella «Terra impara»: fatto nella 0.26.2.
 7. Musica.
 
 ## Passo 3: il resto
 8. Livelli nuovi, che usano la Terra che impara con nebbia, pioggia, notte e fulmini.
 9. Boss diversi a ogni livello (elenco in `DISEGNO.md`): il prossimo è il treno corazzato di Roma.
    Ogni livello ha la stessa ricchezza di Ferrara, con cose sue (Ale, 2 gennaio 2027: Roma, Giappone, USA): un suo «campanile» (un dispetto sonoro da zittire, solo per soddisfazione), sfondi animati, situazioni. Prima di costruirne uno si fanno ricerche sul posto e sull'epoca e si porta ad Ale una scheda di una pagina con le stesse caselle: monumento, boss, dispetto, mezzi, animali, persone, difese, sfondo, suoni.
-10. Negozio fra un livello e l'altro.
+10. Negozio fra un livello e l'altro. Idea di Ale (2 gennaio 2027), da decidere: chi si impegna e distrugge di più guadagna più meriti, cioè soldi da spendere qui. È il contrappeso della Terra che impara: aerei più duri, ma mezzo migliore.
+    Secondo Ale mancano ancora: briefing, negozio, presentazione, finale e gli altri livelli. Ferrara per lui è «fatto bene».
 11. Finale pacifista.
 
 ## Alla fine

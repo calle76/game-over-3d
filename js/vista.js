@@ -134,18 +134,23 @@ export function creaVista(tela, qualita = 'media') {
   const daScaldare = [...ASPETTI.map((a) => [a, creaCaccia(a)]), ...['riparazione', 'arma', 'bomba'].map((t) => [t, creaRaccolta(t)]), ...TERRA.map((t) => [t, creaTerra(t)])];
   const bombe = Array.from({ length: 5 }, () => { const b = creaBomba(); b.visible = false; scena.add(b); return b; });
   let scorso = 0, ultimo = null;
+  const rotti = [];  // case, mezzi e alberi appena distrutti: li ritira gioco.js per la partita
   const dopo = [];  // esplosioni a catena: [secondi, cosa fare]
   effetti.acqua = (x, z) => inAcqua(x, scorso - z);
   // uno scoppio lassù in alto non fa paura a nessuno
   effetti.spaventa = (x, y, z, grande) => { if (y < 9) persone.spavento(x, scorso - z, 7 + 4 * grande, y < 4); };
+  effetti.casaVicina = terreno.rovine.casaVicina;
   effetti.urta = (x, z, y, raggio, massimo) => {
     const m = y < 2.5 && vita.colpisci(x, scorso - z, raggio);
+    if (m) rotti.push('mezzo');
     if (m) {  // un mezzo in strada: salta in aria e resta a bruciare
       const zm = scorso - m.s, grosso = m.tipo === 'camion';
       if (m.tipo !== 'bici') { effetti.esplosione(m.x, m.y + 0.8, zm, grosso ? 1.3 : 0.9, VELOCITA_TERRENO); effetti.incendio(m.x, zm, 9, grosso ? 1 : 0.6); effetti.suoni.push('botta'); }
       effetti.frammenti(m.x, m.y + 0.6, zm, grosso ? 9 : 5, [m.colore, 0x2a2825, 0x6a6862], { spinta: 9, su: 11, grandi: 0.4, vz: suolo.v, fuma: 2 });
     }
-    return terreno.rovine.colpisci(x, z, y, raggio, massimo);
+    const presi = terreno.rovine.colpisci(x, z, y, raggio, massimo);
+    rotti.push(...presi.map((q) => q.tipo));
+    return presi;
   };
   for (const [chiave, o] of daScaldare) {
     o.chiave = chiave;
@@ -246,7 +251,7 @@ export function creaVista(tela, qualita = 'media') {
       } else if (e.tipo === 'scoppio') {
         if (effetti.acqua(e.x, -e.f)) effetti.tonfo(e.x, -e.f, 1.3);
         else { effetti.esplosione(e.x, 1, -e.f, 1.3, VELOCITA_TERRENO); effetti.bruciatura(e.x, -e.f, 7); effetti.abbatte(e.x, 0, -e.f, 2.5, 4);
-          if (terreno.rovine.colpisci(e.x, -e.f, 0, 2.4, 1, true).length) { effetti.polvere(e.x, 5, -e.f, 2.5); effetti.suoni.push('campanile'); } }  // un campanile muto: crolla e basta
+          if (terreno.rovine.colpisci(e.x, -e.f, 0, 2.4, 1, true).length) { rotti.push('casa'); effetti.polvere(e.x, 5, -e.f, 2.5); effetti.suoni.push('campanile'); } }  // un campanile muto: crolla e basta
         tremito = Math.max(tremito, 0.4); }
       else if (e.tipo === 'distrutto' && e.cosa === 'campanile') {
         // scoppia al piede, poi viene giù tutto e la campana con lui
@@ -336,7 +341,7 @@ export function creaVista(tela, qualita = 'media') {
     tempo += dt;
     const u = m.ufo;
     const nuovo = m !== ultimo;
-    if (nuovo) { ultimo = m; effetti.pulisci(); fuliggine.pulisci(); terreno.rovine.ripristina(true); persone = nuovaGente(); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
+    if (nuovo) { ultimo = m; effetti.pulisci(); rotti.length = 0; fuliggine.pulisci(); terreno.rovine.ripristina(true); persone = nuovaGente(); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (daDietro(m) ? dt : -dt) / DIETRO.passaggio));
@@ -481,7 +486,7 @@ export function creaVista(tela, qualita = 'media') {
 
   return {
     torri: terreno.torri,
-    aggiorna, effetti, ufo, calore, fuliggine,
+    aggiorna, rotti, effetti, ufo, calore, fuliggine,
     get vita() { return vita; },
     get persone() { return persone; },
     libero: terreno.libero, esteso: terreno.esteso,

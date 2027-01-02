@@ -1,5 +1,5 @@
 // GIOCO: tiene insieme tutto. Fasi: titolo, partita, pausa, fine, misura.
-import { creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello, portaAlBoss, salta, daDietro } from './mondo.js';
+import { danneggia, creaMondo, passo, allertaDi, seguitoDi, castelloGiu, portaAlCastello, portaAlBoss, salta, daDietro } from './mondo.js';
 import { GENERAZIONI, VOLI, premio } from './regole.js';
 import { creaPilota } from './pilota.js';
 import { creaVista, QUALITA } from './vista.js';
@@ -10,7 +10,7 @@ import { creaSchermo } from './schermo.js';
 import { creaMisura } from './misura.js';
 import { creaTempo, PASSO } from './tempo.js';
 
-export const VERSIONE = '0.26.1';
+export const VERSIONE = '0.26.2';
 // Tasti di Ale per saltare al monumento (N) e al boss (B). A gioco finito si mette false: spariscono tasti e scritta.
 const SVILUPPO = true;
 const $ = (id) => document.getElementById(id);
@@ -73,7 +73,7 @@ export function avviaGioco() {
   function saltaA(dove) {
     const v = ['partita', 'pausa'].includes(fase) ? mondo : null;
     inizia();
-    if (v) { Object.assign(mondo.obiettivi, v.obiettivi); Object.assign(mondo, { attiOstili: v.attiOstili, bersagli: v.bersagli, campanili: v.campanili }); mondo.ufo.bombe = v.ufo.bombe; }
+    if (v) { Object.assign(mondo.obiettivi, v.obiettivi); Object.assign(mondo, { attiOstili: v.attiOstili, bersagli: v.bersagli, campanili: v.campanili, danni: { ...v.danni } }); mondo.ufo.bombe = v.ufo.bombe; }
     mondo.ufo.arma = v ? v.ufo.arma : 3;
     salta(mondo, dove);
   }
@@ -141,6 +141,7 @@ export function avviaGioco() {
     if (sonoro) for (const e of mondo.eventi) suoni.suona(e.tipo, e);
     if (sonoro || fase === 'misura') schermo.eventi(mondo);
     vista.aggiorna(mondo, PASSO);
+    danneggia(mondo, vista.rotti.splice(0));
     for (const s of vista.effetti.suoni.splice(0)) if (sonoro) suoni.suona(s);
   }
 

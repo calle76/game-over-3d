@@ -26,7 +26,7 @@ export function muoviPalloni(m, dt, { evento, colpisci }) {
       c.usato = true; m.attiOstili++;
       p.hp -= c.danno;
       if (p.hp > 0) evento('ammaccato', { x: c.x, f: c.f, y: P.alto - 1 });
-      else { p.stato = 'brucia'; m.punti += P.punti; evento('pallone', { come: 'brucia', x: p.x + p.vento, f: p.f }); continue; }
+      else { p.stato = 'brucia'; m.danni.pallone++; m.punti += P.punti; evento('pallone', { come: 'brucia', x: p.x + p.vento, f: p.f }); continue; }
     }
     // Il cavo taglia a ogni altezza. Toccato si spezza, e il pallone se ne va: un danno solo.
     if (u.passaggio || u.esploso || Math.abs(u.f - p.f) > P.cavo.lungo || Math.abs(u.x - cavoA(p, u.y)) > P.cavo.lato) continue;

@@ -17,6 +17,7 @@ export function creaMondo({ seme = 1, immortale = false, livello = FERRARA, segu
   return {
     caso, immortale, t: 0, scorrimento: 0, prossimoId: id, finita: false, esito: null,
     livello, terra, fatte: new Set(), obiettivi: { radar: 0, deposito: 0, antenna: 0 }, bersagli: 0,
+    danni: { cannone: 0, pallone: 0, casa: 0, mezzo: 0, albero: 0 },  // il resto che si rompe: case, mezzi e alberi li conta chi disegna (danneggia)
     castello: livello.castello ? {
       f: 999, dentro: false, fatto: false, annunciato: false, aspetta: null, atteso: false, durata: 0, ondate: 0, respiro: 0, stretta: 0, resta: livello.castello.secondi, chiude: null, mira: null,
       parti: livello.castello.parti.map((p, i) => ({ ...p, giu: !!seguito.castello?.includes(p.nome), spara: 1 + i * 0.65 })),
@@ -485,7 +486,7 @@ function distruggi(m, b) {
   b.distrutto = true;
   m.punti += b.punti; m.attiOstili++;
   evento(m, 'distrutto', { cosa: b.tipo, x: b.x, f: b.f });
-  if (b.tipo === 'cannone') return;
+  if (b.tipo === 'cannone') { m.danni.cannone++; return; }
   if (b.tipo === 'campanile') { m.campanili++; evento(m, 'comunicato', { testo: 'CAMPANILE ZITTITO. LA TERRA SI OFFENDE', tono: 'avviso' }); return; }
   m.bersagli++;
   if (++m.obiettivi[b.tipo] === m.livello.richiesti) evento(m, 'obiettivo', { cosa: b.tipo });
@@ -712,7 +713,9 @@ export function colpisciUfo(m, scontro = false) {
   if (u.vite <= 0) { m.finita = true; m.esito = 'perduta'; evento(m, 'fine'); }
 }
 
-export const allertaDi = (m) => R.allerta(m.bersagli, m.abbattuti, castelloGiu(m), m.campanili);
+export const allertaDi = (m) => R.allerta({ ...m.danni, bersaglio: m.bersagli, aereo: m.abbattuti, campanile: m.campanili, castello: +castelloGiu(m), boss: +(m.boss?.fase === 'cade') });
+// Case, mezzi e alberi sono solo disegno: chi disegna dice qui che cosa si è rotto, e la Terra ne tiene conto.
+export function danneggia(m, rotti) { for (const cosa of rotti) m.danni[cosa]++; }
 
 // Che cosa ci si porta nel giro dopo, premio compreso.
 export function seguitoDi(m) {

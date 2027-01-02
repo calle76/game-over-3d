@@ -28,7 +28,6 @@
 | 1 gen 2027 | Al castello il mondo si ferma a qualunque quota per 15 secondi, come nel 2D (il codice originale, non la nota in CLAUDE.md, che dice il contrario) | Ale |
 | 1 gen 2027 | Difensori visibili da lontano, niente bonus in mezzo alla scena | Ale |
 | 1 gen 2027 | Nemici con caratteri riconoscibili, più distruzione negli impatti, niente taglio fra campagna e città | Ale |
-| 1 gen 2027 | Case e alberi distrutti non contano per la «Terra impara», finché non decide Ale | Claude |
 | 1 gen 2027 | Si vola col modo SIMULAZIONE: il più pesante dei tre | Ale |
 | 1 gen 2027 | I danni scritti sul pannello si devono vedere sulla navicella; aria calda dietro i motori | Ale |
 | 1 gen 2027 | Visto da dietro comandi da cloche: giù per salire, su per scendere. Via il puntino blu, resta il cerchio | Ale |
@@ -44,7 +43,7 @@
 | 2 gen 2027 | Due derive invece di una: da dietro quella al centro coprirebbe il reattore | Claude |
 | 2 gen 2027 | Il cannone di coda copre il reattore; una raffica toglie al massimo 2, se no con l'arma 5 il boss cadeva in 7 secondi (ora circa 30) | Claude, da confermare giocando |
 | 2 gen 2027 | «Chi non spara mai» vuol dire nessun atto ostile in tutto il livello, come nel 2D: un solo bersaglio colpito, anche prima, e il boss resta | Claude, da confermare |
-| 2 gen 2027 | Incendiare un pallone è un atto ostile, ma non conta fra gli aerei abbattuti né nella «Terra impara» | Claude |
+| 2 gen 2027 | Incendiare un pallone è un atto ostile, ma non conta fra gli aerei abbattuti | Claude |
 | 2 gen 2027 | Chi ha colpito qualcosa tiene il boss davanti finché uno dei due muore: se se ne andasse, il livello non sarebbe completato | Ale |
 | 2 gen 2027 | Contro il boss la visuale da dietro va bene, ma il boss si deve vedere di fronte, arrivare da lontano ed essere grande. Fermi a mezz'aria uno davanti all'altro è strano: ci si deve poter scontrare | Ale |
 | 2 gen 2027 | Boss: duello a passaggi (carica di fronte, incrocio, sorpasso col reattore scoperto, virata). Sostituisce il boss fermo davanti e il cannone di coda che copriva il reattore | Ale, su proposta di Claude |
@@ -73,3 +72,4 @@
 | 2 gen 2027 | Scudo che si rompe: scarica elettrica; colpi dopo: piccole esplosioni, provvisorie. Prima la grafica, poi la musica | Ale |
 | 2 gen 2027 | Si toglie il non sparare mai (boss che si ritira, finale pacifista): da fare | Ale |
 | 2 gen 2027 | Ferrara è completa: si aggiungono solo le due torri che crollano, per spettacolo. Duomo, stadio e stazione no | Ale |
+| 2 gen 2027 | La Terra impara da tutto ciò che si distrugge, case e auto comprese, ma ogni cosa pesa poco | Ale (i pesi, `OFFESE` in `regole.js`, Claude) |

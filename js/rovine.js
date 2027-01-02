@@ -59,6 +59,20 @@ export function creaRovine() {
       }
       return presi;
     },
+    // La casa ancora in piedi più vicina a un punto, entro un raggio, o null: chi precipita lì vicino ci finisce sopra.
+    casaVicina(x, z, raggio) {
+      let casa = null, d = raggio;
+      for (const rete of reti) {
+        const madre = rete.userData.madre;
+        if (!madre.visible || !rete.visible) continue;
+        for (const v of rete.userData.voci) {
+          if (v.tipo !== 'casa' || v.prima || v.campana) continue;
+          const q = Math.hypot(v.x - x, v.z + madre.position.z - z);
+          if (q < d) { d = q; casa = { x: v.x, z: v.z + madre.position.z, h: v.h }; }
+        }
+      }
+      return casa;
+    },
     // Ciò che è uscito dallo schermo torna intero: la campagna si ripete.
     ripristina(tutto = false) { for (const rete of reti) if (rete.userData.rotte && (tutto || !rete.visible || !rete.userData.madre.visible)) ripara(rete); },
   };

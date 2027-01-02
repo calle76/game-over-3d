@@ -363,6 +363,7 @@ with sync_playwright() as p:
         # una bomba sulla strada fa saltare un mezzo, e lo sanno anche quelli dopo: la partita nuova riparte intera
         pagina.evaluate("__gioco.inizia(11); Object.assign(__gioco.mondo.ufo, { quota: 'bassa', y: 8 }); __gioco.mondo.base = 1e9; __gioco.avanza(5, false); { const v = __gioco.vista.vita, m = v.mezzi.find((q) => q.via === 'campagna' && q.s > 30 && q.s < 110) || v.mezzi.find((q) => q.via === 'campagna'); __gioco.vista.effetti.abbatte(m.x, 0, __gioco.mondo.scorrimento - m.s, 2, 1); } __gioco.avanza(20, false)"); foto('30-mezzo-colpito')
         controlla(stato('g.vista.vita.mezzi.some((q) => q.rotto > 0)'), 'una bomba in strada fa saltare un mezzo')
+        controlla(stato('m.danni.mezzo') == 1, 'il mezzo distrutto conta per la Terra che impara')
         pagina.evaluate('__gioco.inizia(11); __gioco.avanza(5, false)'); controlla(stato('g.vista.vita.mezzi.length > 20 && !g.vista.vita.mezzi.some((q) => q.rotto)'), 'partita nuova, strade intere')
         # travolti: si legge, e si distingue da un aereo abbattuto
         pagina.evaluate("__gioco.inizia(11); { const m = __gioco.mondo; m.base = 1e9; m.ufo.invulnerabile = 0; m.nemici = [{ id: 9, tipo: 'caccia', x: m.ufo.x, x0: m.ufo.x, f: m.ufo.f + 2, y: m.ufo.y, vx: 0, vf: -20, velocita: 20, pausa: 9, punti: 1, aspetto: 'pazzo', hp: 3, rotta: 'dritta', lato: 1, t: 0, spara: 99, morto: false }]; } __gioco.avanza(5, false)"); foto('29-scontro')
@@ -373,6 +374,9 @@ with sync_playwright() as p:
         pagina.evaluate("__gioco.inizia(11); __gioco.portaAlCastello(); __gioco.mondo.castello.fatto = true; __gioco.mondo.base = 1e9; __gioco.mondo.scorrimento = 860; __gioco.avanza(1, false); __gioco.vista.effetti.rotte = 0; const q = __gioco.vista.effetti.urta; __gioco.vista.effetti.urta = (...a) => { const r = q(...a); __gioco.vista.effetti.rotte += r.length; return r; }; for (const x of [-22, -17, -12, -7, 7, 12, 17, 22]) __gioco.vista.effetti.precipita({ x, y: 14, f: 45, vx: 0, vf: -9, aspetto: 'elicottero' }); __gioco.avanza(95, false)"); foto('23-casa-colpita')
         # la caduta ha del caso: una fila di aerei dove le case sono fitte, così qualcuna è colpita sempre
         controlla(stato('g.vista.effetti.rotte') > 0, 'un aereo caduto sulle case le fa crollare')
+        controlla(stato('m.danni.casa + m.danni.albero') > 0, 'le case crollate contano per la Terra che impara')
+        pagina.evaluate("__gioco.inizia(11); { const m = __gioco.mondo; m.base = 1e9; m.livello.scaletta.forEach((o, i) => m.fatte.add(i)); __gioco.avanza(5, false); const e = __gioco.vista.effetti, c = e.casaVicina(0, -55, 40); window.__casa = !!c; e.precipita({ x: c.x + 8, y: 14, f: 2 - c.z, vx: 0, vf: -9, aspetto: 'elicottero' }); } __gioco.avanza(110, false)")
+        controlla(pagina.evaluate('window.__casa') and stato('m.danni.casa') == 1, 'chi precipita vicino a una casa ci finisce sopra')
         for s, q, y in ((650, 'alta', 34), (1165, 'alta', 34)):
             pagina.evaluate(f"__gioco.inizia(11); __gioco.mondo.base = 1e9; __gioco.mondo.castello.fatto = true; __gioco.mondo.scorrimento = {s}; __gioco.avanza(1, false)"); foto(f'24-confine-{s}')
         # Aereo caduto nel fiume: affonda

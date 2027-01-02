@@ -1,5 +1,10 @@
 # Versioni
 
+## 0.26.2 (2 gennaio 2027): la Terra tiene conto di tutto
+- La barra «La Terra impara» conta ogni cosa distrutta, ma di ognuna poco: ora anche cannoni, palloni, bombardiere, case, auto e alberi.
+- Un giro giocato bene fa arrivare il modello di aerei successivo; di due modelli si salta solo accanendosi anche su campanili e cannoni. Prima la barra arrivava a 100 quasi sempre.
+- Gli aerei che precipitano vicino a una casa ci finiscono sopra: circa 60 case crollate in una partita, prima erano 12.
+
 ## 0.26.1 (2 gennaio 2027): cannoni del castello e auto fuori dall'acqua
 - I colpi del castello escono da cannoni che si vedono: uno sul terrazzo di ogni torre e uno sul tetto dell'ingresso. Ti seguono, la bocca si arroventa poco prima dello sparo, poi fiammata, fumo e rinculo.
 - Le auto accanto al castello seguono la curva della strada: prima tiravano dritto sul fossato. Dove le case sono a filo di strada nessuno parcheggia più dentro un muro.

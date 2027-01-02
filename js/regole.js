@@ -34,7 +34,7 @@ export const LENTO_SE_ROTTO = 0.6;  // stabilizzatori o motore danneggiati: velo
 // ---- Bombe: le porta il Trasportatore in alto, si usano in basso ----
 export const BOMBE_MAX = 10, BOMBE_PER_CONVOGLIO = 5;
 // Campanili: fin dove si sentono, ogni quanti secondi batte il batacchio (sempre uguale: una campana ha la sua cadenza), di quanto sale e poi scende la nota passandoci sopra (poco e per gradi: caricato sembra finto), punti, e quanto si offende la Terra (un bersaglio vale 5)
-export const CAMPANE = { davanti: 46, dietro: 30, doppler: 0.05, cadenza: 1, punti: 100, offesa: 7 };
+export const CAMPANE = { davanti: 46, dietro: 30, doppler: 0.05, cadenza: 1, punti: 100 };
 export const MIRA_BOMBA = { lato: 3.4, da: 5, a: 44, fino: 80 };  // bersaglio agganciato: quanto di lato, da che distanza a che distanza; fino: oltre, è fuori dallo schermo
 
 // ---- Viale Cavour e castello, visti da dietro: su e giù cambiano l'altezza, il mondo si ferma davanti alle mura ----
@@ -112,7 +112,9 @@ export const GENERAZIONI = [
   { aspetto: 'scorta', velocita: 16.5, pausa: 1.6, hp: 3, punti: 200, nome: 'JET A FRECCIA' },
   { aspetto: 'kamikaze', velocita: 18.5, pausa: 1.5, hp: 3, punti: 250, nome: 'CACCIA NERI' },
 ];
-export function allerta(bersagli, abbattuti, castello = false, campanili = 0) { return Math.min(100, Math.round(bersagli * 5 + abbattuti * 0.4 + (castello ? 10 : 0) + campanili * CAMPANE.offesa)); }
+// Tutto conta, ma poco (Ale): un giro pieno sta attorno a 70, e oltre 75 ci va solo chi si accanisce anche su campanili e cannoni. Quanto pesa ogni cosa distrutta:
+export const OFFESE = { bersaglio: 2.5, campanile: 3, castello: 8, boss: 5, aereo: 0.15, cannone: 1, pallone: 0.5, casa: 0.1, mezzo: 0.5, albero: 0.1 };
+export const allerta = (conto) => Math.min(100, Math.round(Object.entries(conto).reduce((somma, [cosa, quanti]) => somma + OFFESE[cosa] * quanti, 0)));
 export function generazioneDopo(generazione, allertaFinale) {
   const passo = allertaFinale >= 75 ? 2 : allertaFinale >= 20 ? 1 : 0;
   return Math.min(GENERAZIONI.length - 1, generazione + passo);
