@@ -1,4 +1,4 @@
-# A ogni push: regole, partite, rotture e prova nel browser. I lavori girano insieme; le rotture sono divise in cinque, la prova nel browser in tre.
+# A ogni push: regole, partite, rotture e prova nel browser. I lavori girano insieme; le rotture sono divise in otto, la prova nel browser in tre.
 name: Controlli
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { gruppo: ['1/5', '2/5', '3/5', '4/5', '5/5'] }
+      matrix: { gruppo: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8'] }
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
