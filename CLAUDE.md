@@ -23,6 +23,7 @@ Ale decide gusto e priorità e non è un programmatore: italiano semplice, rappo
 | `js/campane.js` | campanili che suonano e si zittiscono con una bomba: regole (gira in Node). Le torri le costruisce `terreno.js` |
 | `js/boss.js`, `boss-disegno.js` | boss di Ferrara: regole (gira in Node) e disegno |
 | `js/calore.js` | aria calda dietro i motori: ricopia un pezzo dell'immagine già disegnata e lo sposta |
+| `js/fuliggine.js` | sporco sui bordi della visuale da dietro: motori e razzi del boss |
 | `js/rovine.js` | case e alberi che crollano se colpiti, e tornano interi fuori dallo schermo |
 | `js/pitture.js` | tutte le immagini (livree, campi, tetti, nuvole), calcolate all'avvio. I fogli vanno aperti con `willReadFrequently`, altrimenti la scheda di Ale rallenta di 2,5 ms ovunque |
 | `js/suoni.js` | suoni sintetizzati e registrazioni (`suoni/`, solo CC0, provenienza in `README.md`), una voce sola per raffica. `CANALI`: in che canale del mixer sta ogni suono e i volumi di partenza |

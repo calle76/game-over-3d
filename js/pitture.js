@@ -222,10 +222,57 @@ export class Livrea {
     }
     return this;
   }
+  // Anni di volo senza lavaggi. macchie: aloni scuri [x, z, largo, lungo, forza]; colature: olio che l'aria tira verso la coda [x, z, lungo, largo];
+  // rattoppi: lamiere ridipinte di un verde diverso; nude: bordi dove la vernice è saltata [x1, z1, x2, z2]
+  sporca({ macchie = [], colature = [], rattoppi = 0, nude = [] }) {
+    const { x, L, r } = this;
+    for (let i = 0; i < rattoppi; i++) {
+      const a = 0.7 + r() * 1.9, b = 0.5 + r() * 1.4, px = (r() * 2 - 1) * L * 0.95, pz = -5 + r() * 15;
+      x.fillStyle = ['rgba(112,116,82,0.5)', 'rgba(52,54,38,0.55)', 'rgba(104,92,66,0.45)'][i % 3]; x.fillRect(px, pz, a, b);
+      x.strokeStyle = 'rgba(20,20,14,0.5)'; x.lineWidth = 0.05; x.strokeRect(px, pz, a, b);
+    }
+    for (const [mx, mz, largo, lungo, forza] of macchie) {
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(14,12,10,${forza})`); g.addColorStop(0.45, `rgba(20,16,12,${forza * 0.6})`); g.addColorStop(1, 'rgba(24,20,14,0)');
+      x.save(); x.translate(mx, mz); x.scale(largo, lungo); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore();
+    }
+    for (const [cx, cz, lungo, largo] of colature) for (let i = 0; i < 9; i++) {
+      const px = cx + (r() - 0.5) * largo, l = lungo * (0.35 + r() * 0.65), w = 0.05 + r() * 0.14, g = x.createLinearGradient(0, cz, 0, cz + l);
+      g.addColorStop(0, `rgba(${i % 3 ? '16,13,10' : '84,46,20'},${0.45 + r() * 0.35})`); g.addColorStop(1, 'rgba(20,16,10,0)');
+      x.fillStyle = g; x.fillRect(px, cz, w, l);
+    }
+    for (const [x1, z1, x2, z2] of nude) for (let i = 0, n = Math.hypot(x2 - x1, z2 - z1) * 9; i < n; i++) {
+      const t = r(), s = 0.05 + r() * r() * 0.3;
+      x.fillStyle = r() < 0.7 ? 'rgba(176,180,172,0.8)' : 'rgba(96,58,32,0.7)';
+      x.fillRect(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t + (r() - 0.3) * 0.35, s, s * (0.4 + r() * 0.6));
+    }
+    return this;
+  }
   materiale(extra = {}) {
     const lucido = immagine(this.m, { colore: false });
     return new THREE.MeshStandardMaterial({ map: immagine(this.c), roughnessMap: lucido, metalnessMap: lucido, roughness: 1, metalness: 1, envMapIntensity: 1, ...extra });
   }
+}
+
+// Sporco per i pezzi senza livrea (torrette, piastre, tamburi): chiaro in mezzo, unto sui bordi, con graffi e colature. Moltiplica il colore.
+export function unto() {
+  const n = 256, a = rumore(n, 4, 6, 811), b = rumore(n, 16, 4, 812), r = creaCaso(813);
+  const c = punti(n, n, (x, y, i) => {
+    const bordo = Math.min(x, y, n - 1 - x, n - 1 - y) / n, v = 1 - 0.75 * Math.max(0, Math.min(1, (a[i] - 0.42) * 2.4)) - 0.35 * Math.max(0, b[i] - 0.5) - 0.4 * Math.max(0, 1 - bordo * 9), rug = Math.max(0, b[i] - 0.66) * 1.5;
+    return [255 * Math.max(0.14, v + rug * 0.25), 255 * Math.max(0.13, v * 0.97 - rug * 0.15), 255 * Math.max(0.12, v * 0.92 - rug * 0.4)];
+  }), t = c.getContext('2d', { willReadFrequently: true });
+  for (let i = 0; i < 26; i++) { const x = r() * n, y = r() * n * 0.7, l = 20 + r() * 90, g = t.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(20,14,9,0.6)'); g.addColorStop(1, 'rgba(20,14,9,0)'); t.fillStyle = g; t.fillRect(x, y, 2 + r() * 6, l); }
+  t.fillStyle = 'rgba(255,255,250,0.5)'; for (let i = 0; i < 60; i++) t.fillRect(r() * n, r() * n, 1 + r() * 9, 1);
+  return immagine(c, { ripeti: true });
+}
+
+// Una manata di fuliggine su un vetro: densa in mezzo, sfrangiata, con gli schizzi attorno.
+export function fuliggine() {
+  const n = 256, a = rumore(n, 4, 6, 821), b = rumore(n, 24, 3, 822);
+  return immagine(punti(n, n, (x, y, i) => {
+    const d = Math.hypot(x / n - 0.5, y / n - 0.5) * 2, k = Math.max(0, 1 - d), velo = Math.max(0, Math.min(1, (k * 0.9 + a[i] * 1.1 + b[i] * 0.55 - 1.02) * 2.6)) * Math.min(1, k * 3), schizzi = b[i] > 0.7 && k > 0.03 ? 0.7 : 0;  // bordi netti e grumi: morbida sembrerebbe fumo
+    return [22 + 14 * b[i], 18 + 11 * b[i], 15 + 8 * b[i], 255 * Math.max(velo * (0.45 + 0.55 * b[i]), schizzi * Math.min(1, k * 5))];
+  }));
 }
 
 // ---- Cielo riflesso sul metallo ----

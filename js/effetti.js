@@ -205,6 +205,11 @@ export function creaEffetti(scena) {
     scintille(x, y, z, colore = 0x8fe8ff) {
       for (let i = 0; i < 16; i++) fuoco.nuova({ x, y, z, vx: caso(18), vy: caso(12), vz: caso(18), vita: 0.35, da: 0.8, a: 0.2, colore });
     },
+    // colpo sul reattore: bianco e azzurro, perché giallo su arancio non si vedeva. Le scintille schizzano verso chi guarda e ricadono
+    nucleoColpito(x, y, z) {
+      fuoco.nuova({ x, y, z: z + 1, vita: 0.12, da: 4.6, a: 1.5, colore: 0xffffff });
+      for (let i = 0; i < 14; i++) fuoco.nuova({ x: x + caso(0.4), y: y + caso(0.4), z: z + 1, vx: caso(17), vy: 3 + Math.random() * 13, vz: 4 + Math.random() * 9, peso: 26, vita: 0.3 + Math.random() * 0.3, da: 1.15, a: 0.3, colore: i % 3 ? 0xf4fbff : 0x8fdcff });
+    },
     vampa(x, y, z, colore) { fuoco.nuova({ x, y, z, vita: 0.07, da: 2.2, a: 1.2, colore, forza: 0.7 }); },
     condensa(x, y, z, forza) { fumo.nuova({ x, y, z, vz: 16, vita: 0.45, da: 0.22, a: 0.6, colore: 0xffffff, forza: 0.5 * forza }); },
     scia(x, y, z) { fumo.nuova({ x: x + caso(0.5), y, z, vz: 6, vy: 1, vita: 0.8, da: 0.7, a: 2.2, colore: 0x3a3634, forza: 0.5 }); },

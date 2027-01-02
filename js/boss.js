@@ -181,7 +181,7 @@ function colpisci(m, b, { evento, raccogli }) {
     if (b.t - p.quando > 0.1) { p.quando = b.t; p.preso = 0; }
     const danno = Math.min(c.danno, B.raffica - p.preso);
     p.preso += danno; p.hp -= danno;
-    if (p.hp > 0) { evento('ammaccato', { x: c.x, f: p.f - 1.2, y: p.y }); continue; }
+    if (p.hp > 0) { evento('ammaccato', { x: c.x, f: p.f - 1.2, y: p.y, nucleo: p.nome === 'reattore' }); continue; }
     p.giu = true; p.punta = false; m.punti += p.punti;
     evento('bossPezzo', { nome: p.nome, x: p.x, y: p.y, f: p.f });
     if (p.nome === 'cannone') { evento('comunicato', { testo: 'CANNONE DISTRUTTO: ORA LA CARICA FA MENO PAURA', tono: 'avviso' }); if (m.ufo.danni.applicati.length) raccogli({ tipo: 'riparazione' }); }

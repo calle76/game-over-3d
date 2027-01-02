@@ -1,17 +1,20 @@
 # Da fare, in ordine
 
-## Prossima sessione: ritocchi di grafica (chiesti da Ale il 2 gennaio 2027)
-**Richieste di Ale, in quest'ordine:**
-1. Sporcare le superfici del bombardiere (`Livrea` di `pitture.js`, usata in `boss-disegno.js`) e del castello (`mattoni()` in `castello.js`): fuliggine, colature, usura. Solo immagini, niente triangoli.
-2. Più nebbia contro il boss, tanto che ci scompaia dentro. Oggi va da 55 a 275 (`scena.fog` in `vista.js`). Da provare: cerchi, scritta e razzi devono restare leggibili, e chi gioca deve capire da dove torna.
-3. Una scintilla quando il colpo va a segno sul nucleo. Nel codice c'è già (`ammaccato` in `vista.js`: 16 puntini arancio per 0,35 secondi), ma Ale non la vede: guardare in una foto da dietro se è coperta, troppo piccola o dello stesso colore del nucleo, poi farla più chiara e più grande lì.
-4. Visuale da dietro sporcata dal carbonio dei razzi posteriori del boss: fuliggine che si deposita sullo «schermo» quando i razzi passano vicino, e che poi se ne va. Idea di Claude: un velo con macchie sopra l'immagine, senza coprire il centro dove si mira; da misurare sulla scheda vera, perché un velo a tutto schermo costa.
+## Prima di tutto: il parere di Ale sulla 0.26.0
+Pubblicata senza che l'avesse provata, su sua richiesta: «se non va cambiamo qualcosa». Da sentire: fuliggine (giusta, poca, troppa?), nebbia (il boss si vede più tardi: più difficile?), lampo bianco sul nucleo sparando di continuo. Castello approvato.
 
-Altre cose dette da lui in passato, da proporre dopo:
-- asfalto del viale con macchie ondulate poco credibili; facciate tutte uguali; luce più calda;
-- elicotteri troppo moderni per il 1946; alberi ancora un po' finti;
-- nebbia in fondo a viale Cavour (proposta di Claude, aspetta il suo sì: `nebbia` in `vista.js`).
-Attenzione: nel duello si arriva a circa 89.000 triangoli su 90.000, quindi si ritocca con immagini e colori, o si toglie prima di aggiungere. Alla fine `tests/scheda.py`, `tests/prova_t.py` e il tasto T di Ale: fluidità non rimisurata dopo la 0.24.2, i suoni non toccano il disegno.
+## Arrivo in città, sequenza di Ale (2 gennaio 2027)
+Stazione, col treno che si vede solo passare («è già moderno»: chiarire se va bene così) → due torri → crollo → stadio pieno, col tifo: nessuno scappa, in un secondo sarebbe impossibile → si gira in viale Cavour → risalita → castello → a destra, facoltativo, il Duomo, con folla e piccioni che scappano → boss nella nebbia.
+Una versione per pezzo. Ordine proposto da Claude:
+1. **Togliere la via pacifista** («la parte senza sparare»): boss che si ritira, finale pacifista, taratura per chi non spara. Resta la Terra che impara.
+2. **Torri che crollano.** Si vedono da lontano, si spara, cedono e cadono addosso; ci si salva sempre, è solo spettacolo. Chi non spara le trova in piedi. Oggi: due scatole alte 29 a x = ±15 (`grattacieli()` in `citta.js`, posto `GRATTACIELI` in `livelli.js`), ci si passa in mezzo dritti fino a `planata.da`. Regola in `mondo.js` senza grafica. Proposta di Claude: non contano per la Terra che impara. Ale è avvisato che il Grattacielo di Ferrara è vero e abitato, e che due torri che crollano possono ricordare l'11 settembre.
+3. **Duomo** a destra del castello: oggi è solo un edificio che non crolla (`tipo 2` in `citta.js`). Da rifare dalle foto. Cambia la decisione del 2 gennaio «il Duomo non si fa».
+4. **Stazione, treno, stadio** col tifo.
+Tutto cade nel tratto più pesante: misurare a ogni pezzo.
+
+## Grafica, dopo
+- Luce più calda; elicotteri troppo moderni per il 1946.
+Tolti da Ale: asfalto, facciate e alberi (già corretti), nebbia sul viale, Montedison di notte.
 
 ## Suoni: fatti (0.25.0-0.25.2)
 Scelti da Ale uno per uno; spezzoni, originali e scartati in `ascolto/0.25` (fuori da git), chi fa che cosa in `suoni.js`.
@@ -52,7 +55,6 @@ Regola di Ale: prima le fondamenta, cioè ciò da cui dipende il resto; si va av
    Idee di Ale per l'aspetto (1 gennaio 2027), dopo mezzi, piccioni e alberi del viale già fatti nella 0.16.0:
    - Osservato da Ale: finito il livello si ricomincia sulla stessa Ferrara, con aerei più moderni e il castello già abbattuto. Va bene per ora: il secondo schema sarà un'altra città.
    - Livelli dopo: treno che deraglia (ora è il boss di Roma, diesel); un dirigibile a idrogeno al posto del monumento, che brucia, si piega e crolla (Ferrara ebbe un aeroscalo nella Grande Guerra e un dirigibile «Città di Ferrara»).
-   - Aspetto: asfalto del viale con macchie ondulate poco credibili, facciate tutte uguali, luce più calda, elicotteri troppo moderni per il 1946.
 2. Ferrara 1946: mezzi, difese ed edifici di una sola epoca. Boss fatto nella 0.18.0. Poi briefing. Piante che si piegano, vetri.
 3. Formazione corazzata, missili da terra all'antenna.
 4. Aiuto speciale: il disco volante della prima versione che arriva in soccorso, al posto dell'EMP (idea di Ale, non urgente).

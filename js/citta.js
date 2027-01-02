@@ -237,7 +237,7 @@ function fossato() {
   const forma = new THREE.Shape(v(fuori));
   for (const i of isole) forma.holes.push(new THREE.Path(v(i)));
   const g = new THREE.Group();
-  const acqua = new THREE.Mesh(new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x35544c, roughness: 0.12, metalness: 0.4 }));
+  const acqua = new THREE.Mesh(new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4e5148, roughness: 0.12, metalness: 0.4 }));
   acqua.position.y = 0.08; acqua.receiveShadow = true;
   const sponda = new Unione();
   fuori.forEach((a, i) => {

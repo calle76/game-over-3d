@@ -2,7 +2,7 @@
 // perché da dietro una deriva al centro coprirebbe il reattore. Il muso è a z negativo; per venirci addosso il gruppo si gira.
 import * as THREE from 'three';
 import { Unione, fusoliera, ala } from './modelli.js';
-import { Livrea } from './pitture.js';
+import { Livrea, unto } from './pitture.js';
 
 const L = 15.5, IMPENNATO = 0.17;  // davanti a noi a muso un po' alto, in carica a muso basso: si vede sempre il dorso
 const pelle = (x, y, z) => [(x + L) / (2 * L), 1 - (z + L) / (2 * L)];
@@ -18,6 +18,13 @@ function livrea() {
   v.area([[-0.9, -12.6], [0.9, -12.6], [1.2, -9.6], [-1.2, -9.6]], '#3f5660', { metallo: 0.7, ruvido: 0.1 });
   v.righe([[0, -9, 1.7, -9], [0, -5, 1.7, -5], [0, 3, 1.7, 3], [0, 6, 1.6, 6], [0, 10, 1.2, 10], [3.4, -4.8, 3.4, 1.9], [7.6, -4.4, 7.6, 1.6], [12, -3.8, 12, 1.2], [1.6, 0.9, 14.5, 0.3]], { largo: 0.06 });
   v.usura(1.2, MOTORI.flatMap((x) => [[x, -1, 0.8, 3.4], [-x, -1, 0.8, 3.4]]));
+  v.sporca({
+    rattoppi: 26,
+    // scarichi dei motori, bruciature attorno al reattore, polvere da sparo davanti e sotto le torrette, punte delle ali, coda
+    macchie: [...[1, -1].flatMap((l) => [...MOTORI.map((x) => [l * x, 0.2, 0.95, 4.4, 0.8]), [l * 10.3, 0.4, 1.9, 1.9, 0.6], [l * 13.9, 0.6, 1.3, 2.4, 0.75], [l * 5.6, 10.6, 1.6, 1.6, 0.4], [l * 2.1, 3, 0.9, 6, 0.45]]), [0, 1.2, 2.9, 5, 0.85], [0, -12.4, 1.5, 1.7, 0.6], [0, 9.5, 1.4, 3, 0.5]],
+    colature: [...[1, -1].flatMap((l) => [...MOTORI.map((x) => [l * x, -4.5, 6, 1.7]), [l * 3.4, -3, 4.5, 1.4], [l * 12.3, -2.5, 3.8, 1.6], [l * 1.2, -9, 6, 0.9], [l * 3.5, 9, 2.4, 3]]), [0, -7, 6, 2.4], [0, 3, 8, 2.2]],
+    nude: [1, -1].flatMap((l) => [[l * 1.6, -4.9, l * 6, -4.4], [l * 6, -4.4, l * 12, -3.6], [l * 12, -3.6, l * 15, -2.5], [l * 1, 8.7, l * 5.6, 9.2], [l * 1.4, -11, l * 1.7, -6]]),
+  });
   return v.materiale({ vertexColors: true });
 }
 
@@ -88,7 +95,7 @@ function razzo(u, x, y, z, verso = 1) {  // verso: 1 con la punta verso la coda 
 }
 
 export function creaBossDisegno(scena) {
-  const gruppo = new THREE.Group(), scafo = new THREE.Group(), pelleVera = livrea(), ferro = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.45 });
+  const gruppo = new THREE.Group(), scafo = new THREE.Group(), pelleVera = livrea(), ferro = new THREE.MeshStandardMaterial({ vertexColors: true, map: unto(), metalness: 0.45, roughness: 0.6 });
   gruppo.add(scafo); scafo.rotation.x = IMPENNATO;
   const metti = (forma, mat, ombra = false, padre = scafo) => { const o = new THREE.Mesh(forma, mat); o.castShadow = ombra; padre.add(o); return o; };
   metti(corpo(), pelleVera, true);
@@ -138,7 +145,7 @@ export function creaBossDisegno(scena) {
   const [piene, vuote] = [true, false].map((si) => ali.map((g, i) => metti(munizioni(si, i ? -1 : 1), ferro, false, g)));
 
   // i razzi in volo: tutti insieme, con la fiamma dietro. Materiale a parte: condiviso coi pezzi singoli verrebbe ricalcolato di continuo
-  const volanti = new THREE.InstancedMesh(razzo(new Unione(), 0, 0, 0).geometria().scale(1.5, 1.5, 1.5), ferro.clone(), 8), fiamme = new THREE.InstancedMesh(new THREE.ConeGeometry(0.42, 3, 7).rotateX(-Math.PI / 2).translate(0, 0, -3.4), new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), 8);
+  const volanti = new THREE.InstancedMesh(razzo(new Unione(), 0, 0, 0).geometria().scale(1.5, 1.5, 1.5), ferro.clone(), 8), fiamme = new THREE.InstancedMesh(new THREE.ConeGeometry(0.42, 3, 7).rotateX(-Math.PI / 2).translate(0, 0, -3.4), new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), 8);  // fuori dalla nebbia: si vedono arrivare
   const posa = new THREE.Object3D();
   for (const r of [volanti, fiamme]) { r.frustumCulled = false; r.count = 0; scena.add(r); }
 
@@ -154,7 +161,7 @@ export function creaBossDisegno(scena) {
   scena.add(gruppo);
 
   const punto = new THREE.Vector3(), attese = {};
-  let piega = 0;
+  let piega = 0, lampo = 0, interi = 0;
   const ogni = (nome, s, dt) => { if ((attese[nome] = (attese[nome] || 0) - dt) > 0) return false; attese[nome] = s * (0.6 + Math.random() * 0.8); return true; };
   // all'avvio si disegna tutto una volta, anche un razzo: se no il primo farebbe uno scatto
   const mostra = (si) => { gruppo.visible = filo.visible = si; volanti.count = fiamme.count = si ? 1 : 0; };
@@ -191,8 +198,9 @@ export function creaBossDisegno(scena) {
       for (const g of ali) { const s = g === persa ? via : 0; g.position.set(b.cadeVerso * 3 * s, 2 * s - 2.5 * s * s, 9 * s); g.rotation.set(s * 1.1, 0, b.cadeVerso * -1.3 * s); }
       for (const p of b.parti) if (armi[p.nome]) armi[p.nome].material = p.giu ? spento : ferro;
       const resta = Math.max(0, core.hp / core.tutti), batte = 0.5 + 0.5 * Math.sin(tempo * (4 + (1 - resta) * 16));
-      nucleo.material.color.setRGB(1.6 + batte * 1.2, 0.1 + batte * 0.25 * (1.5 - resta), 0.04); nucleo.scale.setScalar(1 + batte * 0.06); nucleo.visible = !core.giu;
-      alone.material.uniforms.forza.value = core.giu ? 0 : 0.5 + batte * 0.5;
+      lampo = core.hp < interi ? 1 : Math.max(0, lampo - dt * 9); interi = core.hp;  // colpito: un lampo bianco
+      nucleo.material.color.setRGB(1.6 + batte * 1.2 + lampo, 0.1 + batte * 0.25 * (1.5 - resta) + lampo * 2.2, 0.04 + lampo * 2.4); nucleo.scale.setScalar(1 + batte * 0.06 + lampo * 0.12); nucleo.visible = !core.giu;
+      alone.material.uniforms.forza.value = core.giu ? 0 : 0.5 + batte * 0.5 + lampo * 0.5;
 
       gruppo.updateMatrixWorld();
       const su = (x, y, z) => punto.set(x, y, z).applyMatrix4(scafo.matrixWorld).toArray();

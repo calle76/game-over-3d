@@ -3,31 +3,66 @@
 import * as THREE from 'three';
 import { Unione } from './modelli.js';
 import { CASTELLO } from './livelli.js';
-import { foglio, immagine, rumore } from './pitture.js';
+import { foglio, immagine, rumore, punti } from './pitture.js';
 import { creaCaso } from './regole.js';
 
 const M = 12.6;  // dal centro all'asse di una torre
 const PIASTRA = 6;  // un foglio di mattoni copre 6 x 6 unità
 
-// Mattoni: a sinistra con finestre e persiane rosse, a destra lisci
+// Muro antico, dipinto col suo rilievo: prima si calcola quanto sporge ogni punto, poi la luce radente lo disegna.
+// Mattoni storti e consumati, malta scavata, zone erose, buche dei ponteggi. A sinistra con finestre e persiane, a destra senza.
+// Dal vero (foto su Wikimedia Commons): cotto minuto di un tono caldo solo, chiazze larghe, finestre piccole e sparse senza cornice bianca.
 function mattoni() {
-  const n = 512, c = foglio(n * 2, n), t = c.getContext('2d', { willReadFrequently: true }), r = creaCaso(1385);
-  for (let y = 0; y < n; y += 6) for (let x = -12; x < n * 2; x += 15) {
-    const v = 0.82 + r() * 0.3, d = (y / 6) % 2 ? 7 : 0;
-    t.fillStyle = `rgb(${176 * v | 0},${112 * v | 0},${84 * v | 0})`; t.fillRect(x + d, y, 15, 6);
+  const n = 512, W = n * 2, r = creaCaso(1385), largo = rumore(n, 4, 4, 77), fine = rumore(n, 32, 4, 78), onda = rumore(n, 8, 3, 79);
+  const FILE = 64, alt = n / FILE, PER = 26, lung = n / PER, sorte = Array.from({ length: FILE * PER }, () => ({ h: 0.75 + r() * 0.5, c: r(), v: 0.9 + r() * 0.18, manca: r() < 0.007, storto: (r() - 0.5) * 2.4 }));
+  const H = new Float32Array(n * n), C = new Float32Array(n * n * 3), COTTI = [[222, 142, 102], [214, 132, 96], [228, 152, 112], [206, 126, 94], [224, 146, 100]];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, yy = (y + (onda[i] - 0.5) * 5 + n) % n, fila = Math.floor(yy / alt) % FILE, xx = (x + (fila % 2 ? lung / 2 : 0) + (fine[i] - 0.5) * 3 + n) % n, k = Math.floor(xx / lung) % PER, m = sorte[fila * PER + k];
+    const dy = Math.min(yy - fila * alt, (fila + 1) * alt - yy), dx = Math.min(xx - k * lung, (k + 1) * lung - xx), eroso = Math.max(0, largo[i] - 0.56) * 2.2;
+    const bordo = Math.max(0, Math.min(1, (Math.min(dx, dy) - 0.9 - eroso * 1.6 + m.storto * 0.25) / 1.7));  // dove il muro è eroso la malta si allarga e gli spigoli si smussano
+    H[i] = (m.manca ? 0.1 : bordo * m.h * (1 - eroso * 0.55)) * 2.6 + fine[i] * 1.5 + largo[i] * 5;
+    const q = COTTI[Math.floor(m.c * COTTI.length)], v = m.v * (0.84 + fine[i] * 0.32), t = m.manca ? 0 : 0.3 + bordo * 0.7, chiaz = 1.1 - largo[i] * 0.3, chiara = 0.86 + fine[i] * 0.24;
+    for (let c = 0; c < 3; c++) { const malta = [204, 154, 118][c] * chiara * (m.manca ? 0.5 : 0.84); C[i * 3 + c] = (malta + (q[c] * v + eroso * [14, 16, 14][c] - malta) * t) * chiaz; }
   }
-  t.fillStyle = 'rgba(225,205,180,0.28)';
-  for (let y = 0; y < n; y += 6) t.fillRect(0, y, n * 2, 1);
-  const a = rumore(256, 5, 5, 77), m = foglio(256), q = m.getContext('2d', { willReadFrequently: true }), d = q.createImageData(256, 256);
-  for (let i = 0; i < a.length; i++) { d.data.set([40, 24, 18, Math.max(0, a[i] - 0.45) * 190], i * 4); }
-  q.putImageData(d, 0, 0); t.drawImage(m, 0, 0, n, n); t.drawImage(m, n, 0, n, n);
-  for (const [x, y, rossa] of [[90, 70, 1], [330, 70, 1], [90, 300, 0], [330, 300, 1]]) {
-    t.fillStyle = '#d9c9b0'; t.fillRect(x - 8, y - 10, 92, 128); t.fillRect(x - 14, y + 116, 104, 9);
-    t.fillStyle = rossa ? '#8c2a20' : '#1b2026'; t.fillRect(x, y, 76, 108);
-    t.fillStyle = rossa ? 'rgba(0,0,0,0.28)' : 'rgba(150,180,200,0.35)';
-    if (rossa) { for (let k = 6; k < 108; k += 9) t.fillRect(x, y + k, 76, 3); t.fillRect(x + 36, y, 4, 108); } else { t.fillRect(x + 36, y, 4, 108); t.fillRect(x, y + 50, 76, 4); }
+  const c = foglio(W + STRISCIA, n), t = c.getContext('2d', { willReadFrequently: true });
+  const muro = punti(n, n, (x, y, i) => {
+    const su = H[((y + n - 1) % n) * n + x], giu = H[((y + 1) % n) * n + x], sx = H[y * n + (x + n - 1) % n], dx = H[y * n + (x + 1) % n], luce = Math.max(0.5, Math.min(1.4, 1 + (giu - su) * 0.12 + (dx - sx) * 0.07));
+    return [C[i * 3] * luce, C[i * 3 + 1] * luce, C[i * 3 + 2] * luce];
+  });
+  t.drawImage(muro, 0, 0); t.drawImage(muro, n, 0);
+  t.drawImage(archetti(muro), W, 0);
+  // buche dei ponteggi, in fila come nei muri veri
+  for (const y of [34, 262]) for (let x = 20; x < W; x += 170) { t.fillStyle = '#2a1c16'; t.fillRect(x, y, 6, 7); }
+  // finestre: [x, y, larga, alta, che cosa]: 1 persiana rossa, 0 vetro, 2 finestrella quadrata
+  for (const [x, y, l, a, che] of [[92, 74, 52, 82, 1], [340, 92, 50, 78, 0], [236, 150, 24, 26, 2], [104, 318, 48, 76, 0], [350, 296, 52, 82, 1], [226, 404, 26, 28, 2]]) {
+    for (let k = -4; k < l + 4; k += 7) { const v = 0.8 + r() * 0.3; t.fillStyle = `rgb(${190 * v | 0},${122 * v | 0},${84 * v | 0})`; t.fillRect(x + k, y - 11, 6, 10 + r() * 2); }  // piattabanda: mattoni in piedi sopra il vano
+    t.fillStyle = '#b9a588'; t.fillRect(x - 5, y + a, l + 10, 5); t.fillStyle = 'rgba(60,34,24,0.45)'; t.fillRect(x - 3, y + a + 5, l + 6, 6);
+    t.fillStyle = che === 1 ? '#8a3222' : '#1d2024'; t.fillRect(x, y, l, a);
+    if (che === 1) { for (let k = 6; k < a; k += 6) { t.fillStyle = `rgba(0,0,0,${0.12 + r() * 0.22})`; t.fillRect(x, y + k, l, 2); } t.fillStyle = 'rgba(0,0,0,0.5)'; t.fillRect(x + l / 2 - 1, y, 3, a); }
+    else if (!che) { t.fillStyle = 'rgba(150,175,190,0.3)'; t.fillRect(x + l / 2 - 1, y, 3, a); t.fillRect(x, y + a * 0.45, l, 3); }
+    t.fillStyle = 'rgba(0,0,0,0.5)'; t.fillRect(x, y, l, 8); t.fillRect(x, y, 7, a);  // incassata: l'ombra del muro
   }
-  return immagine(c, { ripeti: true, aniso: 8 });
+  const foto = immagine(c, { ripeti: true, aniso: 8 }); foto.repeat.x = W / (W + STRISCIA);  // le misure dei muri restano quelle di prima
+  return foto;
+}
+// Gli archetti sotto le balaustre, il segno del castello: vani stretti e alti fra mensole di cotto. Dipinti: in rilievo costerebbero troppi triangoli.
+const ARCO = 0.68, STRISCIA = 128;  // larghezza di un archetto; punti in più a destra del foglio dei mattoni, dove stanno: così non costano una passata in più
+function archetti(muro) {
+  const n = 128, c = foglio(n, n), t = c.getContext('2d', { willReadFrequently: true });
+  t.drawImage(muro, 200, 20, n, n, 0, 0, n, n);  // stesso cotto dei muri
+  for (const x of [0, 64]) {
+    const vano = () => { t.beginPath(); t.moveTo(x + 16, 118); t.lineTo(x + 14, 44); t.arc(x + 32, 44, 18, Math.PI, 0); t.lineTo(x + 48, 118); t.closePath(); };
+    vano(); t.lineWidth = 7; t.strokeStyle = 'rgba(236,178,132,0.75)'; t.stroke();  // la ghiera, più chiara
+    const g = t.createLinearGradient(0, 24, 0, 120); g.addColorStop(0, '#1d120d'); g.addColorStop(0.5, '#3d261b'); g.addColorStop(1, '#8a5a40'); vano(); t.fillStyle = g; t.fill();
+    const o = t.createLinearGradient(x + 13, 0, x + 32, 0); o.addColorStop(0, 'rgba(0,0,0,0.5)'); o.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = o; t.fill();
+  }
+  t.fillStyle = 'rgba(40,24,16,0.55)'; t.fillRect(0, 0, n, 7);  // ombra della balaustra
+  return c;
+}
+// Grana della pietra per cornici, balaustre e tetti: butterata e scheggiata. Moltiplica il colore.
+function pietra() {
+  const n = 256, a = rumore(n, 8, 5, 91), b = rumore(n, 4, 3, 92), h = (x, y) => a[((y + n) % n) * n + (x + n) % n];
+  return immagine(punti(n, n, (x, y, i) => { const v = 232 * Math.max(0.45, Math.min(1.1, 0.8 + b[i] * 0.2 + (h(x, y + 1) - h(x, y - 1) + h(x + 1, y) - h(x - 1, y)) * 1.1 - Math.max(0, 0.34 - a[i]) * 0.8)); return [v, v * 0.985, v * 0.95]; }), { ripeti: true });
 }
 
 class Muri {
@@ -59,13 +94,31 @@ class Muri {
     }
     return this;
   }
-  mensole(x, y, z, l) {
-    for (const s of [1, -1]) for (let k = -l / 2 + 0.35; k < l / 2; k += 0.8) this.blocco(x + k, y, z + s * l / 2, 0.3, 1, 0.5, false, 0xf2dcc8).blocco(x + s * l / 2, y, z + k, 0.5, 1, 0.3, false, 0xf2dcc8);
+  // marmo che sta coi mattoni: prende un punto chiaro del loro foglio (un davanzale) e lo schiarisce
+  marmo(x, y, z, lx, h, lz) { this.mattone.aggiungi(new THREE.BoxGeometry(lx, h, lz), new THREE.Color(1.75, 2.0, 2.5), { x, y: y + h / 2, z }, () => [118 / 1024, 1 - 158.5 / 512]); return this; }
+  // fascia di archetti che si sporge: da (ax,az) a (bx,bz) lungo il muro, verso l'esterno (nx,nz)
+  fascia(ax, az, bx, bz, nx, nz, y, h, sporge, allarga = 0) {
+    const l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, n = Math.max(1, Math.round(l / ARCO / 2)), pos = [], uv = [], ind = [], verso = dz * nx - dx * nz < 0;
+    for (let i = 0; i < n; i++) {  // due archetti per volta: quanti ne sta nel foglio
+      for (const [t, su] of [[i / n, 0], [(i + 1) / n, 0], [(i + 1) / n, 1], [i / n, 1]]) { const d = l * t + su * allarga * (2 * t - 1); pos.push(ax + dx * d + nx * sporge * su, y + h * su, az + dz * d + nz * sporge * su); }
+      uv.push(1.002, 0.752, 1.123, 0.752, 1.123, 0.998, 1.002, 0.998); ind.push(...(verso ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => i * 4 + k));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind);
+    this.mattone.aggiungi(g);
+    return this;
+  }
+  corona(x, y, z, l, h, sporge) {
+    const k = l / 2;
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) this.fascia(x + nx * k - nz * k, z + nz * k - nx * k, x + nx * k + nz * k, z + nz * k + nx * k, nx, nz, y, h, sporge, sporge);
     return this;
   }
   tetto(x, y, z, l, h) { this.liscio.aggiungi(new THREE.ConeGeometry(l * Math.SQRT1_2 * 1.1, h, 4).rotateY(Math.PI / 4), 0x6f4a3c, { x, y: y + h / 2, z }); return this; }
   // restituisce un gruppo con le due maglie
   gruppo(mat) {
+    // ogni pezzo ha la sua tinta, e la pietra liscia prende la grana secondo dove sta: sta nei vertici, non pesa
+    for (const { pos, col } of [this.mattone, this.liscio]) for (let i = 0; i < pos.length; i += 3) { const k = 0.94 + 0.1 * Math.sin(pos[i] * 1.7 + pos[i + 1] * 0.9) * Math.sin(pos[i + 2] * 1.3 - pos[i + 1] * 1.1 + 2); col[i] *= k; col[i + 1] *= k; col[i + 2] *= k; }
+    const { pos, nor, uv } = this.liscio;
+    for (let i = 0, k = 0; i < pos.length; i += 3, k += 2) { const piano = Math.abs(nor[i + 1]) > 0.5; uv[k] = (piano ? pos[i] : pos[i] + pos[i + 2]) / 3; uv[k + 1] = (piano ? pos[i + 2] : pos[i + 1]) / 3; }
     const g = new THREE.Group();
     for (const [u, m] of [[this.mattone, mat.mattone], [this.liscio, mat.liscio]]) if (u.pos.length) { const k = new THREE.Mesh(u.geometria(), m); k.castShadow = k.receiveShadow = true; g.add(k); }
     return g;
@@ -76,9 +129,9 @@ class Muri {
 const TAGLIO = 11;
 function torre() {
   const sotto = new Muri(), m = new Muri();
-  sotto.svaso(0, 0, 0, 7.4, 6.2, 2.2).blocco(0, 2.2, 0, 5.8, 4.4, 5.8, true).blocco(0, 6.6, 0, 5.8, 4.4, 5.8, true);
-  sotto.mensole(0, 10.2, 0, 6.1);
-  m.svaso(0, 11, 0, 5.9, 7, 1.1).balaustra(0, 12.1, 0, 7);
+  sotto.svaso(0, 0, 0, 7.4, 6.2, 2.2, 0xc9c0ae).marmo(0, 2.12, 0, 6.3, 0.2, 6.3).blocco(0, 2.2, 0, 5.8, 4.4, 5.8, true).blocco(0, 6.6, 0, 5.8, 4.4, 5.8, true);
+  for (const [x, z, lx, lz] of [[0, 2.95, 1.3, 0.1], [0, -2.95, 1.3, 0.1], [2.95, 0, 0.1, 1.3]]) sotto.marmo(x, 7.4, z, lx, 0.85, lz);  // lapidi di marmo
+  m.svaso(0, 11, 0, 5.7, 5.8, 1.1).corona(0, 9.5, 0, 5.84, 2.6, 0.62).balaustra(0, 12.1, 0, 7);
   m.blocco(0, 12.2, 0, 4.9, 3.5, 4.9, true).svaso(0, 15.5, 0, 4.9, 5.7, 0.5).bianco(0, 16, 0, 5.9, 0.2, 5.9, 0xcabfae);
   m.blocco(0, 16.2, 0, 2.1, 1.3, 2.1).tetto(0, 17.5, 0, 2.5, 0.8).tetto(0, 16.2, 0, 5.4, 0.9);
   m.bianco(0, 18.2, 0, 0.08, 1.6, 0.08, 0x3a3a3a);
@@ -98,12 +151,14 @@ function corpo() {
     }
     // camminamento con la balaustra sulla facciata
     const fuori = s * (M + S / 2 + 0.25);
-    for (let k = -L / 2 + 0.5; k < L / 2; k += 0.9) asse ? m.blocco(fuori, 6.9, k, 0.5, 1, 0.3, false, 0xf2dcc8) : m.blocco(k, 6.9, fuori, 0.3, 1, 0.5, false, 0xf2dcc8);
+    const filo = s * (M + S / 2 + 0.01), arco = (d, da, a, y, h, sp) => (asse ? m.fascia(d, da, d, a, s, 0, y, h, sp) : m.fascia(da, d, a, d, 0, s, y, h, sp));
+    arco(filo, -L / 2, L / 2, 5.9, 2, 0.68);
     const fascia = (y, h, p) => (asse ? m.bianco(fuori, y, 0, p, h, L) : m.bianco(0, y, fuori, L, h, p));
     fascia(7.9, 0.25, 0.9); fascia(8.75, 0.18, 0.3);
     for (let k = -L / 2 + 0.3; k < L / 2; k += 0.6) asse ? m.bianco(fuori, 8.1, k, 0.16, 0.65, 0.16) : m.bianco(k, 8.1, fuori, 0.16, 0.65, 0.16);
     // rivellino col portone e il ponte
     const q = s * (M + S / 2 + 2.4), v = (x, y, z, lx, h, lz, t) => (asse ? [z, y, x, lz, h, lx, t] : [x, y, z, lx, h, lz, t]);
+    arco(q + s * 2.21, -2.5, 2.5, 5, 1.4, 0.2);
     m.blocco(...v(0, 0, q, 5, 6.4, 4.4), true); m.bianco(...v(0, 6.4, q, 5.4, 0.3, 4.8)); m.blocco(...v(0, 6.7, q, 3.4, 1.8, 3)); m.bianco(...v(0, 8.5, q, 3.9, 0.3, 3.5, 0x6f4a3c));
     m.bianco(...v(0, 0.2, q + s * 2.25, 1.7, 3.2, 0.2, 0x17120f)); m.bianco(...v(0, 0.3, q + s * 4.6, 2.2, 0.35, 5, 0x8a6a52));
     return m;
@@ -198,7 +253,7 @@ const N3 = new THREE.Matrix3(), M4 = new THREE.Matrix4(), DOVE = new THREE.Vecto
 
 export function creaCastello() {
   const mattone = new THREE.MeshStandardMaterial({ map: mattoni(), vertexColors: true, roughness: 0.92, metalness: 0 });
-  const mat = { mattone, liscio: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }) };
+  const mat = { mattone, liscio: new THREE.MeshStandardMaterial({ map: pietra(), vertexColors: true, roughness: 0.8, metalness: 0 }) };
   // macerie col materiale semplice: sulla scheda di Ale quello dei muri interi costa quasi il triplo
   const semplice = (color, vertexColors) => new THREE.MeshLambertMaterial({ map: mattone.map, color, vertexColors });
   const bruciato = { mattone: semplice(0xe0c8b8, true) }, sfuso = semplice(0xc4a898, false);

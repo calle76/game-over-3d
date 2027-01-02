@@ -153,6 +153,7 @@ const ROTTURE = [
   ['regole.js', 'cavo: { lato: 2.1', 'cavo: { lato: 4.5', 'il cavo taglia a distanza'],
   ['mondo.js', "m.palloni.map((p) => p.s)) - 85", "m.palloni.map((p) => p.s)) + 85", 'il tasto B salta oltre i palloni'],
   ['boss.js', "p.nome === 'reattore' || p.dietro ? b.passo === 'sorpasso' && b.f > B.sorpasso.scoperto", "p.nome === 'reattore' || p.dietro ? true", 'il reattore si colpisce anche di fronte'],
+  ['boss.js', "nucleo: p.nome === 'reattore'", 'nucleo: false', 'colpo sul reattore senza la sua scintilla'],
   ['boss.js', 'b.urtato = true; urta();', 'b.urtato = true;', 'il boss ci attraversa senza danno'],
   ['boss.js', 'b.urtato = true; urta();', 'urta();', 'uno scontro col boss vale tanti danni'],
   ['boss.js', '!(u.rinata && u.invulnerabile > 0)', 'u.invulnerabile <= 0', 'appena colpiti, il boss ci passa attraverso'],

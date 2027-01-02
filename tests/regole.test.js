@@ -1051,6 +1051,13 @@ test('boss: arriva finita la scaletta, lo schermo si sgombra e chi è in basso r
   m.ufo.danni.applicati = []; m.ufo.riposoQuota = 0; passo(m, Q, 1 / 60); assert.equal(m.ufo.passaggio, null, 'col boss Z non fa scendere');
 });
 
+test('boss: il colpo sul reattore è segnalato come tale, quello sulle altre parti no', () => {
+  for (const nome of ['reattore', 'cannone']) {
+    const m = duello(), visti = []; scopri(m, nome);
+    for (let i = 0; i < 5; i++) { spariA(m, nome); visti.push(...m.eventi.filter((e) => e.tipo === 'ammaccato')); }
+    assert.ok(visti.length && visti.every((e) => e.nucleo === (nome === 'reattore')), nome + JSON.stringify(visti));
+  }
+});
 test('boss: il reattore è riparato quando ci viene addosso, scoperto quando ci supera; abbattuto, il livello finisce', () => {
   const m = duello(), r = parte(m, 'reattore'), c = parte(m, 'cannone');
   finoA(m, 'carica', 95); spariA(m, 'reattore', 5); assert.equal(r.hp, r.tutti, 'di fronte il muso lo ripara'); m.colpi = [];

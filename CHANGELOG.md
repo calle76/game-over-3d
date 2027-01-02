@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.26.0 (2 gennaio 2027): castello vero, boss vissuto, nebbia e fuliggine
+- Castello rifatto guardando le foto: cotto minuto e consumato, finestre piccole e incassate, archetti sotto le balaustre, lapidi di marmo, filo di pietra bianca sul basamento, acqua torbida nel fossato. Pesa meno di prima.
+- Bombardiere sporco: scarichi neri, colature d'olio, rattoppi, vernice saltata.
+- Più nebbia contro il boss: in fondo alla virata ci sparisce dentro, e resta solo il chiarore rosso del reattore. Via la riga che si vedeva all'orizzonte.
+- Colpo a segno sul reattore: lampo bianco e scintille bianche e azzurre. Prima erano gialle su arancio e non si vedevano.
+- Fuliggine sulla visuale da dietro: i motori la depositano sui bordi un po' alla volta, i razzi del boss a manate che poi se ne vanno.
+
 ## 0.25.2 (2 gennaio 2027): colpi ricevuti, bomba, razzi, acqua e quota
 - Quando ti colpiscono: una scarica elettrica se si rompe lo scudo, poi piccole esplosioni addosso.
 - La bomba che cade ha fischio e aria, lunghi quanto la caduta. I razzi del bombardiere partono con un getto vero.

@@ -16,6 +16,7 @@ import { creaBossDisegno } from './boss-disegno.js';
 import { creaPalloniDisegno } from './palloni-disegno.js';
 import { creaEffetti, suolo } from './effetti.js';
 import { creaCalore } from './calore.js';
+import { creaFuliggine } from './fuliggine.js';
 import { cieloRiflesso, traccia, globo, invecchia } from './pitture.js';
 import { QUOTA_ALTA, QUOTA_BASSA, VELOCITA_TERRENO, VELOCITA_UFO, VOLI, ASSALTO, PALLONE } from './regole.js';
 
@@ -57,7 +58,7 @@ export function creaVista(tela, qualita = 'media') {
     sole.shadow.bias = -0.0015; sole.shadow.normalBias = 0.12;
   }
 
-  const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena);
+  const terreno = creaTerreno(scena, qualita), nuvole = creaNuvole(scena, INCLINAZIONE), effetti = creaEffetti(scena), fuliggine = creaFuliggine(scena);
   const comparse = creaComparse(scena), nuovaVita = () => creaVita({ strada, quotaStrada, viale, citta: CITTA, tratto: TRATTO, stormi: STORMI, gente: (s, lato) => persone.sulCiglio(s, lato) });
   const nuovaGente = () => creaPersone({ strada, viale, tratto: PASSEGGIO, piazza: PIAZZA, campi: terreno.campi, marce: terreno.marce, libero: terreno.libero });
   let persone = nuovaGente(), vita = nuovaVita();
@@ -72,7 +73,8 @@ export function creaVista(tela, qualita = 'media') {
   volta.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3));
   const pianura = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f7a4e }));
   pianura.position.y = -0.6;
-  orizzonte.add(new THREE.Mesh(volta, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })), pianura);
+  const cielo = new THREE.Mesh(volta, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));  // senza correzione, come la nebbia: se no all'orizzonte si vede una riga
+  orizzonte.add(cielo, pianura);
   orizzonte.visible = false;
   scena.add(orizzonte);
   // Mirino: un cerchio sul bersaglio agganciato, dove vanno i colpi. Senza bersaglio non c'è
@@ -155,13 +157,13 @@ export function creaVista(tela, qualita = 'media') {
   const pezzi = ['elica', 'pazzo', 'asso'].flatMap((a) => ['destra', 'sinistra', 'muso', 'coda', 'senza-destra', 'senza-sinistra'].map((q) => creaPezzi(a, q)));
   for (const o of pezzi) { o.gruppo.position.set(0, 0, -40); scena.add(o.gruppo); }
   function scalda() {
-    boss.mostra(true); terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = guida.visible = true;
+    boss.mostra(true); terreno.tutti(true); castello.gruppo.visible = orizzonte.visible = mirino.visible = guida.visible = fuliggine.velo.visible = true;
     scena.traverse((o) => { if (o.isMesh || o.isPoints) { o.userData.taglio = o.frustumCulled; o.frustumCulled = false; } });
     renderer.render(scena, camera);
     scena.traverse((o) => { if (o.isMesh || o.isPoints) o.frustumCulled = o.userData.taglio; });
     for (const [, o] of daScaldare) scena.remove(o.gruppo);
     for (const o of pezzi) scena.remove(o.gruppo);
-    orizzonte.visible = mirino.visible = guida.visible = false; boss.mostra(false);
+    orizzonte.visible = mirino.visible = guida.visible = fuliggine.velo.visible = false; boss.mostra(false);
   }
 
   let tremito = 0, lampoScudo = 0, tempo = 0, guasti = '', rollio = 0, beccheggio = 0, segue = 0, vxPrima = 0, yPrima = 0;
@@ -183,6 +185,7 @@ export function creaVista(tela, qualita = 'media') {
     for (const e of m.eventi) {
       if (e.tipo === 'abbattuto') { effetti.precipita(e); tremito = Math.max(tremito, 0.25); }
       else if (e.tipo === 'sparo') { if (u.quota === 'bassa' && !u.passaggio && !m.boss) persone.spavento(u.x, m.scorrimento + u.f + 12, 17); effetti.vampa(u.x, u.y, -u.f - 2.9, e.livello === 5 ? 0xff6a50 : 0x7fc4ff); }
+      else if (e.tipo === 'ammaccato' && e.nucleo) effetti.nucleoColpito(e.x, e.y + 0.3, -e.f);
       else if (e.tipo === 'ammaccato') effetti.scintille(e.x, e.y + 0.3, -e.f, 0xffc27a);
       else if (e.tipo === 'colpito') {
         tremito = e.danno === 'nucleo' ? 2 : 0.8;
@@ -331,7 +334,7 @@ export function creaVista(tela, qualita = 'media') {
     tempo += dt;
     const u = m.ufo;
     const nuovo = m !== ultimo;
-    if (nuovo) { ultimo = m; effetti.pulisci(); terreno.rovine.ripristina(true); persone = nuovaGente(); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
+    if (nuovo) { ultimo = m; effetti.pulisci(); fuliggine.pulisci(); terreno.rovine.ripristina(true); persone = nuovaGente(); vita = nuovaVita(); dopo.length = 0; dietro = 0; segue = u.x; }
     else suolo.v = (m.scorrimento - scorso) / dt;
     scorso = m.scorrimento;
     dietro = Math.max(0, Math.min(1, dietro + (daDietro(m) ? dt : -dt) / DIETRO.passaggio));
@@ -427,7 +430,7 @@ export function creaVista(tela, qualita = 'media') {
     disegnaColpi([nostri], normali);
     disegnaColpi([forti], rossi);
     disegnaColpi([loro], m.colpiNemici.filter((c) => !c.razzo && visto(c)), false);
-    effetti.aggiorna(dt);
+    effetti.aggiorna(dt); fuliggine.aggiorna(m, dt, quanto, u.gas || 0);
 
     // ---- Telecamera e sole ----
     tremito = Math.max(0, tremito - dt * 2.6);
@@ -436,9 +439,10 @@ export function creaVista(tela, qualita = 'media') {
     segue = VOLI[m.volo].ala ? segue + (u.x - segue) * (1 - Math.exp(-dt / 0.14)) : u.x;
     camera.position.set(Math.max(-LATO_MAX, Math.min(LATO_MAX, segue)) + (Math.random() - 0.5) * t, u.y + SOPRA, (Math.random() - 0.5) * t);
     camera.rotation.set(-INCLINAZIONE, 0, -u.vx * 0.0011);
-    // nebbia ferrarese contro il boss: si vede lontano, e copre il punto dove alberi e case cominciano (idea di Ale)
+    // nebbia ferrarese contro il boss (idea di Ale): in fondo alla virata lui ci sparisce dentro. Restano fuori il chiarore del reattore,
+    // le fiamme dei razzi e i cerchi, così si capisce da dove torna. Il cielo sbianca più in alto, se no il boss vi si staglierebbe contro
     const nebbia = m.boss ? quanto : 0;
-    scena.fog.near = 90 - 35 * nebbia; scena.fog.far = 370 - 95 * nebbia;
+    scena.fog.near = 90 - 52 * nebbia; scena.fog.far = 370 - 212 * nebbia; cielo.scale.y = 1 + 2.5 * nebbia;
     orizzonte.visible = quanto > 0;
     if (quanto > 0) {
       // dietro e un po' sopra la navicella, guardando le mura
@@ -470,7 +474,7 @@ export function creaVista(tela, qualita = 'media') {
 
   return {
     torri: terreno.torri,
-    aggiorna, effetti, ufo, calore,
+    aggiorna, effetti, ufo, calore, fuliggine,
     get vita() { return vita; },
     get persone() { return persone; },
     libero: terreno.libero, esteso: terreno.esteso,
