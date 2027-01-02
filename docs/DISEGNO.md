@@ -21,4 +21,4 @@ Il jet corazzato con radar e lanciamissili diventa un nemico forte dentro i live
 
 **Via pacifista:** se non si compie nessun atto ostile, dopo 3 minuti il boss si ritira. Tutti i livelli così: finale nascosto «la Terra ti accoglie».
 
-**Castello Estense:** si colpisce solo in quota bassa; una volta distrutto resta distrutto per tutta la partita.
+**Castello Estense:** si colpisce solo in quota bassa; le due torri dietro solo alzandosi sopra le mura; una volta distrutto resta distrutto per tutta la partita.

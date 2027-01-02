@@ -16,7 +16,7 @@ function assalto(m, pacifista) {
     if (Math.abs(sx) < 3 && Math.abs(u.y - c.y - (c.vy || 0) * t) < 3) dx += (sx >= 0 ? 1 : -1) * (Math.abs(u.x) > 18 ? -9 : 9);
   }
   const taglia = (v) => Math.max(-1, Math.min(1, v));
-  return { dx: taglia(dx * 0.6), df: taglia((8 - u.y) * 0.3), fuoco: !pacifista, quota: false, bomba: false };
+  return { dx: taglia(dx * 0.6), df: taglia(((p?.avanti > 0 && !n ? 12.8 : 8) - u.y) * 0.3), fuoco: !pacifista, quota: false, bomba: false };
 }
 
 // Contro il boss: in linea con la parte da colpire, e quando carica ci si scansa in altezza. Chi non spara resta al centro e schiva.

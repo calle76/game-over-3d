@@ -49,6 +49,9 @@ export const ASSALTO = {
   xMax: 21, yMin: 6.5, yMax: 15, f: 16,
   mira: { da: 3.5, apre: 0.09, tiene: 1.35 },  // aggancio dei difensori: mezza larghezza da vicino, quanto si apre con la distanza, quanto si tiene chi è già preso
   largo: 3.3,                       // mezza larghezza di una torre per i colpi
+  sopra: 11, muro: 9.5, lato: 18,   // da che altezza si passa sopra le mura e si prendono le torri dietro; dove sta il muro davanti e quanto è largo
+  tiene: 0.8,                       // di quanto si può riscendere senza perdere la torre agganciata
+  cima: 13.5, basso: 6,             // a che altezza si colpiscono le torri e il corpo centrale
   dopo: 5,                        // secondi per godersi il crollo finale
 };
 

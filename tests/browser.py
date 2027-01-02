@@ -341,6 +341,12 @@ with sync_playwright() as p:
             sx, sy = pagina.evaluate(f'(() => {{ const g = __gioco, u = g.mondo.ufo; g.avanza(90, false); for (let k = 0; k < 40; k++) {{ u.x = {x}; u.y = {y}; g.avanza(1, false, undefined, false, k < 39); }} return g.vista.sulloSchermo(u.x, u.y, u.f); }})()')
             controlla(abs(sx) < 0.75 and abs(sy) < 0.9, f'da dietro la navicella sta nello schermo ({sx:.2f}, {sy:.2f})')
         pagina.evaluate('__gioco.mondo.ufo.x = 0; __gioco.avanza(200)'); foto('19-castello')
+        # torri dietro: da bassi cerchio giallo e «alzati», da sopra le mura cerchio rosso. Si rimette tutto com'era
+        metti = lambda y: pagina.evaluate("(y) => { const g = __gioco, m = g.mondo; m.nemici = []; for (let i = 0; i < 20; i++) { Object.assign(m.ufo, { x: -14, y }); m.castello.parti[0].giu = m.castello.parti[1].giu = true; g.avanza(1, false); } return [!!m.castello.mira, !!g.vista.guida, document.getElementById('ordine').innerText]; }", y)
+        basso = metti(7.5); foto('35-castello-alzati'); alto = metti(13); foto('36-castello-a-segno')
+        controlla(basso[:2] == [False, True] and 'ALZATI' in basso[2], f'da bassi la torre dietro ha il cerchio giallo {basso}')
+        controlla(alto[:2] == [True, False] and 'SPARA' in alto[2], f'da sopra le mura il cerchio è rosso {alto}')
+        pagina.evaluate("__gioco.mondo.castello.parti[0].giu = __gioco.mondo.castello.parti[1].giu = false; __gioco.avanza(1, false)")
         castello = stato('g.vista.info()')
         print('castello:', castello['triangoli'], 'triangoli,', castello['chiamate'], 'chiamate')
         controlla(castello['triangoli'] < 95000 and castello['chiamate'] < 100, 'peso del castello nei limiti')

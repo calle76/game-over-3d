@@ -226,7 +226,8 @@ function assalto(m, comandi, dt) {
   if (macerie) { if (c.f <= A.ferma + 12) lasciaCastello(m); return; }  // già distrutto: lo si sorvola e basta
   const nemico = inquadra(m);
   const vivi = c.parti.filter((p) => !p.giu), bersagli = vivi.filter((p) => p.nome !== 'corpo');
-  c.mira = (bersagli.length ? bersagli : vivi).find((p) => Math.abs(p.x - u.x) < R.ASSALTO.largo) || null;
+  const presa = c.mira;  // al confine d'altezza chi è già preso si tiene un po' di più, se no il cerchio lampeggia
+  c.mira = (bersagli.length ? bersagli : vivi).find((p) => Math.abs(p.x - u.x) < R.ASSALTO.largo && !coperta(p, u.y + (p === presa ? R.ASSALTO.tiene : 0))) || null;
   if (c.f > R.ASSALTO.ferma + 30) c.mira = null;  // mura ancora fuori tiro
   if (nemico && (!c.mira || Math.abs(nemico.x - u.x) < A.largo)) c.mira = nemico;  // di fronte a una torre, un aereo di lato non ruba la mira
   if (c.f > R.ASSALTO.ferma + 14 || c.durata < R.ASSALTO.torri) return;
@@ -241,6 +242,24 @@ function assalto(m, comandi, dt) {
     evento(m, 'sparoNemico', { x: p.x });
   }
   if (c.f <= R.ASSALTO.ferma) { if (!u.esploso) c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
+}
+
+// Dove vanno i colpi su una parte del castello: lì sta il cerchio.
+export const puntoCastello = (m, p) => ({ x: p.x, y: p.nome === 'corpo' ? R.ASSALTO.basso : R.ASSALTO.cima, f: m.castello.f + p.avanti - 3.4 });
+const coperta = (p, y) => p.avanti > 0 && y < R.ASSALTO.sopra;  // le torri dietro stanno al riparo delle mura per chi vola basso
+
+// La parte del castello da cercare quando il cerchio rosso è spento: prima quelle davanti, poi la più vicina di lato. Null se non è il momento.
+export function bersaglioCastello(m) {
+  const c = m.castello, A = R.ASSALTO;
+  if (!c?.dentro || c.chiude !== null || c.mira || c.f > A.ferma + 30 || m.finita) return null;
+  const vivi = c.parti.filter((p) => !p.giu), torri = vivi.filter((p) => p.nome !== 'corpo');
+  return (torri.length ? torri : vivi).sort((p, q) => (p.avanti > 0) - (q.avanti > 0) || Math.abs(p.x - m.ufo.x) - Math.abs(q.x - m.ufo.x))[0] || null;
+}
+export function ordineCastello(m) {
+  const c = m.castello, p = bersaglioCastello(m);
+  if (p) return { testo: Math.abs(p.x - m.ufo.x) < R.ASSALTO.largo && coperta(p, m.ufo.y) ? 'FRECCIA GIÙ: ALZATI' : p.nome === 'corpo' ? 'ALLINEATI AL CORPO CENTRALE' : 'ALLINEATI ALLA TORRE', tipo: 'allinea' };
+  if (!c?.dentro || !c.mira || c.chiude !== null || m.finita || c.f > R.ASSALTO.ferma + 30) return null;
+  return { testo: c.mira.rotta ? 'SPARA: SEI A SEGNO' : c.mira.nome === 'corpo' ? 'SPARA AL CORPO CENTRALE' : 'SPARA ALLA TORRE', tipo: 'spara' };
 }
 
 // Il difensore da agganciare: quello più in linea col muso. La finestra si apre con la distanza, e chi è già preso si tiene un po' di più.
@@ -277,11 +296,14 @@ function colpisciCastello(m) {
   if (!c?.dentro || c.chiude !== null) return;
   for (const k of m.colpi) {
     const torri = c.parti.filter((p) => !p.giu && p.nome !== 'corpo');
-    const p = (torri.length ? torri : c.parti.filter((q) => !q.giu)).find((q) => Math.abs(k.x - q.x) < R.ASSALTO.largo && k.f >= c.f + q.avanti - 3);
-    if (!p) continue;
+    const p = (torri.length ? torri : c.parti.filter((q) => !q.giu)).find((q) => (k.su ? k.su === q : Math.abs(k.x - q.x) < R.ASSALTO.largo) && k.f >= c.f + q.avanti - 3.4);
+    if (!p) {  // tirato basso e fuori bersaglio: si ferma sul muro, e si vede
+      if (!k.su && k.y < R.ASSALTO.sopra && Math.abs(k.x) < R.ASSALTO.lato && k.f >= c.f - R.ASSALTO.muro) { k.usato = true; evento(m, 'ammaccato', { x: k.x, f: c.f - R.ASSALTO.muro, y: k.y }); }
+      continue;
+    }
     k.usato = true; m.attiOstili++;
     p.hp -= k.danno;
-    const dove = { x: k.x, f: c.f + p.avanti - 3.4, y: p.avanti > 0 ? 14 : k.y };
+    const dove = { x: k.x, f: c.f + p.avanti - 3.4, y: k.y };
     if (p.hp > 0) { evento(m, 'ammaccato', dove); continue; }
     p.giu = true;
     m.punti += p.punti;
@@ -326,7 +348,7 @@ function spara(m, c, dt) {
   u.pausaSparo -= dt;
   if (!c.fuoco || u.pausaSparo > 0) return;
   u.pausaSparo = R.PAUSA_SPARO;
-  // nell'assalto il colpo va da solo dove sarà il difensore agganciato dal mirino
+  // nell'assalto il colpo va da solo dove sarà il difensore agganciato dal mirino; poi lo segue, come le torri e il boss (segui)
   const a = m.boss?.mira || (m.castello?.dentro && m.castello.mira?.rotta ? m.castello.mira : null), arrivo = a ? Math.max(0.15, (a.f - u.f - 2.4) / (R.VELOCITA_COLPO + a.velocita)) : 1;
   const vy = a ? (a.y + (a.vy || 0) * arrivo - u.y) / arrivo : 0, vx = a ? (a.x + a.vx * arrivo - u.x) / arrivo : 0;
   // contro il boss il ventaglio resta aperto: il centro va al mirino e picchia di più, i laterali prendono torrette e razzi
@@ -335,7 +357,7 @@ function spara(m, c, dt) {
     const centro = ventaglio && !r.angolo;
     m.colpi.push({
       x: u.x + r.dx, f: u.f + 2.4, y: u.y, vy, danno: centro ? R.BOSS.centro : r.danno, centro,
-      su: m.boss?.mira && !r.angolo ? m.boss.mira : null, scarto: r.dx,  // cerchio rosso acceso: questo colpo ci arriva (regola di Ale)
+      su: r.angolo ? null : m.boss?.mira || m.castello?.dentro && m.castello.mira || null, scarto: r.dx,  // cerchio rosso acceso: questo colpo ci arriva (regola di Ale)
       vx: Math.sin(r.angolo) * R.VELOCITA_COLPO + vx, vf: Math.cos(r.angolo) * R.VELOCITA_COLPO,
     });
   }
@@ -554,16 +576,16 @@ function muoviNemici(m, dt) {
   m.nemici = m.nemici.filter((n) => n.f > R.CAMPO.fUscita && n.f < 130 && Math.abs(n.x) < 46);
 }
 
-// Un colpo sparato col cerchio rosso acceso segue quel pezzo del boss, anche se intanto si sposta: il cerchio non mente mai.
-function segui(c, boss, dt) {
-  const p = c.su;
-  if (p.giu || p.usato || boss?.fase !== 'combatte') { c.su = null; return; }
-  const t = Math.max(dt, (p.f - c.f) / Math.max(10, c.vf + p.velocita));
-  c.vx = (p.x + c.scarto + p.vx * t - c.x) / t; c.vy = (p.y + (p.vy || 0) * t - c.y) / t;
+// Un colpo sparato col cerchio rosso acceso segue quel pezzo del boss, quella torre o quell'aereo, anche se intanto ci si sposta: il cerchio non mente mai.
+function segui(c, m, dt) {
+  const torre = !!m.castello?.parti.includes(c.su), aereo = !torre && c.su.rotta !== 'boss';
+  if (c.su.giu || c.su.usato || c.su.morto || (torre || aereo ? !m.castello?.dentro : m.boss?.fase !== 'combatte') || (aereo && (c.su.rotta !== 'difesa' || c.su.f < c.f - 2))) { c.su = null; return; }
+  const p = torre ? puntoCastello(m, c.su) : c.su, t = Math.max(dt, (p.f - c.f) / Math.max(10, c.vf + (p.velocita || 0)));
+  c.vx = (p.x + c.scarto + (p.vx || 0) * t - c.x) / t; c.vy = (p.y + (p.vy || 0) * t - c.y) / t;
 }
 
 function muoviColpi(m, dt) {
-  for (const c of m.colpi) if (c.su) segui(c, m.boss, dt);
+  for (const c of m.colpi) if (c.su) segui(c, m, dt);
   for (const lista of [m.colpi, m.colpiNemici]) {
     for (const c of lista) { c.x += c.vx * dt; c.f += c.vf * dt; if (c.vy) c.y += c.vy * dt; if (c.sale > c.y) c.y = Math.min(c.sale, c.y + 9 * dt); }
   }

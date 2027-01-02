@@ -1,5 +1,11 @@
 # Versioni
 
+## 0.24.1 (2 gennaio 2027): al castello ci si allinea anche in altezza
+- Le due torri dietro si colpiscono solo volando sopra le mura: da bassi i colpi si fermano sul muro davanti, e si vede.
+- Cerchio rosso acceso, i colpi finiscono dentro il cerchio anche sulle torri, sul corpo centrale e sugli aerei che lo difendono.
+- Cerchio giallo sulla torre da cercare, e la scritta in cima: allineati, alzati, spara.
+- Anche contro il boss la scritta distingue «allineati» da «spara».
+
 ## 0.24.0 (2 gennaio 2027): boss e palloni più chiari
 - Contro il boss una scritta in cima dice sempre che cosa fare: spara al cannone o ai cannoncini, schiva, aspetta, spara al reattore rosso, razzi.
 - Cerchio rosso acceso, il colpo ci arriva sempre: segue il pezzo agganciato anche se il boss si sposta. Prima ne mancava da un quinto a più di metà. Con le armi 3 e 4 vale per il colpo centrale; i laterali restano aperti.

@@ -210,18 +210,20 @@ export function bersaglioBoss(m) {
   const b = m.boss;
   if (b?.fase !== 'combatte') return null;
   const parti = daColpire(b), u = m.ufo;
-  return parti.find((p) => p.nome === 'cannone' || p.nome === 'reattore') || parti.sort((p, q) => Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0] || null;
+  return parti.find((p) => p.nome === 'cannone' || p.nome === 'reattore') || parti.filter((p) => Math.abs(p.x) < B.campo.xMax + p.largo /* solo dove si può arrivare */).sort((p, q) => Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0] || null;
 }
-// Che cosa fare in questo momento, in due parole: { testo, tipo: 'spara' | 'schiva' | 'aspetta' }.
+// Cerchio rosso acceso: si spara. Spento: prima ci si allinea.
+const inLinea = (b, p, cosa) => (!b.mira ? { testo: 'ALLINEATI ' + cosa, tipo: 'allinea' } : { testo: b.mira === p ? 'SPARA ' + cosa : 'SPARA: SEI A SEGNO', tipo: 'spara' });
+// Che cosa fare in questo momento, in due parole: { testo, tipo: 'spara' | 'allinea' | 'schiva' | 'aspetta' }.
 export function ordineBoss(m) {
   const b = m.boss;
   if (b?.fase !== 'combatte' || m.finita) return null;
   const p = bersaglioBoss(m);
   if (b.passo === 'carica') {
     if (b.f <= B.carica.fissa || !p) return b.f > m.ufo.f ? { testo: 'SCHIVA!', tipo: 'schiva' } : { testo: 'ASPETTA: STA PASSANDO', tipo: 'aspetta' };
-    return { testo: p.nome === 'cannone' ? 'SPARA AL CANNONE' : 'SPARA AI CANNONCINI', tipo: 'spara' };
+    return inLinea(b, p, p.nome === 'cannone' ? 'AL CANNONE' : 'AI CANNONCINI');
   }
-  if (p) return { testo: 'SPARA AL REATTORE ROSSO', tipo: 'spara' };
+  if (p) return inLinea(b, p, 'AL REATTORE ROSSO');
   if (b.passo !== 'virata') return { testo: 'ASPETTA: STA PASSANDO', tipo: 'aspetta' };
   return b.lanci.length || m.colpiNemici.some((c) => c.razzo) ? { testo: 'RAZZI: ABBATTILI O SCHIVALI', tipo: 'schiva' } : { testo: 'STA TORNANDO', tipo: 'aspetta' };
 }

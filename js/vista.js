@@ -7,7 +7,8 @@ import { viale, TRATTO, PASSEGGIO, PIAZZA } from './citta.js';
 import { CITTA, STORMI } from './livelli.js';
 import { daDietro } from './mondo.js';
 import { creaVita } from './vita.js';
-import { bersaglioBoss } from './boss.js';
+import { bersaglioBoss, ordineBoss } from './boss.js';
+import { bersaglioCastello, puntoCastello } from './mondo.js';
 import { creaPersone } from './persone.js';
 import { creaComparse } from './comparse.js';
 import { creaCastello } from './castello.js';
@@ -77,7 +78,7 @@ export function creaVista(tela, qualita = 'media') {
   // Mirino: un cerchio sul bersaglio agganciato, dove vanno i colpi. Senza bersaglio non c'è
   const segnale = (forma, colore) => { const o = new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ color: colore, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); o.renderOrder = 20; o.visible = false; scena.add(o); return o; };
   const mirino = segnale(new THREE.RingGeometry(1.5, 1.8, 32), 0x7fe0ff), meta = new THREE.Vector3();
-  const guida = segnale(new THREE.RingGeometry(1.68, 1.8, 32), 0xffc23c);  // contro il boss: dov'è la parte da colpire quando non si è in linea
+  const guida = segnale(new THREE.RingGeometry(1.68, 1.8, 32), 0xffc23c);  // contro il boss e al castello: dov'è la parte da colpire quando non si è in linea
   const mirinoCampana = segnale(new THREE.RingGeometry(1.7, 2, 28).rotateX(-INCLINAZIONE), 0xff3b1f);
   let agganciato = null, salto = 0;
   for (const g of [terreno.gruppo, castello.gruppo, orizzonte]) g.traverse((o) => { for (const m of [].concat(o.material || [])) invecchia(m, g === castello.gruppo ? 0.8 : 1); });
@@ -355,8 +356,8 @@ export function creaVista(tela, qualita = 'media') {
       mirino.visible = !!q && (!!m.boss || (m.castello.dentro && m.castello.chiude === null)) && dietro >= 1;
       const lontano = Math.min(f - 20, 60);
       // sul nemico, oppure sulla torre (quelle dietro spuntano sopra il corpo)
-      const p = !q && dietro >= 1 && !m.finita ? bersaglioBoss(m) : null;
-      if (p) meta.set(p.x, p.y, -p.f); /* il mirino aspetta lì, e si accende senza salti */ else if (!q) meta.set(u.x, u.y, -lontano); else if (q.rotta) meta.set(q.x, q.y, -q.f); else meta.set(q.x, q.nome === 'corpo' ? 6 : 13.5, -(f + q.avanti - 3.4));
+      const t = !q && dietro >= 1 ? bersaglioCastello(m) : null, p = t ? puntoCastello(m, t) : !q && dietro >= 1 && ordineBoss(m)?.tipo === 'allinea' ? bersaglioBoss(m) : null;  // mentre si deve schivare non invita ad allinearsi
+      if (p) meta.set(p.x, p.y, -p.f); /* il mirino aspetta lì, e si accende senza salti */ else if (!q) meta.set(u.x, u.y, -lontano); else if (q.rotta) meta.set(q.x, q.y, -q.f); else { const d = puntoCastello(m, q); meta.set(d.x, d.y, -d.f); }
       // il salto si vede, ma dura un decimo di secondo; poi resta incollato
       if (q !== agganciato) { agganciato = q; salto = 1; }
       salto = Math.max(0, salto - dt * 8);

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../js/regole.js';
-import { creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
+import { bersaglioCastello, ordineCastello, puntoCastello, creaMondo, passo, colpisciUfo, allertaDi, seguitoDi, portaAlCastello, portaAlBoss, salta, allarmeDi } from '../js/mondo.js';
 import { ARCO, CAMPANE, CAMPANILI, CITTA, FERRARA, GRATTACIELI, MURA, SPIANATE, STORMI } from '../js/livelli.js';
 import { avvisoBoss, statoBoss, ordineBoss, bersaglioBoss, daColpire } from '../js/boss.js';
 import { creaTempo } from '../js/tempo.js';
@@ -381,7 +381,7 @@ const finoAlleMura = (m) => {
 };
 const finche = (m, vero) => { for (let i = 0; i < 7200; i++) { if (vero()) return; passo(m, FERMO, 1 / 60); } assert.fail('non succede entro due minuti'); };
 const inAlto = (f = 470) => { const m = creaMondo({ seme: 2 }); portaAlCastello(m, f); m.base = 1e9; m.castello.annunciato = false; Object.assign(m.ufo, { quota: 'alta', y: R.QUOTA_ALTA, invulnerabile: 1e9 }); return m; };
-const spariSu = (m, p, n = 1) => { for (let i = 0; i < n; i++) { m.colpi.push({ x: p.x, f: m.castello.f + p.avanti, y: 8, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); } };
+const spariSu = (m, p, n = 1) => { for (let i = 0; i < n; i++) { m.colpi.push({ x: p.x, f: m.castello.f + p.avanti, y: p.avanti > 0 ? 13 : 8, vx: 0, vf: 0, danno: 1 }); passo(m, FERMO, 1 / 60); } };
 
 test('l\'assalto comincia solo in quota bassa', () => {
   assert.equal(davantiAlCastello().castello.dentro, true);
@@ -458,6 +458,40 @@ test('prima le quattro torri, poi il corpo: 60 colpi, 2250 punti, e si risale', 
   assert.deepEqual([m.punti, m.attiOstili, allertaDi(m)], [2250, 60, 10]);
   corri(m, R.ASSALTO.dopo + R.DURATA_PASSAGGIO + 0.3);
   assert.deepEqual([m.castello.dentro, m.castello.fatto, m.ufo.quota, m.ufo.y], [false, true, 'alta', R.QUOTA_ALTA]);
+});
+
+test('castello: le torri dietro si prendono solo da sopra le mura; cerchio rosso acceso, il colpo arriva lì; se no si legge che cosa fare', () => {
+  const nuovo = (giu = []) => { const m = finoAlleMura(davantiAlCastello({ castello: giu })); m.immortale = true; m.nemici = []; m.castello.ondate = 99; return m; }, davanti = ['santaCaterina', 'sanPaolo'];
+  const metti = (m, x, y) => { Object.assign(m.ufo, { x, y, vx: 0, vf: 0 }); passo(m, FERMO, 1 / 60); }, pezzo = (m, n) => m.castello.parti.find((p) => p.nome === n);
+  for (const [nome, x] of [['leoni', -14], ['marchesana', 11]]) {
+    const m = nuovo(davanti), p = pezzo(m, nome); metti(m, x, 8);
+    assert.equal(m.castello.mira, null); assert.equal(bersaglioCastello(m), p); assert.match(ordineCastello(m).testo, /ALZATI/);
+    let muro = 0; for (let i = 0; i < 90; i++) { Object.assign(m.ufo, { x, y: 8 }); passo(m, { ...FERMO, fuoco: true }, 1 / 60); muro += m.eventi.filter((e) => e.tipo === 'ammaccato' && e.f < m.castello.f).length; }
+    assert.equal(p.hp, p.tutti ?? 10, 'da bassi non si tocca'); assert.ok(muro > 3, 'e si vede che si colpisce il muro');
+    m.colpi = []; metti(m, x, 13); assert.equal(m.castello.mira, p); assert.equal(ordineCastello(m).testo, 'SPARA ALLA TORRE');
+    for (let i = 0; i < 60; i++) { Object.assign(m.ufo, { x, y: 13 }); passo(m, { ...FERMO, fuoco: true }, 1 / 60); } assert.ok(p.hp < 10);
+  }
+  // ci si sposta dopo lo sparo, anche al bordo del cerchio: il colpo finisce dentro il cerchio
+  for (const [nome, x, y, giu] of [['santaCaterina', -8, 7, []], ['sanPaolo', 17, 15, []], ['marchesana', 8, 11.5, davanti], ['corpo', 3, 15, [...davanti, 'leoni', 'marchesana']]]) {
+    const m = nuovo(giu), p = pezzo(m, nome), hp = p.hp; metti(m, x, y); assert.equal(m.castello.mira, p, nome); m.ufo.pausaSparo = 0; passo(m, { ...FERMO, fuoco: true }, 1 / 60); m.ufo.x = 0; m.ufo.y = 7;
+    let dove; for (let i = 0; i < 120 && !dove; i++) { passo(m, FERMO, 1 / 60); dove = m.eventi.find((e) => e.tipo === 'ammaccato'); } const q = puntoCastello(m, p); assert.equal(p.hp, hp - 1, nome); assert.ok(Math.hypot(dove.x - q.x, dove.y - q.y) < 1, `${nome}: ${dove.x} ${dove.y}`);
+  }
+  const m = nuovo(); metti(m, 0, 8); assert.equal(ordineCastello(m).testo, 'ALLINEATI ALLA TORRE'); for (const x of [0, 9]) { metti(m, x, 8); assert.ok(bersaglioCastello(m).avanti < 0, 'prima le torri davanti'); } assert.equal(ordineCastello(davantiAlCastello()), null);
+});
+
+test('castello: scritta e cerchio non si contraddicono ai confini, e gli aerei col cerchio rosso non si mancano', () => {
+  const m = finoAlleMura(davantiAlCastello()); m.immortale = true; m.castello.ondate = 99; m.nemici = []; m.ufo.y = 8; m.ufo.x = 0;
+  for (let i = 0; i < 90; i++) { passo(m, { ...FERMO, dx: -1 }, 1 / 60); assert.ok(!/ALZATI/.test(ordineCastello(m)?.testo), `x ${m.ufo.x}`); }
+  const c = finoAlleMura(davantiAlCastello({ castello: ['santaCaterina', 'sanPaolo'] })); c.immortale = true; c.castello.ondate = 99; c.nemici = []; let cambi = 0, era = null;
+  for (let i = 0; i < 200; i++) { Object.assign(c.ufo, { x: -14, y: 11.1 + Math.sin(i / 5) * 0.5 }); passo(c, FERMO, 1 / 60); if (!!c.castello.mira !== era) { era = !!c.castello.mira; cambi++; } } assert.ok(era && cambi <= 2, `${cambi} cambi`);
+  let presi = 0; for (const seme of [1, 2, 3, 4, 5, 6]) {
+    const v = creaMondo({ seme, immortale: true }); portaAlCastello(v, 320); passo(v, FERMO, 1 / 60); const vivi = new Map();
+    for (let i = 0; i < 60 * 22 && v.castello.dentro; i++) {
+      const prima = new Set(v.colpi), w = Math.sin(i / 40 + seme) * 9; for (const n of v.nemici) n.hp = 9;
+      passo(v, { ...FERMO, fuoco: true, dx: Math.abs(w - v.ufo.x) > 1 ? Math.sign(w - v.ufo.x) : 0 }, 1 / 60); for (const k of v.colpi) if (!prima.has(k) && k.su?.rotta) vivi.set(k, k.su);
+      for (const [k, n] of vivi) if (!v.colpi.includes(k)) { if (k.usato) presi++; else assert.ok(!v.nemici.includes(n), `seme ${seme}: colpo perso a ${n.f.toFixed(0)}`); vivi.delete(k); }
+    }
+  } assert.ok(presi > 100, `${presi} a segno`);
 });
 
 test('dall\'assalto si esce con Z, allo scadere, e anche con la quota bloccata', () => {
@@ -573,6 +607,9 @@ test('il mirino aggancia chi è più in linea, lo tiene mentre si sposta, e i co
     assert.ok(n.hp < 99, `mancato a ${f}, di lato ${x}`);
   }
   assert.ok(aSegno >= sparati * 0.85, `${aSegno} a segno su ${sparati}`);
+  // con le armi a ventaglio anche i laterali salgono e si aprono attorno al bersaglio
+  const v = scenaMira(); v.ufo.arma = 3; metti(v, 6, 70, { y: 17 }); passo(v, FERMO, 1 / 60); v.ufo.pausaSparo = 0; passo(v, { ...FERMO, fuoco: true }, 1 / 60);
+  const lati = v.colpi.filter((c) => !c.su); assert.equal(lati.length, 2); assert.ok(lati.every((c) => c.vy > 2) && lati[0].vx + lati[1].vx > 4, JSON.stringify(lati.map((c) => [c.vx, c.vy])));
 });
 
 test('i siti stanno in campagna, nelle radure, mai dentro la città', () => {
@@ -1102,13 +1139,13 @@ test('boss: all\'arrivo lo schermo dice che cosa gli manca, e poi quanto resiste
 test('boss: l\'ordine sullo schermo dice sempre che cosa fare, e «spara» solo a ciò che si può colpire', () => {
   const m = duello(), visti = [], nomi = { 'SPARA AL CANNONE': 'cannone', 'SPARA AL REATTORE ROSSO': 'reattore' };
   for (let i = 0; i < 60 * 45 && m.boss.giri < 3; i++) {
-    passo(m, FERMO, 1 / 60); const o = ordineBoss(m), p = bersaglioBoss(m); assert.ok(o, `niente ordine in ${m.boss.passo}`); if (visti.at(-1) !== o.testo) visti.push(o.testo);
-    if (o.tipo === 'spara') assert.ok(daColpire(m.boss).includes(p) && p.nome === nomi[o.testo], o.testo); if (p) assert.ok(!p.giu);
+    const g = bersaglioBoss(m); if (g) m.ufo.x = g.x; passo(m, FERMO, 1 / 60); const o = ordineBoss(m), p = bersaglioBoss(m); assert.ok(o, `niente ordine in ${m.boss.passo}`); if (o.tipo !== 'allinea' && o.testo !== 'SPARA: SEI A SEGNO' && visti.at(-1) !== o.testo) visti.push(o.testo);
+    if (o.tipo === 'spara') assert.ok(m.boss.mira && daColpire(m.boss).includes(p) && (!nomi[o.testo] || m.boss.mira.nome === nomi[o.testo]), o.testo); if (o.tipo === 'allinea') assert.ok(!m.boss.mira && p); if (p) assert.ok(!p.giu);
     if (m.boss.passo === 'carica' && m.boss.f < 80 && m.boss.f > m.ufo.f) assert.equal(o.tipo, 'schiva');
   }
   assert.deepEqual(visti.slice(0, 6), ['SPARA AL CANNONE', 'SCHIVA!', 'ASPETTA: STA PASSANDO', 'SPARA AL REATTORE ROSSO', 'RAZZI: ABBATTILI O SCHIVALI', 'SPARA AL CANNONE']);
   const r = duello(); finoA(r, 'virata', -99); r.boss.lanci = []; r.colpiNemici = []; assert.equal(ordineBoss(r).testo, 'STA TORNANDO');
-  parte(m, 'cannone').giu = true; finoA(m, 'virata', -99); finoA(m, 'carica', 130); assert.equal(ordineBoss(m).testo, 'SPARA AI CANNONCINI');
+  parte(m, 'cannone').giu = true; finoA(m, 'virata', -99); finoA(m, 'carica', 130); m.ufo.x = 21; passo(m, FERMO, 1 / 60); assert.equal(ordineBoss(m).testo, 'ALLINEATI AI CANNONCINI'); assert.ok(Math.abs(bersaglioBoss(m).x) < 24, 'un pezzo che si può raggiungere'); m.ufo.x = bersaglioBoss(m).x; passo(m, FERMO, 1 / 60); assert.equal(ordineBoss(m).testo, 'SPARA AI CANNONCINI');
   parte(m, 'sinistro').giu = parte(m, 'destro').giu = true; assert.equal(ordineBoss(m).tipo, 'schiva'); assert.equal(bersaglioBoss(m), null);
   const v = duello(); abbattiBoss(v); assert.equal(ordineBoss(v), null);
 });

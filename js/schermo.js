@@ -1,6 +1,6 @@
 // SCHERMO: tutto ciò che è scritto sta nelle fasce ai lati, lo schermo di gioco resta libero.
 import { ASSALTO, VITE, BOMBE_MAX, GENERAZIONI, generazioneDopo } from './regole.js';
-import { allertaDi, allarmeDi, daDietro } from './mondo.js';
+import { allertaDi, allarmeDi, daDietro, ordineCastello } from './mondo.js';
 import { avvisoBoss, statoBoss, ordineBoss } from './boss.js';
 
 const $ = (id) => document.getElementById(id);
@@ -67,7 +67,7 @@ export function creaSchermo(suona) {
       const k = m.castello, q = avvisoBoss(m) || allarmeDi(m);
       if (q) { scrivi('allarme-titolo', q.titolo); scrivi('allarme-testo', q.testo); }
       if (prima.allarme !== !!q) { prima.allarme = !!q; $('allarme').hidden = !q; }
-      const o = ordineBoss(m);
+      const o = ordineBoss(m) || ordineCastello(m);
       if (o) scrivi('ordine', o.testo);
       if (prima.tipoOrdine !== (o?.tipo || '')) { prima.tipoOrdine = o?.tipo || ''; $('ordine').hidden = !o; $('ordine').className = prima.tipoOrdine; }
       disturbi(u.danni.applicati.length, dt);
