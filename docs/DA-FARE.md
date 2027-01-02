@@ -1,11 +1,13 @@
 # Da fare, in ordine
 
 ## Prossima sessione: suoni veri (0.25.0), quando Ale può ascoltare
+Prima di cominciare: esito dei controlli di GitHub e risposte di Ale sulla 0.24 (tutto in `STATO.md`).
 Metodo e difetti noti sono qui sotto, alla voce «Suoni veri e musica»: prima le esplosioni, poi lo scontro fra auto e le ali dei piccioni. Se Ale non può ascoltare: la schivata del pilota automatico (via pacifista, qui sotto).
 
 ## Poi (piano di Ale)
 - A gioco finito: `SVILUPPO = false` in `gioco.js`, così spariscono i tasti N e B e la loro scritta.
-- Da Ale: scritta e cerchio sottile contro il boss, ombra dei palloni da bassi (0.24.0), torri dietro del castello da prendere alzandosi (0.24.1): da provare.
+- Da Ale: provare la 0.24: scritta e cerchi contro il boss, ombra dei palloni da bassi, torri dietro del castello da prendere alzandosi, campagna e nebbia. L'altezza per le torri dietro è `ASSALTO.sopra` in `regole.js`.
+- Nebbia in fondo a viale Cavour: proposta, aspetta il sì di Ale (`nebbia` in `vista.js`).
 - Da Ale: regolare i volumi col mixer (tasto R) e mandare il testo di «Copia i livelli»: vanno riportati in `CANALI` (`suoni.js`).
 - Da Ale: provare palloni (0.17.0) e boss con tutte le armi (0.21.0), e il tasto T.
 - La via pacifista in SIMULAZIONE: 18 su 40 col pilota automatico (25 prima dei palloni). Il boss non c'entra: lì un pilota che schiva bene non prende colpi. Probabile difetto del pilota nel resto del livello: dargli la stessa schivata del duello (`duello` in `pilota.js`).

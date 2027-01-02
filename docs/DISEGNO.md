@@ -12,7 +12,7 @@
 
 **La Terra impara:** più si conquista bene un livello, più il successivo è duro. Le generazioni dei mezzi umani avanzano.
 
-**Boss:** ogni boss fa fare una cosa diversa; in comune solo il reattore rosso, che dice dove colpire.
+**Boss:** ogni boss fa fare una cosa diversa; in comune il reattore rosso, la scritta che dice che cosa fare e i cerchi: giallo dove allinearsi, rosso «a segno, i colpi arrivano».
 1. Ferrara 1946, bombardiere a elica: ci si scansa e lo si colpisce quando ci supera. Fatto.
 2. Roma anni '60, treno corazzato (diesel): lo si insegue, visto dall'alto. In quota bassa si spara ai vagoni, in alta ci si salva dai cannoni; i vagoni si staccano uno a uno, alla fine deraglia. Deciso.
 3. Solo idee, da confermare: Tokyo anni '80, robot gigante fra i grattacieli (gli si gira attorno: prima le gambe, poi il reattore); New York 2000, ala volante quasi invisibile (la si cerca: ombra sulle nuvole, lampi, spari); stazione spaziale, finale (ci si entra, fino al reattore). Parigi, Shanghai e Mosca da assegnare.
