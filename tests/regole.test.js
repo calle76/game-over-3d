@@ -1072,7 +1072,7 @@ test('boss: carica, dietro, sorpasso, virata e di nuovo carica; non salta mai in
 
 test('boss: chi non si scansa si scontra, un danno solo a passaggio e si ammacca anche lui; in su o in giù si passa', () => {
   const urti = (y) => { const m = duello(); parte(m, 'cannone').giu = true; for (const n of ['sinistro', 'destro']) parte(m, n).giu = true; let n = 0;
-    while (m.boss.passo === 'carica') { if (m.boss.f < 84) m.ufo.y = y(m); Object.assign(m.ufo, { invulnerabile: 0, rinata: false }); passo(m, FERMO, 1 / 60); n += m.eventi.filter((e) => e.tipo === 'colpito' && e.scontro).length; } return [n, parte(m, 'reattore').tutti - parte(m, 'reattore').hp, m.attiOstili]; };
+    while (m.boss.passo === 'carica') { if (m.boss.f < 84) m.ufo.y = y(m); Object.assign(m.ufo, { invulnerabile: 0, rinata: false }); passo(m, FERMO, 1 / 60); n += m.eventi.filter((e) => e.tipo === 'colpito' && e.scontro === 'boss').length; } return [n, parte(m, 'reattore').tutti - parte(m, 'reattore').hp, m.attiOstili]; };
   assert.deepEqual(urti((m) => m.boss.y), [1, R.BOSS.urto, 0]); assert.deepEqual(urti(() => R.BOSS.campo.yMax), [0, 0, 0]); assert.deepEqual(urti(() => R.BOSS.campo.yMin), [0, 0, 0]);
 });
 

@@ -137,6 +137,7 @@ const ROTTURE = [
   ['regole.js', ' + campanili * CAMPANE.offesa', '', 'la Terra non si offende per i campanili'],
   ['livelli.js', 'x: 1, s: 100.6, h: 6.9', 'x: 1, s: 100.6, h: 11', 'un campanile sbuca attraverso la navicella'],
   ['suoni.js', "['ali', 'stormo che si alza']", '', 'un suono resta fuori dal mixer'],
+  ['mondo.js', "colpisciUfo(m, 'boss')", 'colpisciUfo(m, true)', 'l\'urto col bombardiere suona come un aereo qualunque'],
   ['vista.js', "effetti.suoni.push('campanile'); } }", "effetti.suoni.push('campanilee'); } }", 'un suono col nome sbagliato tace'],
   ['suoni.js', "torre: 'torre.mp3'", "torre: 'torri.mp3'", 'una registrazione che non esiste'],
   ['suoni.js', 'scelti[n] ?? c.livello', 'c.livello', 'il mixer dimentica le scelte salvate'],

@@ -169,7 +169,7 @@ function spara(m, b, p, dt, evento) {
   // Senza radar il cannone tira verso di noi ma sbaglia. Nelle torrette c'è un mitragliere, che vede da sé. I cannoncini tirano sempre dritto.
   const meta = { x: (centrale || p.dietro ? u.x : p.x) + errore(0), y: u.y + errore(1) };
   for (const k of centrale ? [-B.ventaglio, 0, B.ventaglio] : [0]) m.colpiNemici.push({ x: p.x, f, y: p.y, vx: (meta.x + k - p.x) / t, vy: (meta.y - p.y) / t, vf: -colpo });
-  evento('sparoNemico', { x: p.x });
+  evento('sparoNemico', { x: p.x, grosso: centrale });
 }
 
 function colpisci(m, b, { evento, raccogli }) {

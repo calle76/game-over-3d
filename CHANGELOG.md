@@ -1,5 +1,12 @@
 # Versioni
 
+## 0.25.1 (2 gennaio 2027): spari e urto col bombardiere
+- I tuoi spari sono un phaser da fantascienza anni 60, basso e a volume basso perché si spara di continuo: uno per livello d'arma, sempre più grave.
+- Gli aerei nemici sparano muti: si sentono solo i cannoni a terra, il castello e il cannone del bombardiere.
+- L'urto col bombardiere si sente nell'istante in cui ci si tocca, anche quando costa la vita: prima il suono arrivava al massimo più di un secondo dopo.
+- Il colpo a segno è un colpo sordo su metallo vero: il tic acuto, sul nucleo del bombardiere, era continuo.
+- Via la sirena dell'aereo pazzo che si butta: restano i tre segnali che avvisano.
+
 ## 0.25.0 (2 gennaio 2027): suoni veri
 - Esplosioni, crolli, incidenti, lamiere e ali sono registrazioni vere, scelte da Ale una per una: ogni caso ha il suo suono, prima uno solo ne faceva una decina.
 - Scontri fra auto: clacson d'epoca quando chi sta davanti inchioda, poi botta e vetri. Tre incidenti diversi, a caso.

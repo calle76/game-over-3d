@@ -2,7 +2,7 @@
 
 *Una pagina, riscritta a ogni fine lavoro. 2 gennaio 2027.*
 
-**Versione 0.25.0, suoni veri:** https://calle76.github.io/game-over-3d/
+**Versione 0.25.1, suoni veri:** https://calle76.github.io/game-over-3d/
 
 - **Giocabile:** livello di circa quattro minuti e mezzo più l'assalto: tre cicli «raccogli in alto, spendi in basso», planata su viale Cavour fra i grattacieli, castello che crolla, palloni di sbarramento, bombardiere finale, rapporto. Poi si ricomincia sulla stessa Ferrara, con aerei più moderni se si è distrutto molto e il castello già abbattuto: il secondo schema sarà un'altra città.
 - **Ultime cose fatte:** palloni di sbarramento (0.17.0); boss del 1946 (0.18.0), rifatto come duello a passaggi (0.19.0): carica di fronte, ci sfiora o ci si scontra, ci risupera col reattore scoperto, vira e torna. Dalla 0.21.0 ha tutte le armi: cannone e cannoncini davanti, due torrette e quattro razzi dietro. Radar, deposito e antenna distrutti lo depotenziano e si vede, ma non lo disarmano mai; chi non ha mai colpito nessuno lo vede ritirarsi dopo 3 minuti.
@@ -13,18 +13,18 @@
 - **Giocare in locale:** `python3 strumenti/gioca.py`, o l'icona «Game Over 3D» sulla Scrivania di Ale (fuori dal progetto). Il doppio clic su `index.html` non può funzionare.
 - **Mixer (0.20.0):** tasto R, anche in volo. Ogni canale si accende quando suona e dice quale suono è; i livelli si salvano nel browser e si copiano come testo.
 - **Campanili (0.22.0-0.22.2):** otto in campagna; tre suonano, uno dopo ogni sito, e si zittiscono con una bomba. La Terra si offende: tre campanili bastano, da soli, a far arrivare aerei più moderni al giro dopo. La campana è la prima registrazione vera del gioco (Nanno, CC0), scelta da Ale, con un Doppler leggero.
-- **Suoni veri (0.25.0):** esplosioni, crolli, incidenti col clacson, lamiere e ali sono registrazioni CC0 scelte da Ale caso per caso. Motore a volume costante, aerei a terra muti. Restano costruiti dal computer gli spari, i colpi ricevuti e gli avvisi.
+- **Suoni veri (0.25.0):** esplosioni, crolli, incidenti col clacson, lamiere e ali sono registrazioni CC0 scelte da Ale caso per caso. Motore a volume costante, aerei a terra muti. Nella 0.25.1 gli spari: phaser anni 60 a volume basso, uno per livello; aerei nemici muti, si sente solo chi spara grosso. Restano costruiti dal computer i colpi ricevuti, la bomba che cade, il razzo e gli avvisi.
 - **Tasti di Ale per saltare:** N ai grattacieli, B ai palloni e al boss.
 - **Durata del duello** mirando solo al reattore, boss intero (misura della 0.24.0, reattore da 120): un minuto e mezzo con l'arma 1, 50 secondi con la 2, 3 e 4, 35 con la 5. Chi resta immobile muore, anche col radar distrutto, ma più tardi.
 - **Parere di Ale:** persone proporzionate, bello che si buttino a terra; piccioni belli, traffico giusto, 0.16.1 «carino, funziona bene».
-- **Collaudi:** 127 di regole e partite, 208 rotture, 116 controlli nel browser, giro lungo da 200 partite. Revisione indipendente anche sul duello a passaggi: due difetti seri e i minori corretti; su quello con tutte le armi: nessuno grave, i minori corretti; sulle persone: due minori, corretti; su cerchi e castello (0.24.1): nessuno grave, quattro corretti.
+- **Collaudi:** 127 di regole e partite, 209 rotture, 116 controlli nel browser, giro lungo da 200 partite. Revisione indipendente anche sul duello a passaggi: due difetti seri e i minori corretti; su quello con tutte le armi: nessuno grave, i minori corretti; sulle persone: due minori, corretti; su cerchi e castello (0.24.1): nessuno grave, quattro corretti.
 - **Fluidità:** sulla scheda vera (0.24.2) campagna 7,7 ms, viale e castello 10,3, boss 8,6 (limite 16,7), come la 0.24.1. Triangoli nel duello: al massimo circa 89.000 su 90.000, quindi margine quasi finito. Prova T automatica: 52,4 al secondo sulla 0.23.0, non rifatta dopo. Ultimo tasto T di Ale: **LISCIO** sulla 0.23.0 (59,2 al secondo, boss compreso).
 - **Difficoltà:** in SIMULAZIONE il pilota automatico che non spara arriva in fondo 18 volte su 40 (erano 25 prima dei palloni; 40 su 40 col volo semplice). Le partite perse finiscono prima del boss.
-- **Prossima sessione:** quello che Ale sente giocando la 0.25.0, poi spari e musica. Ordine in `DA-FARE.md`.
+- **Prossima sessione:** quello che Ale sente giocando la 0.25.1, poi la musica. Ordine in `DA-FARE.md`.
 
 **Da chiedere ad Ale sulla 0.24:** alzarsi per le torri dietro viene naturale o è difficile? Contro il boss si capisce sempre dove colpire? Vuole un velo di nebbia anche in fondo a viale Cavour?
 
-**Da guardare all'inizio:** esito su GitHub dei controlli della 0.25.0.
+**Da guardare all'inizio:** esito su GitHub dei controlli della 0.25.0 e 0.25.1: il 2 gennaio la coda era ferma.
 
 **Da sentire da Ale:** campana in volo; palloni e boss (facile? troppo lungo? visuale giusta?); suoni nuovi della 0.25.0; zona d'urto più larga della 0.15.2; castello che crolla della 0.15.0.
 

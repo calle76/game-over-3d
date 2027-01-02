@@ -239,7 +239,7 @@ function assalto(m, comandi, dt) {
     p.spara = corpo ? 1.5 : 2.8;
     const f = c.f + p.avanti - 3, y = corpo ? 9 : 15, t = (f - u.f) / R.VELOCITA_COLPO_NEMICO;
     for (const k of corpo ? [-7, 0, 7] : [0]) m.colpiNemici.push({ x: p.x, f, y, vx: (u.x + k - p.x) / t, vy: (u.y - y) / t, vf: -R.VELOCITA_COLPO_NEMICO });
-    evento(m, 'sparoNemico', { x: p.x });
+    evento(m, 'sparoNemico', { x: p.x, grosso: true });
   }
   if (c.f <= R.ASSALTO.ferma) { if (!u.esploso) c.resta -= dt; if (c.resta <= 0) lasciaCastello(m); }
 }
@@ -429,7 +429,7 @@ function muoviTerra(m, dt) {
     b.spara = 3.2;
     const ang = Math.max(-R.MIRA_MAX, Math.min(R.MIRA_MAX, Math.atan2(u.x - b.x, b.f - u.f)));
     for (const k of [-0.2, 0, 0.2]) m.colpiNemici.push({ x: b.x, f: b.f - 1.5, y: 2, sale: R.QUOTA_BASSA, vx: Math.sin(ang + k) * R.VELOCITA_COLPO_NEMICO * 0.8, vf: -Math.cos(ang + k) * R.VELOCITA_COLPO_NEMICO * 0.8 });
-    evento(m, 'sparoNemico', { x: b.x });
+    evento(m, 'sparoNemico', { x: b.x, grosso: true });
   }
 }
 

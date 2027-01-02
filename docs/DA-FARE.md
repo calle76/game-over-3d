@@ -1,9 +1,10 @@
 # Da fare, in ordine
 
-## Suoni veri (0.25.0): fatti, da sentire in volo
+## Suoni veri (0.25.0, 0.25.1): fatti, da sentire in volo
 Scelti da Ale uno per uno; spezzoni, originali e scartati in `ascolto/0.25` (fuori da git), chi fa che cosa in `suoni.js`.
 - Da confermare giocando: massiccia per gli aerei davanti al castello («forse») e per la navicella che esplode (scelta di Claude, mancava); pezzi del bombardiere col doppio scoppio, razzo abbattuto con la corta (scelte di Claude); cavo con le lamiere accorciate.
-- Ancora costruiti dal computer: spari tuoi e nemici, bomba che cade, razzo, picchiata, colpo ricevuto, passaggi, avvisi. Poi la musica.
+- **Spari (0.25.1):** approvati in volo phaser (73 in `caso-9`), urto col bombardiere, aerei nemici muti, pazzo senza sirena. Da sentire: il colpo a segno (75 in `caso-10`).
+- Ancora costruiti dal computer: bomba che cade, razzo, colpo ricevuto, passaggi, avvisi. Poi la musica.
 - Gusti di Ale: niente botti secchi («pistola al poligono», «bocca che imita un'esplosione»), niente fischi all'inizio, niente lamiera che rotea, niente tuoni al posto degli scoppi, niente doppioni (gli aerei a terra sono muti), motore a volume costante. Un solo collaudo lungo, alla fine.
 
 ## Poi (piano di Ale)

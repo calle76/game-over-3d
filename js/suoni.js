@@ -6,7 +6,7 @@ export const CANALI = {
   generale: { nome: 'TUTTO', livello: 100, voci: [] },
   motore: { nome: 'Motore della navicella', livello: 100, voci: [['motore', 'turbina']] },
   spari: { nome: 'I tuoi spari e le bombe', livello: 100, voci: [['sparo', 'sparo', { livello: 1 }], ['bomba', 'bomba che cade']] },
-  nemici: { nome: 'Aerei nemici', livello: 100, voci: [['sparoNemico', 'sparo nemico'], ['mira', 'ti prendono di mira'], ['picchiata', 'picchiata'], ['razzo', 'razzo che parte']] },
+  nemici: { nome: 'Aerei nemici', livello: 100, voci: [['sparoNemico', 'cannone nemico', { grosso: true }], ['mira', 'ti prendono di mira'], ['razzo', 'razzo che parte']] },
   esplosioni: { nome: 'Esplosioni', livello: 100, voci: [['abbattuto', 'aereo abbattuto'], ['trasportatore', 'Trasportatore abbattuto'], ['palloneBrucia', 'pallone che brucia'], ['scoppio', 'bomba a vuoto'], ['distrutto', 'bersaglio distrutto', { cosa: 'deposito' }], ['bossPezzo', 'bombardiere, un pezzo'], ['bossCade', 'bombardiere che cade'], ['razzoGiu', 'razzo abbattuto']] },
   crolli: { nome: 'Crolli', livello: 100, voci: [['casa', 'casa che crolla'], ['sassi', 'casa piccola'], ['campanile', 'campanile'], ['crollo', 'castello', { nome: 'corpo' }]] },
   colpi: { nome: 'Colpi su di te e sui nemici', livello: 100, voci: [['colpito', 'sei colpito', { danno: 'motore' }], ['parato', 'colpo parato'], ['ammaccato', 'nemico ammaccato']] },
@@ -19,7 +19,8 @@ export const CANALI = {
 const CANALE_DI = Object.fromEntries(Object.entries(CANALI).flatMap(([c, { voci }]) => voci.map(([n, nome]) => [n, { c, nome }])));
 
 // Registrazioni vere, con licenza libera (da dove vengono: README.md)
-export const FILE = { campana: 'campana.mp3', aereo: 'aereo.mp3', trasportatore: 'trasportatore.mp3', pallone: 'pallone.mp3', casa: 'casa.mp3', sassi: 'sassi.mp3', massiccia: 'massiccia.mp3', bomba: 'bomba.mp3', target: 'target.mp3', deposito: 'deposito.mp3', torre: 'torre.mp3', castello: 'castello.mp3', campanile: 'campanile.mp3', lamiere: 'lamiere.mp3', urtoBoss: 'urto-boss.mp3', bossAPezzi: 'boss-a-pezzi.mp3', stormo: 'stormo.mp3',
+export const FILE = { campana: 'campana.mp3', aereo: 'aereo.mp3', trasportatore: 'trasportatore.mp3', pallone: 'pallone.mp3', casa: 'casa.mp3', sassi: 'sassi.mp3', massiccia: 'massiccia.mp3', bomba: 'bomba.mp3', target: 'target.mp3', deposito: 'deposito.mp3', torre: 'torre.mp3', castello: 'castello.mp3', campanile: 'campanile.mp3', lamiere: 'lamiere.mp3', urtoBoss: 'urto-boss.mp3', bossAPezzi: 'boss-a-pezzi.mp3', stormo: 'stormo.mp3', cannone: 'cannone.mp3', ammaccato: 'ammaccato.mp3',
+  sparo1: 'sparo-1.mp3', sparo2: 'sparo-2.mp3', sparo3: 'sparo-3.mp3', sparo4: 'sparo-4.mp3', sparo5: 'sparo-5.mp3',
   clacson1: 'clacson-1.mp3', clacson2: 'clacson-2.mp3', clacson3: 'clacson-3.mp3', scontro1: 'scontro-1.mp3', scontro2: 'scontro-2.mp3', scontro3: 'scontro-3.mp3' };
 
 export function creaSuoni(scelti = {}) {
@@ -123,17 +124,14 @@ export function creaSuoni(scelti = {}) {
   // Uno scoppio registrato, ogni volta un po' più grave o più acuto: due di fila non sono mai uguali.
   const scoppia = (nome, forza) => registrato(nome, forza, { tono: 0.9 + Math.random() * 0.2 });
 
+  const FORZA_SPARO = [0.095, 0.093, 0.095, 0.097, 0.098];  // misurate: poco sopra il motore, a ogni livello appena di più
   let incidente = { n: 1, t: -9 };  // clacson e scontro dello stesso incidente vanno insieme: se ne sceglie uno dei tre a caso
 
   const S = {
-    sparo: (e) => {
-      if (!pronto('sparo', 0.08)) return;
-      const grave = 1 - (e.livello - 1) * 0.09;
-      nota({ tipo: 'square', da: 1150 * grave, a: 190 * grave, durata: 0.11, forza: 0.07 });
-      nota({ tipo: 'sine', da: 620 * grave, a: 90, durata: 0.13, forza: 0.16 });
-      if (e.livello >= 4) soffio({ da: 2600, a: 500, durata: 0.08, forza: 0.06 });
-    },
-    sparoNemico: () => { if (pronto('sparoNemico', 0.12)) { soffio({ filtro: 'bandpass', da: 900, a: 300, durata: 0.09, forza: 0.16 }); nota({ tipo: 'triangle', da: 240, a: 110, durata: 0.09, forza: 0.12 }); } },
+    // leggero apposta: si spara di continuo. Un phaser da fantascienza anni 60, tenuto basso perché non fischi: a ogni livello più grave, con più onda sotto
+    sparo: (e) => { if (pronto('sparo', 0.08)) registrato('sparo' + e.livello, FORZA_SPARO[e.livello - 1], { tono: 0.96 + Math.random() * 0.08 }); },
+    // gli aerei sparano muti, sarebbe il caos (scelta di Ale): si sente solo chi spara grosso, cioè cannoni a terra, castello e cannone del bombardiere
+    sparoNemico: (e) => { if (e.grosso && pronto('sparoNemico', 0.15)) scoppia('cannone', 0.22); },
     razzo: () => { if (pronto('razzo', 0.1)) { soffio({ filtro: 'bandpass', da: 500, a: 2600, durata: 0.9, forza: 0.5, attacco: 0.06, q: 1.2 }); soffio({ da: 900, a: 200, durata: 0.5, forza: 0.3 }); } },
     abbattuto: (e) => { if (e.aspetto !== 'trasportatore' && pronto('abbattuto', 0.05)) scoppia(e.castello ? 'massiccia' : 'aereo', 0.5); },  // il Trasportatore ha il suo
     trasportatore: () => { if (pronto('trasportatore', 0.1)) scoppia('trasportatore', 0.5); },
@@ -142,8 +140,6 @@ export function creaSuoni(scelti = {}) {
     campanile: () => { if (pronto('campanile', 0.3)) registrato('campanile', 0.5); },
     casa: () => { if (pronto('casa', 0.12)) scoppia('casa', 0.5); },
     mira: () => { if (pronto('mira', 0.3)) for (const r of [0, 0.16, 0.32]) nota({ tipo: 'square', da: 880, a: 760, durata: 0.09, forza: 0.07, ritardo: r }); },
-    // sirena di chi si butta giù: sale mentre arriva, poi passa
-    picchiata: () => { if (pronto('picchiata', 0.3)) { nota({ tipo: 'sawtooth', da: 330, a: 980, durata: 1.1, forza: 0.09, attacco: 0.12 }); nota({ tipo: 'sawtooth', da: 337, a: 995, durata: 1.1, forza: 0.06, attacco: 0.12 }); nota({ da: 980, a: 300, durata: 0.5, forza: 0.05, ritardo: 1.1 }); } },
     // incidente in strada: il clacson quando chi sta davanti inchioda, lo scontro quando si toccano
     clacson: () => { if (pronto('clacson', 1.5)) { incidente = { n: 1 + Math.floor(Math.random() * 3), t: ctx.currentTime }; registrato('clacson' + incidente.n, 0.2); } },
     botta: () => { if (pronto('botta', 0.4)) scoppia('scontro' + (ctx.currentTime - incidente.t < 4 ? incidente.n : 1 + Math.floor(Math.random() * 3)), 0.3); },
@@ -154,7 +150,7 @@ export function creaSuoni(scelti = {}) {
     parato: () => { if (pronto('parato', 0.3)) nota({ tipo: 'triangle', da: 620, a: 410, durata: 0.3, forza: 0.14 }); },
     colpito: (e) => {
       // la navicella salta in aria
-      if (e.danno === 'nucleo') { registrato('massiccia', 0.6); return; }
+      if (e.danno === 'nucleo') { registrato('massiccia', 0.6); if (e.scontro === 'boss') registrato('urtoBoss', 0.5); return; }
       // un aereo addosso, il bombardiere o il cavo di un pallone: lamiere che sfregano, non un botto
       if (e.scontro) { if (e.scontro === 'boss') registrato('urtoBoss', 0.6); else registrato('lamiere', 0.5, e.scontro === 'cavo' ? { tono: 1.15, durata: 0.9 } : {}); return; }
       if (e.danno === 'scudo') { nota({ da: 980, a: 240, durata: 0.5, forza: 0.22 }); nota({ tipo: 'triangle', da: 1470, a: 420, durata: 0.4, forza: 0.12 }); return; }
@@ -186,7 +182,8 @@ export function creaSuoni(scelti = {}) {
     obiettivo: () => { [523, 659, 784, 1047].forEach((hz, i) => nota({ tipo: 'square', da: hz, durata: 0.22, forza: 0.07, ritardo: 0.35 + i * 0.1 })); },
     compiuta: () => { [392, 523, 659, 784, 1047].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.5, forza: 0.18, ritardo: i * 0.16 })); },
     comunicato: (e) => { if (pronto('comunicato', 0.4)) for (const r of [0, 0.12]) nota({ tipo: 'square', da: e.tono === 'male' ? 190 : 760, durata: 0.07, forza: 0.06, ritardo: r }); },
-    ammaccato: () => { if (pronto('ammaccato', 0.06)) { soffio({ filtro: 'bandpass', da: 3400, a: 1500, durata: 0.07, forza: 0.2, q: 3 }); nota({ tipo: 'triangle', da: 1700, a: 900, durata: 0.06, forza: 0.05 }); } },
+    // a ogni colpo a segno, anche cinque al secondo sul nucleo del bombardiere: un colpo sordo su metallo vero, niente acuti
+    ammaccato: () => { if (pronto('ammaccato', 0.12)) registrato('ammaccato', 0.1, { tono: 0.85 + Math.random() * 0.3 }); },
     fine: () => { [392, 330, 262, 196].forEach((hz, i) => nota({ tipo: 'triangle', da: hz, durata: 0.55, forza: 0.2, ritardo: 0.5 + i * 0.35 })); },
   };
 
